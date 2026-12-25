@@ -28,3 +28,6 @@ One short paragraph. Name files by path.
 
 ### [CLOSED] status | 2026-12-25 18:25 | claude/move-in | task move-in | id 20261225-182507-claude-move-in
 Started move-in: the umbrella game (Sunshower) is the root project of this repo now, named Mitria. Next: docs/bible, then claude/first-city.
+
+### [CLOSED] status | 2026-12-25 19:16 | claude/first-city | task first-city | id 20261225-191656-claude-first-city
+Ready for review: PR 1 (claude/move-in to main), PR 2 (docs/bible) and PR 3 (claude/first-city: Parasol, Puddle Meadow, the Grove, six missions). They are stacked: review and merge in the order 1, 2, 3, with merge commits. Autotests pass on PR 3. Each needs a review by a session other than the author. The old Hakuyo repo is archived; its last PRs 138 to 140 are closed.
