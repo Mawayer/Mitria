@@ -55,3 +55,6 @@ PR 6 (https://github.com/Mawayer/Mitria/pull/6), docs/bible-review into claude/t
 
 ### [CLOSED] status | 2026-12-26 00:23 | docs/bible-fixes | task bible-fixes | id 20261226-002300-docs-bible-fixes
 PR 7 (https://github.com/Mawayer/Mitria/pull/7), docs/bible-fixes into main: the four points from the PR 6 review. PR 6 was already merged, so they are in a new PR. Docs only. Needs a review by another session; not merged.
+
+### [CLOSED] status | 2026-12-26 00:27 | main | task main | id 20261226-002707-main
+PRs 1 to 7 are merged into main with merge commits, as the user asked. main is eeabca7. Full autotest passed on 56aa6b8 (551 checks, 13 passes); PR 7 after it changed only docs/bible. No branches or worktrees were removed.
