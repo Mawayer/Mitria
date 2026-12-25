@@ -2051,8 +2051,13 @@ func _bench() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	G.cam.fixed = {}
-	for id: String in ["meadow", "wave", "boss"]:
+	for id: String in String(G.args.get("only", "meadow,wave,boss")).split(","):
 		h.untouchable = 9999.0
+		if id in ["city", "grove", "pack"]:  # walking about; "pack": in a fight in the wood
+			G.saved.walked = true
+			G.game.book().taught = true
+			G.game.roam.arrive("city" if id == "city" else "grove", Vector3(0, 0, 20) if id == "city" else (Vector3(-33, 0, 1) if id == "grove" else Vector3(-20, 0, -1)), Vector3.FORWARD)
+			h.untouchable = 9999.0
 		if id == "wave":
 			for k in 6:
 				G.game.add_foe(["hopper", "spitter", "whirler"][k % 3], Vector3(cos(k), 0, sin(k)) * 7.0)
@@ -2077,7 +2082,7 @@ func _bench() -> void:
 		var worst := 0.0
 		var prev := from
 		while Time.get_ticks_usec() - from < 8000000:
-			if id != "meadow":
+			if id not in ["meadow", "city", "grove"]:
 				pilot(get_process_delta_time())
 			else:
 				G.cam.yaw += 0.8 * get_process_delta_time()
@@ -2086,7 +2091,7 @@ func _bench() -> void:
 			var now := Time.get_ticks_usec()
 			worst = maxf(worst, (now - prev) / 1000.0)
 			if now - prev > 34000:
-				print("  %.0f ms at %.1f s while %s, chain %d, foes %s" % [(now - prev) / 1000.0, (now - from) / 1000000.0, h.act.get("name", "nothing"), h.chain, G.game.foes.map(func(f: Actor) -> String: return f.state)])
+				print("  %.0f ms at %.1f s while %s, chain %d, foes %s" % [(now - prev) / 1000.0, (now - from) / 1000000.0, h.act.get("name", "nothing"), h.chain, G.game.foes.size()])
 			prev = now
 			c += 1
 			draws += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)

@@ -588,7 +588,7 @@ func _thin() -> void:
 	if G.cam.fixed.is_empty() and along > 0.0 and along < line.length() - 0.35:
 		var off := (middle() - eye_at - line.normalized() * along).length()
 		near = maxf(near, (0.62 * tall - off) / (0.30 * tall))
-	_between = lerpf(_between, clampf(near, 0.0, 0.86), 0.25)
+	_between = lerpf(_between, clampf(near, 0.0, 0.86 if kind != "tatters" else 0.50), 0.25)
 	var v := snappedf(_between, 0.05)
 	if v == _thinned:
 		return

@@ -209,7 +209,7 @@ func _travel(delta: float) -> void:
 		var spot := SQUARE
 		var way := Vector3.FORWARD
 		for a: Array in g.places[to].gates:
-			if a[2] == (from if to == "city" and not back else "city"):
+			if a[2] == (from if to == "city" else "city"):
 				spot = a[0] - a[1] * 3.6
 				way = -a[1]
 		going.there = true
@@ -555,6 +555,7 @@ func _talk(f: Folk) -> void:
 	near = {}
 	f.talk(true)
 	_eye = G.cam.eye.global_transform
+	_no_sign()  # he has found them
 	Snd.play("paper_01", f.global_position, -8.0, 1.2)
 
 

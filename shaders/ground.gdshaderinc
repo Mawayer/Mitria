@@ -54,6 +54,9 @@ void fragment() {
 	vec3 r1 = texture(noise, vec2(side * 0.05, pos.y * 0.09)).rgb;
 	float bed = sin(pos.y * 1.5 + r1.r * 7.0);
 	vec3 rock = mix(vec3(0.33, 0.26, 0.24), vec3(0.66, 0.55, 0.45), clamp(0.45 + 0.28 * bed + 0.9 * (r1.g - 0.5), 0.0, 1.0));
+#ifdef PAVED
+	rock = mix(rock, vec3(0.80, 0.70, 0.60), 0.38);  // the banks of the quay are seen from close by
+#endif
 	vec3 base = mix(top, rock, steep);
 	float sun = smoothstep(0.02, 0.45, dot(n, SUN)) * pl.r * mix(0.62, 1.0, cloud_shade(pos.xz));
 	sun *= 1.0 - 0.45 * storm_now;
