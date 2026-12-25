@@ -24,6 +24,7 @@ var freeze := 0.0           ## hit stop: the pose holds, the world does not
 var age := 0.0
 var soaked := 0.0           ## seconds he stays wet: sun on him now makes a rainbow
 var heavy := false          ## small blows do not move him
+var careful := false        ## does not step over the edge by itself
 
 
 func setup(kind: String, height: float, colour := Color.WHITE) -> void:
@@ -62,7 +63,10 @@ func carry(delta: float, falls := true) -> void:
 	var move := flat * delta
 	var steps := maxi(1, ceili(move.length() / 0.55))
 	for i in steps:
+		var was := p
 		p = G.world.walk(p, move / steps, radius, not grounded)
+		if careful and grounded and G.world.off_edge(p.x, p.z, -0.6) and not G.world.off_edge(was.x, was.z, -0.6):
+			p = was
 		if grounded:
 			var f: Vector2 = G.world.floor_at(p.x, p.y, p.z, step_up)
 			if f.y < 1.5 and p.y - f.x < 0.9 + move.length() / steps * 1.6 and vel.y <= 0.0:
@@ -71,6 +75,8 @@ func carry(delta: float, falls := true) -> void:
 			else:
 				grounded = false
 				left_ground()
+	if not grounded and G.world.off_edge(p.x, p.z):
+		p = G.world.slip(p)
 	if not grounded and falls:
 		vel.y -= GRAVITY * delta
 		p.y += vel.y * delta

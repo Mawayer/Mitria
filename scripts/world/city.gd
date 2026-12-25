@@ -510,8 +510,7 @@ func _green() -> void:
 	for a: Array in [[-13.0, -31.0, 0, 1.1], [13.5, -32.0, 1, 1.15], [-9.5, -38.5, 2, 1.0], [9.8, -40.0, 0, 0.95], [-31.0, 14.0, 1, 1.05], [30.0, 11.5, 2, 1.0], [18.0, 34.0, 0, 1.0], [-19.5, 34.5, 1, 1.05], [-39.0, -10.0, 2, 0.95], [38.5, -11.5, 0, 0.95], [24.5, -27.0, 1, 1.1], [-22.0, -31.0, 0, 0.9]]:
 		var at := on_land(a[0], a[1])
 		var t := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * float(a[3])), at)
-		show_mesh(pieces["SakuraT%d" % a[2]], t)
-		var leaves := show_mesh(pieces["SakuraL%d" % a[2]], t)
+		var leaves := _tree(a[2], t)
 		if a[2] != 2:
 			leaves.material_override = paint.Blush
 		rounds.append([at.x, at.z, 0.45, at.y - 1.0, at.y + 5.0])

@@ -17,6 +17,7 @@ var speed_lines := 0.0
 var _give := Vector3.ZERO    ## a cut drags the view along a little (x, y in the picture, z its roll), and it comes back
 var _give_v := Vector3.ZERO
 var _lift := 0.0
+var _dip := 0.0
 var _look_at: Node3D         ## something worth a look: the view turns there by itself for a moment
 var _look_for := 0.0
 var _from := Transform3D()   ## where a scene ended: the eye comes back from there
@@ -117,9 +118,17 @@ func frame(delta: float) -> void:
 	var side := b.x * 0.62 * (1.0 - big * 0.6)
 	var to := _pivot + side + b.z * want
 	var open: float = G.world.sight(_pivot, to)
+	var dip := 0.0
+	if open < 0.9:  # first it ducks under what hangs there, and only then it comes nearer
+		for k: float in [0.7, 1.4]:
+			var o: float = G.world.sight(_pivot, to - Vector3(0, k, 0))
+			if o > open + 0.12:
+				open = o
+				dip = k
+	_dip = lerpf(_dip, dip, 1.0 - exp(-7.0 * delta))
 	var d := want * open
 	_now = d if d < _now else lerpf(_now, d, 1.0 - exp(-5.0 * delta))
-	var p := _pivot + side + b.z * _now
+	var p := _pivot + side + b.z * _now - Vector3(0, _dip * _now / want, 0)
 	# a slope behind him lifts the eye instead of pushing it into his neck
 	var low := -99.0
 	for o: Vector3 in [Vector3.ZERO, b.x * 0.9, b.x * -0.9, b.z * -1.6]:

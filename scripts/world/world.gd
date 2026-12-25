@@ -5,7 +5,7 @@ extends Node3D
 ## is under these feet". No physics bodies: the ground is a table of heights, the rest are circles, discs and bouncing
 ## canopies. What hangs over every place, the clouds, the far isles, the rain, is in skies.gd.
 
-const VOID_Y := -14.0
+const VOID_Y := -11.0         ## whoever falls as far as this is brought back
 const N := 121
 const HALF := 60.0
 const RING := 28.5            ## the stones round the meadow
@@ -22,6 +22,7 @@ var title := ""               ## what the city calls it
 var line := ""                ## and what is said of it on arriving
 var song := "meadow"
 var arena := 27.0             ## how far out they fight
+var inner := 38.0             ## nearer to the middle than this there is land everywhere
 var mood := Color(0, 0, 0, 0) ## the colour its distance takes, and how much
 var mist := 1.0               ## how near the distance begins: 1 is a clear day
 var calm := 0.2               ## how dark its sky is when nothing happens
@@ -37,6 +38,7 @@ var bloom_tex: ImageTexture
 var isles: Array = []         ## [x, z, y, r]
 var rounds: Array = []        ## [x, z, r, bottom, top]
 var pads: Array = []          ## canopies that throw you up: [top, radius, speed, node, pressed, wobble]
+var crowns: Array = []        ## leaves nobody wants to look out of: [x, z, r, bottom, top]
 var giant := 0                ## the one of `rounds` that is kept for somebody too big to walk through
 var sleepers: Array = []      ## [Vector3, kind, umbrella]
 var mats := {}
@@ -143,6 +145,24 @@ func _out(_x: float, _z: float, r: float, a: float) -> float:
 	return r - edge(a)
 
 
+## Beyond the edge. The cliff is there to look at: nobody stands on it, whoever steps out there falls.
+func off_edge(x: float, z: float, by := 0.3) -> bool:
+	var r2 := x * x + z * z
+	if r2 < inner * inner:
+		return false
+	return _out(x, z, sqrt(r2), atan2(z, x)) > by
+
+
+## Someone who falls close to the cliff slides down along it instead of into it.
+func slip(p: Vector3) -> Vector3:
+	for k in 10:
+		if ground(p.x, p.z) <= p.y + 0.2:
+			break
+		var n := normal(p.x, p.z)
+		p += Vector3(n.x, 0, n.z).normalized() * 0.3
+	return p
+
+
 func ground(x: float, z: float) -> float:
 	var u := clampf(x + HALF, 0.0, N - 1.001)
 	var v := clampf(z + HALF, 0.0, N - 1.001)
@@ -161,7 +181,7 @@ func normal(x: float, z: float) -> Vector3:
 ## The highest thing to stand on at (x, z) no more than `step` above `y`. The second value says what it is:
 ## 0 ground, 1 an isle, 2 and more: a canopy (2 + its number).
 func floor_at(x: float, y: float, z: float, step := 0.6) -> Vector2:
-	var best := ground(x, z)
+	var best := ground(x, z) if not off_edge(x, z) else -60.0
 	var kind := 0.0
 	for a: Array in isles:
 		var dx: float = x - a[0]
@@ -230,27 +250,61 @@ func walk(p: Vector3, move: Vector3, r: float, in_air := false) -> Vector3:
 
 ## How far the eye may stand from `from` toward `to` before something solid is between them (0 to 1).
 func sight(from: Vector3, to: Vector3) -> float:
-	for k in range(1, 9):
-		var t := k / 8.0
+	# the canopies near him: the eye stays on his side of them
+	var hangs := []
+	var side := []
+	for p: Array in pads:
+		if p[1] > 2.0 and Vector2(from.x - p[0].x, from.z - p[0].z).length() < p[1] + 9.0:
+			hangs.append(p)
+			side.append(_which_side(p, from))
+	var open := 1.0
+	for k in range(1, 13):
+		var t := k / 12.0
 		var p := from.lerp(to, t)
-		if ground(p.x, p.z) > p.y + 2.6:
-			return maxf(t - 0.12, 0.3)
+		var shut := ground(p.x, p.z) > p.y + 2.6
 		for c: Array in _walls:
-			if p.y < c[4] and p.y > c[3] and Vector2(p.x - c[0], p.z - c[1]).length() < c[2] + 0.4:
-				return maxf(t - 0.12, 0.3)
-	return 1.0
+			shut = shut or p.y < c[4] and p.y > c[3] and Vector2(p.x - c[0], p.z - c[1]).length() < c[2] + 0.4
+		for i in hangs.size():
+			var now := _which_side(hangs[i], p)
+			shut = shut or now * side[i] < 0
+			side[i] = now
+		if shut:
+			open = maxf(t - 0.12, 0.3)
+			break
+	# and never out of the middle of a tree
+	while open > 0.36 and _in_leaves(from.lerp(to, open)):
+		open -= 0.08
+	return open
 
 
-func over_void(x: float, z: float) -> bool:
-	return ground(x, z) < -8.0
+## 1 above this canopy (or too near to its paper), -1 under it, 0 beside it.
+func _which_side(p: Array, at: Vector3) -> int:
+	var dx: float = at.x - p[0].x
+	var dz: float = at.z - p[0].z
+	var d2: float = (dx * dx + dz * dz) / (p[1] * p[1])
+	if d2 >= 1.0:
+		return 0
+	return 1 if at.y > p[0].y - d2 * p[1] * 0.42 - 0.45 else -1
+
+
+func _in_leaves(at: Vector3) -> bool:
+	for c: Array in crowns:
+		if at.y > c[3] and at.y < c[4]:
+			var dx: float = at.x - c[0]
+			var dz: float = at.z - c[1]
+			if dx * dx + dz * dz < c[2] * c[2]:
+				return true
+	return false
 
 
 ## A spot to be put back to: firm, and not on the very edge.
 func safe(p: Vector3, kind: int) -> bool:
 	if kind == 1:
 		return true
+	if p.y < -4.0:
+		return false
 	for d: Vector2 in [Vector2(2.2, 0), Vector2(-2.2, 0), Vector2(0, 2.2), Vector2(0, -2.2)]:
-		if ground(p.x + d.x, p.z + d.y) < p.y - 2.5:
+		if off_edge(p.x + d.x, p.z + d.y) or ground(p.x + d.x, p.z + d.y) < p.y - 2.5:
 			return false
 	return true
 
@@ -418,6 +472,20 @@ const GOLD := [Color("f6b83e"), Color("d9822a"), Color("fff0c4")]
 const PINK := [Color("f58fb6"), Color("d25a92"), Color("fff0f4")]
 const TEAL := [Color("4cc4b0"), Color("1f8a8c"), Color("fff2b8")]
 const PLUM := [Color("a184e6"), Color("6c4bbd"), Color("ffe2f0")]
+
+
+## A tree with leaves of its own, and the room its leaves take up.
+func _tree(k: int, t: Transform3D) -> MeshInstance3D:
+	show_mesh(pieces["SakuraT%d" % k], t)
+	var leaves := show_mesh(pieces["SakuraL%d" % k], t)
+	_crown(leaves.mesh, t)
+	return leaves
+
+
+func _crown(leaves: Mesh, t: Transform3D) -> void:
+	var box: AABB = t * leaves.get_aabb()
+	var c := box.get_center()
+	crowns.append([c.x, c.z, maxf(box.size.x, box.size.z) * 0.38, box.position.y + box.size.y * 0.42, box.end.y])
 var _shades: Array = []       ## what darkens the grass: [x, z, r, height]
 
 
