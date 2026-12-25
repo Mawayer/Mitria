@@ -81,7 +81,7 @@ func hurt(blow: Dictionary) -> float:
 		G.fx.star(spot, Hero.WARM, 1.2)
 		G.fx.splash(spot, 12, 5.0)
 		Snd.play("block_0%d" % randi_range(1, 3), global_position, -2.0)
-		G.hud.number(middle() + Vector3(0, 0.9, 0), "NOT THIS ONE!", Hero.STEEL, 1.0, true)
+		G.hud.number(middle() + Vector3(0, 2.2, 0), "NOT THIS ONE!", Hero.STEEL, 0.8, true)
 		return 0.0
 	var by := 1.0 if float(blow.get("amount", 0.5)) >= 1.0 else 0.5
 	hp = maxf(hp - by, 0.0)

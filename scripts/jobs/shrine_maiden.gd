@@ -4,6 +4,8 @@ extends Job
 ## while their light burns, and what mends her gives them light.
 
 const RANGE := 12.0
+const BLOOM := Color("bdf09a")  ## what flowers for her on the ground. Not pink: pink there is where it is about to hurt
+const PETAL := Color("f2ffd8")
 
 var lights: Array = []        ## in the air: {at, v, whom, strength, great, node, t, by}
 var cloud := {}               ## the small cloud: {at, left, long, node, r, hit, mend, level}
@@ -140,8 +142,8 @@ func _meets(l: Dictionary, m: Actor) -> void:
 func _flowers(at: Vector3, strength: float) -> void:
 	at.y = G.world.floor_at(at.x, at.y + 0.5, at.z, 1.0).x
 	h.count("combo")
-	G.fx.flower(at, 2.6, Color("ff9db8"), 0.95)
-	G.fx.petals(at + Vector3(0, 0.5, 0), Color("ffc4d4"), 20, 7.0, 0.5, 1.0)
+	G.fx.flower(at, 2.6, BLOOM, 0.95)
+	G.fx.petals(at + Vector3(0, 0.5, 0), PETAL, 20, 7.0, 0.5, 1.0)
 	G.world.bloom(at, 3.4)
 	snd("bloom_01", -3.0, randf_range(0.95, 1.08), at)
 	if h.sweep(2.3, 360.0, strength, {"at": at, "heavy": true, "knock": 2.0, "col": Color("ffb0c4"), "stop": 0.06}) > 0:
@@ -149,8 +151,8 @@ func _flowers(at: Vector3, strength: float) -> void:
 
 
 func dived(r: float, fell_: float) -> void:
-	G.fx.flower(h.global_position, r * 1.15, Color("ff9db8"), 1.1)
-	G.fx.petals(h.middle(), Color("ffc4d4"), 30, 9.0, 0.8)
+	G.fx.flower(h.global_position, r * 1.15, BLOOM, 1.1)
+	G.fx.petals(h.middle(), PETAL, 30, 9.0, 0.8)
 	snd("bloom_02", -1.0)
 	h.sweep(r, 360.0, 1.7 + fell_ * 0.13, {"heavy": true, "lift": 6.0, "knock": 4.0, "col": Color("ffb0c4"), "stop": 0.10})
 
@@ -236,7 +238,7 @@ func _more_flowers(at: Vector3, n: int, far: float, r: float) -> void:
 		spot.y = G.world.ground(spot.x, spot.z)
 		if spot.y < -5.0:
 			continue
-		G.fx.flower(spot, r, Color("ff9db8") if i % 2 else Color("ffc45a"), 1.1)
+		G.fx.flower(spot, r, BLOOM if i % 2 else Color("ffc45a"), 1.1)
 		G.fx.petals(spot + Vector3(0, 0.4, 0), Color("ffd8c0"), 8, 6.0, 0.5, 1.0)
 		G.world.bloom(spot, r)
 		h.sweep(r * 0.92, 360.0, 2.4, _q_opts({"at": spot, "knock": 2.0, "lift": 4.0, "stop": 0.0}))
@@ -318,7 +320,7 @@ func _rain(delta: float) -> void:
 		node.queue_free()
 		cloud = {}
 		if last >= 4:
-			G.fx.flower(at, 5.8, Color("ff9db8"), 1.2)
+			G.fx.flower(at, 5.8, BLOOM, 1.2)
 			G.fx.petals(at + Vector3(0, 0.6, 0), Color("ffc4d4"), 36, 9.0, 1.0)
 			G.world.bloom(at, 6.0)
 			h.sweep(5.4, 360.0, 2.2, {"at": at, "heavy": true, "knock": 4.0, "lift": 5.0, "col": Color("ffb0c4"), "stop": 0.08})

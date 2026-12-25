@@ -28,9 +28,17 @@ Four skills, no more. Each has four levels, and level I is plain on purpose. How
 
 ![The three basic classes.](img/trio.jpg)
 
+## The Novice
+
+**Built.** Nobody starts with a class. Everybody starts as a Novice with **one plain umbrella**: undyed cloth, a wooden knob, two young leaves on the head. Three blows, the third snaps open and is wide. A dive, a guard, a dash, and one simple skill: **Gust** (E), the umbrella pops open and blows everyone in front away. No Q, no R, nothing that grows. The Novice only exists on the Umbrella Stand.
+
+At the end of the lessons all three classes can be tried in a short fight each, and one is taken ([chapter 7](07-missions-and-growth.md)).
+
+![The Duelist's card before the great pot.](img/card.jpg)
+
 ## The basic classes
 
-**Built.** You can be any of them from the start, and change on the title page. Each keeps their own progress.
+**Built.** You take one of them on the Umbrella Stand. Later you can start another one on the title page. Each keeps their own progress.
 
 ### Duelist (DPS)
 

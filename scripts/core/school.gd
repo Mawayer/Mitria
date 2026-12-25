@@ -24,7 +24,7 @@ const STEPS := [
 	["fly", "Space", "Hop on an umbrella, then HOLD: glide from crane to crane", 6],
 	["big", "right", "A big one. It spins: be gone, or hold on tight. Then hit it", 1],
 	["mix", "E", "And now all of them together. E, C and the dive are yours too", 13],
-	["court", "W A S D", "Up the steps, to the great pot", 1],
+	["court", "W A S D", "Up the steps, to the shrine", 1],
 	["again", "F", "Old Haru is up here already. Talk to him", 1],
 	["choose", "F", "Three umbrellas. Try a fight with each, then take one", 1],
 ]
@@ -239,6 +239,8 @@ func _start(k: int) -> void:
 	safe = true
 	var h: Hero = G.hero
 	h.tally = {}
+	if k > 0:
+		G.hud.no_more_big_words()
 	aim = Vector3.INF
 	place().cranes_there(k <= number_of("cranes"), STEPS[k][0] == "fly")
 	place().springs_open(STEPS[k][0] == "fly")
@@ -275,6 +277,10 @@ func _start(k: int) -> void:
 			G.world.folk[0].visible = false
 			G.world.folk[1].visible = true
 		"again": aim = G.world.folk[1].global_position
+		"choose":
+			if not G.saved.lessons:  # he need not do them again if he leaves now
+				G.saved.lessons = true
+				G.write(G.SAVE, G.saved)
 	_mark()
 
 
@@ -543,7 +549,7 @@ func _begin_fight(id: String) -> void:
 	_mark()
 	if fight().ward > 0.0:
 		g.ward = Ward.put(G.world.on_land(RING_AT.x, RING_AT.z + 1.0), fight().ward)
-	G.banner.emit(fight().name, "%s: %s" % [h.about.type, h.about.does], h.about.col)
+	G.banner.emit(fight().name, "%s: %s" % [h.about.type, h.about.does], (h.about.col as Color).lightened(0.45))
 
 
 func _fight(delta: float) -> void:
@@ -602,6 +608,27 @@ func _hints(delta: float) -> void:
 		Snd.play("small_bell_0%d" % (1 + hint % 3), Vector3.INF, -3.0, 1.0 + 0.08 * hint)
 
 
+## His own feat in the trial, for the panel: not how many are down, but what this one is for.
+func feat() -> String:
+	var tally: Dictionary = G.hero.tally
+	match trial:
+		"duelist":
+			var n := int(tally.get("rainbow", 0))
+			return "%d RAINBOW%s" % [n, "" if n == 1 else "S"]
+		"guardian":
+			var n := int(tally.get("block", 0)) + int(tally.get("pop", 0))
+			return "%d blow%s taken" % [n, "" if n == 1 else "s"]
+		"maiden":
+			var n := int(tally.get("asked", 0))
+			return "%d new FRIEND%s" % [n, "" if n == 1 else "S"]
+	return ""
+
+
+## Whether he holds this one's umbrella just now: on its card, or as he takes it.
+func stands_before(id: String) -> bool:
+	return card == id or _vow >= 0.0 and G.hero.id == id
+
+
 ## How many of them are gone, of all that were to come.
 func down() -> int:
 	var n := 0
@@ -632,7 +659,7 @@ func _win() -> void:
 			var lost: float = g.ward.lost if is_instance_valid(g.ward) else 0.0
 			said = "You took %d blows. %s" % [int(h.tally.get("block", 0)) + int(h.tally.get("pop", 0)), "The little one took none" if lost <= 0.0 else "The little one lost %s of its hearts" % str(lost).trim_suffix(".0")]
 		"maiden": said = "%d came along, and the little one is well again" % int(h.tally.get("asked", 0))
-	G.banner.emit("That is a %s" % h.about.name, said, h.about.col)
+	G.banner.emit("That is a %s" % h.about.name, said, (h.about.col as Color).lightened(0.45))
 	Snd.play("awaken", Vector3.INF, -2.0, 1.1)
 	G.world.bloom(G.world.on_land(RING_AT.x, RING_AT.z), 13.0)
 	G.fx.petals(h.middle(), h.about.col, 44, 9.0)
@@ -726,7 +753,7 @@ func take(id: String) -> void:
 	G.world.bloom(p, 11.0)
 	Snd.play("awaken", h.global_position, 2.0, 1.0)
 	Snd.play("chime", h.global_position, -4.0, 1.1)
-	G.banner.emit("The %s" % h.about.name, h.about.line, h.about.col)
+	G.banner.emit("The %s" % h.about.name, h.about.line, (h.about.col as Color).lightened(0.45))
 	var eye: Vector3 = G.cam.fixed.eye
 	G.cam.fixed = {"eye": eye.lerp(h.middle(), 0.28), "at": h.middle() + Vector3(0, 0.45, 0), "fov": 46.0}
 
@@ -748,6 +775,7 @@ func _vowed(delta: float) -> void:
 func _off_to_parasol(id: String) -> void:
 	_clear()
 	G.saved.stand = true
+	G.saved.lessons = true
 	g.choose(id)
 	g.book().begun = true
 	G.write(G.SAVE, G.saved)
@@ -806,7 +834,7 @@ func _talk(f: Folk) -> void:
 
 ## Only whoever has done all this before.
 func may_skip() -> bool:
-	return G.saved.stand and here() and trial == "" and card == "" and veil.is_empty() and not g.roam.talking and step_ < number_of("choose")
+	return G.saved.lessons and here() and trial == "" and card == "" and veil.is_empty() and not g.roam.talking and step_ < number_of("choose")
 
 
 func skip() -> void:

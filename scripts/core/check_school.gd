@@ -258,6 +258,7 @@ func _until(done: Callable, most: float, each := Callable()) -> float:
 ## A save nobody has played on.
 static func newborn() -> void:
 	G.saved.stand = false
+	G.saved.lessons = false
 	G.saved.tried = []
 	G.saved.job = "duelist"
 	for id: String in Skills.ORDER:
@@ -286,6 +287,13 @@ func rules() -> void:
 	c.main.title()
 	await c.wait(0.3)
 	var kept := JSON.stringify(G.saved.jobs)
+	G.saved.lessons = true
+	G.hud.press("play")
+	await c.wait(0.4)
+	c.ok("who has done the lessons but taken no umbrella yet comes back to the three", s.here() and s.step_ == School.number_of("choose"))
+	G.saved.lessons = false
+	c.main.title()
+	await c.wait(0.3)
 	G.hud.press("play")
 	await c.wait(0.4)
 	c.ok("the first Play leads to the Umbrella Stand", s.here() and G.world.id == "stand" and G.hero == g.novice, "%s, %s" % [g.state, G.hero.id])
@@ -401,7 +409,8 @@ func paced() -> void:
 
 
 # ---------------------------------------------------------------- pictures
-## Each lesson while he is at it: --shots=school, --steps=dodge,gust for some of them, --trials for the three fights.
+## Each lesson while he is at it: --shots=school, --steps=dodge,gust for some of them, --trials for the three fights
+## (--steps=none --trials=maiden: only hers).
 func pictures() -> void:
 	newborn()
 	c.main.title()
@@ -411,7 +420,7 @@ func pictures() -> void:
 	var only: Array = Array(String(G.args.get("steps", "")).split(",", false))
 	var into := {"look": 1.0, "cranes": 1.4, "haru": 2.2, "jump": 0.75, "glide": 2.6, "dash": 0.9, "cut": 2.6, "three": 0.7, "dive": 0.5, "dodge": 2.6, "two": 3.2, "block": 3.0, "gust": 3.4, "fight": 6.0, "fly": 3.0, "big": 3.6, "mix": 9.0, "court": 2.2, "again": 1.6}
 	var taken := {}
-	while s.card == "":
+	while s.card == "" and only != ["none"]:
 		await c.get_tree().process_frame
 		var now: String = School.STEPS[s.step_][0]
 		if not only.is_empty() and not only.has(now):
@@ -431,6 +440,8 @@ func pictures() -> void:
 			await c.snap("school_" + now)
 	if G.args.has("trials"):
 		for id: String in Skills.ORDER:
+			if G.args.trials is String and G.args.trials in Skills.ORDER and G.args.trials != id:
+				continue
 			s._begin_fight(id)
 			var at := [2.2, 6.5, 12.0, 20.0]
 			while s.trial != "" and s._won < 1.4:

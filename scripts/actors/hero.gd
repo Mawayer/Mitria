@@ -870,7 +870,7 @@ func _pop(blow: Dictionary, from: Vector3) -> void:
 	G.world.bloom(global_position, 4.5)
 	G.fx.quake(0.35)
 	G.game.bend(0.25, 0.35)
-	G.hud.number(middle() + Vector3(0, 0.9, 0), "POP!", Color("ffe08a"), 1.5, true)
+	G.hud.number(middle() + Vector3(0, 1.7, 0), "POP!", Color("ffe08a"), 1.5, true)
 	Snd.play("guard_break", global_position, 0.0, 1.35)
 	var by: Variant = blow.get("by")
 	for m: Actor in G.game.foes.duplicate():

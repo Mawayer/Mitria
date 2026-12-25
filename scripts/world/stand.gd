@@ -134,6 +134,7 @@ func _springs() -> void:
 		var had := get_child_count()
 		_parasol(SPRINGS[k][0], SPRINGS[k][1], 1.9, 1.25, [TEAL, PINK, GOLD][k], 1, 17.0)
 		springs.append([pads.pop_back(), get_children().slice(had)])
+		_shades.pop_back()  # they are only there for one lesson, and their shade is painted for good
 	springs_open(false)
 
 
@@ -416,6 +417,7 @@ func _float(delta: float) -> void:
 			var up := Vector3(sin(_turning * 0.7) * 0.05, 1.0, cos(_turning * 0.7) * 0.05)
 			var b := Basis(Vector3.UP, _turning * 0.5) * Basis(Vector3.BACK, lean)
 			u.global_transform = Transform3D(b.scaled(Vector3.ONE * (1.25 if who != "guardian" else 1.4)), p + Vector3(0, (1.32 if us.size() == 1 else 1.45) + 0.08 * sin(_turning * 1.6), 0) + b * Vector3(0, -0.1, 0) + up * 0.02)
+			u.visible = G.game == null or G.game.school == null or not G.game.school.stands_before(who)  # he has it in his hands
 			u.want = 1.0 if near else 0.35
 			u.glow_want = 0.6 if near else 0.25
 			if delta > 0.0:
@@ -436,8 +438,10 @@ func _trees() -> void:
 		var leaves := _tree(a[2], Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * float(a[3])), at))
 		if a[2] != 2:
 			leaves.material_override = paint.Blush
+
 		rounds.append([at.x, at.z, 0.45, at.y - 1.0, at.y + 5.0])
-		_shades.append([at.x, at.z, 3.4 * a[3], 5.0 * a[3], 0.4])
+		if Vector2(at.x - RING_AT.x, at.z - RING_AT.z).length() > 16.0:  # a dark patch in the ring looks like something is about to land
+			_shades.append([at.x, at.z, 3.4 * a[3], 5.0 * a[3], 0.4])
 	var bush := [[], []]
 	for k in 420:
 		var at := on_land(_rng.randf_range(-13.5, 13.5), _rng.randf_range(-52.0, 56.0))

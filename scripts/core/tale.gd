@@ -16,7 +16,7 @@ const MISSIONS := [
 	{"id": "chest", "name": "The Chest That Bounced", "steps": [
 		{"do": "talk", "who": "daikichi", "goal": "Daikichi has lost a chest"},
 		{"do": "chest", "where": "meadow", "goal": "Chase them off the chest, then open it"},
-		{"do": "sew", "where": "", "goal": "A glyph: a word for your umbrella. Sew it in"},
+		{"do": "sew", "where": "", "goal": "A glyph: a word for your umbrella. Press G and sew it in"},
 		{"do": "use", "where": "meadow", "n": 3, "goal": "See what Rain does for you"}]},
 	{"id": "washing", "name": "Flying Washing", "doll": true, "steps": [
 		{"do": "talk", "who": "yuzu", "goal": "Yuzu is shouting at the sky"},

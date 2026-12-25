@@ -1619,6 +1619,7 @@ func _school_keys() -> void:
 	await wait(1.2)
 	ok("a click tries a fight with it", sc.trial == "duelist" and G.hero.id == "duelist" and G.cam.caught)
 	G.saved.stand = true
+	G.saved.lessons = true
 	sc.begin()
 	await wait(0.4)
 	await _tap(KEY_ENTER)

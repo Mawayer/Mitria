@@ -11,7 +11,9 @@ var shut := true
 var word := "rain"
 var _lid: Node3D
 var _brolly: MeshInstance3D
-var _scrap: MeshInstance3D
+var scrap_at := Vector3.ZERO  ## what comes up out of it, drawn on the glass (`Hud._out_of_the_chest`)
+var scrap_big := 0.0
+var _out := false
 var _t := 0.0
 
 
@@ -71,11 +73,7 @@ static func _lid_mesh() -> ArrayMesh:
 func open_up() -> void:
 	shut = false
 	_t = 0.0
-	_scrap = MeshInstance3D.new()
-	_scrap.mesh = City.cloth(0.62, 0.62, Glyphs.ALL[word].col, Color("fffaf2"))
-	_scrap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_scrap)
-	_scrap.visible = false
+	_out = true
 	Snd.play("mallet_01", global_position, -2.0, 0.8)
 
 
@@ -90,19 +88,17 @@ func _process(delta: float) -> void:
 		_lid.rotation = Vector3(-absf(k) * 1.4, 0, k)
 		return
 	_lid.rotation = Vector3(-1.9 * (1.0 - pow(1.0 - clampf(_t / 0.45, 0.0, 1.0), 3.0)) - 0.12 * sin(_t * 16.0) * exp(-_t * 4.0), 0, 0)
-	if _scrap == null:
+	if not _out:
 		return
 	# the scrap comes up, turns once in the light, and goes to him
-	_scrap.visible = _t > 0.2
 	var up := smoothstep(0.2, 1.1, _t)
 	var home := smoothstep(1.7, 2.2, _t)
-	_scrap.global_position = (global_position + Vector3(0, 0.5 + 1.75 * up + 0.05 * sin(_t * 5.0), 0)).lerp(G.hero.middle(), home)
-	_scrap.global_rotation = Vector3(0.1 * sin(_t * 6.0), G.cam.yaw + 0.5 * sin(_t * 3.4), 0.12 * sin(_t * 4.4))
-	_scrap.scale = Vector3.ONE * (0.4 + 1.2 * up) * (1.0 - 0.8 * home)
+	scrap_at = (global_position + Vector3(0, 0.5 + 2.1 * up + 0.05 * sin(_t * 5.0), 0)).lerp(G.hero.middle(), home)
+	scrap_big = (0.25 + 0.75 * up) * (1.0 - 0.8 * home) if _t > 0.2 else 0.0
 	if randf() < delta * 40.0 and _t < 1.9:
-		G.fx.spark(_scrap.global_position + Vector3(randfn(0, 0.3), randf_range(-0.6, 0.0), randfn(0, 0.3)), Vector3(0, -1.2, 0), 0.6, 0.08, Glyphs.WATER, Fx.STREAK, 6.0, 0.4)
+		G.fx.spark(scrap_at + Vector3(randfn(0, 0.3), randf_range(-0.6, 0.0), randfn(0, 0.3)), Vector3(0, -1.2, 0), 0.6, 0.08, Glyphs.WATER, Fx.STREAK, 6.0, 0.4)
 	if _t > 2.2:
 		G.fx.splash(G.hero.middle(), 18, 5.0)
 		Snd.play("mend", G.hero.global_position, -3.0, 1.2)
-		_scrap.queue_free()
-		_scrap = null
+		scrap_big = 0.0
+		_out = false

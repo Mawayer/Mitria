@@ -34,7 +34,7 @@ vec3 stones(vec2 at, vec3 fine, out float wet) {
 	float off = distance(at, sand.xy);
 	if (off < sand.z) {
 		float rake = 0.5 + 0.5 * sin(off * 21.0 + (fine.r - 0.5) * 1.6);
-		vec3 s = mix(vec3(0.80, 0.68, 0.48), vec3(0.97, 0.88, 0.68), 0.35 + 0.35 * fine.g + 0.30 * rake);
+		vec3 s = mix(vec3(0.66, 0.62, 0.56), vec3(0.90, 0.87, 0.80), 0.35 + 0.35 * fine.g + 0.30 * rake); // pale, so that gold and yellow stand out on it
 		float edge = smoothstep(sand.z - 0.62, sand.z - 0.52, off) * smoothstep(sand.z, sand.z - 0.08, off);
 		s = mix(s, mix(vec3(0.72, 0.27, 0.20), vec3(0.88, 0.42, 0.29), fine.g), edge); // a painted rim
 		s = mix(s, vec3(0.97, 0.94, 0.88), smoothstep(0.07, 0.03, abs(off - 2.2)));   // and a small ring in the middle

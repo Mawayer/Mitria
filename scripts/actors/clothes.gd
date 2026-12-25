@@ -43,7 +43,7 @@ static func _sprout() -> ArrayMesh:
 	c.tube([Vector3(0, -0.04, 0), Vector3(0.004, 0.05, 0), Vector3(0, 0.115, 0)], [0.018, 0.014, 0.011], Color("6fae4a"), Color("8fcc5a"), 6)
 	for s: float in [-1.0, 1.0]:
 		var col := Color("7ccf57") if s < 0.0 else Color("ffd84f")
-		c.place = Transform3D(Basis(Vector3.BACK, 0.42 * s), Vector3(0.010 * s, 0.108, 0))
+		c.place = Transform3D(Basis(Vector3.BACK, 0.80 * s), Vector3(0.010 * s, 0.108, 0))
 		c.ball(Vector3(0.098 * s, 0, 0), Vector3(0.104, 0.017, 0.066), col.lightened(0.12), col.darkened(0.08), 14, 7)
 		c.tube([Vector3(0.02 * s, 0.014, 0), Vector3(0.10 * s, 0.021, 0), Vector3(0.185 * s, 0.011, 0)], [0.007], col.darkened(0.22), col.darkened(0.12), 4)
 	c.place = Transform3D.IDENTITY

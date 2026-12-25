@@ -138,8 +138,9 @@ func _all() -> void:
 	_edges()
 	if _show > 0.01:
 		_doll_names()
-		_words_in_the_air()
 		_foe_bars()
+		_words_in_the_air()
+		_out_of_the_chest()
 		_behind()
 		_boss()
 		_people()
@@ -206,7 +207,7 @@ func rich(at: Vector2, s: String, px: float, col: Color) -> void:
 	for w: String in s.split(" "):
 		var c: Color = TINTS.get(w.trim_suffix(",").trim_suffix(".").trim_suffix(":"), col)
 		x += text(Vector2(x, at.y), w + " ", px, Color(c, col.a))
-const TINTS := {"BLUE": Color("74bcff"), "RED": Color("ff8070"), "THUNDER": Color("ffd84a"), "THUNDER.": Color("ffd84a"), "RAINBOW": Color("ffd0f0"), "FRIEND": Color("8fe08a"), "GREEN": Color("8fe08a")}
+const TINTS := {"BLUE": Color("74bcff"), "RED": Color("ff8070"), "THUNDER": Color("ffd84a"), "THUNDER.": Color("ffd84a"), "RAINBOW": Color("ffd0f0"), "RAINBOWS": Color("ffd0f0"), "FRIEND": Color("8fe08a"), "FRIENDS": Color("8fe08a"), "PINK": Color("ff8ac6"), "GOLD": Color("ffd25a"), "GREEN": Color("8fe08a")}
 
 
 ## A little dark under the names of the skills, whatever lies behind them.
@@ -222,12 +223,12 @@ func _edges() -> void:
 	var low := 0.0
 	if G.hero.alive and G.game.state != "title" and G.hero.hp <= 1.5:
 		low = 0.35 + 0.15 * sin(_t * 5.0)
-	var a := maxf(hit_glow * 0.65, low)
+	var a := maxf(hit_glow * 0.5, low)
 	if a > 0.01:
 		var c := Color(0.95, 0.18, 0.16, a * _show)
 		var n := Color(c, 0.0)
-		var w := size.x * 0.16
-		var h := size.y * 0.20
+		var w := size.x * 0.085
+		var h := size.y * 0.13
 		sheet.draw_polygon([Vector2.ZERO, Vector2(w, h), Vector2(w, size.y - h), Vector2(0, size.y)], [c, n, n, c])
 		sheet.draw_polygon([Vector2(size.x, 0), Vector2(size.x - w, h), Vector2(size.x - w, size.y - h), size], [c, n, n, c])
 		sheet.draw_polygon([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x - w, h), Vector2(w, h)], [c, c, n, n])
@@ -753,6 +754,16 @@ func _words_in_the_air() -> void:
 	sheet.draw_set_transform(Vector2.ZERO)
 
 
+## The scrap that comes up out of the chest: the same patch that is sewn on later.
+func _out_of_the_chest() -> void:
+	var c: Chest = G.game.roam.chest
+	if not is_instance_valid(c) or c.scrap_big <= 0.0:
+		return
+	var p := _on_glass(c.scrap_at)
+	if p.x > -999.0:
+		scrap(c.word, p, 62.0 * c.scrap_big * _s, false)
+
+
 ## The little one's hearts, over it, all the time: the fight is about them.
 func _ward() -> void:
 	var w: Ward = G.game.ward
@@ -762,6 +773,7 @@ func _ward() -> void:
 	if p.x < -999.0:
 		return
 	var low: float = 1.0 + (0.12 * sin(_t * 9.0) if w.hp <= 1.5 else 0.0)
+	text(p - Vector2(0, 20 * _s), "The little one", 18, Color(PAPER, _show), 1, 6)
 	for k in int(Ward.MOST):
 		var at := p + Vector2((k - (Ward.MOST - 1.0) * 0.5) * 27, 0) * _s
 		var full := clampf(w.hp - k, 0.0, 1.0)
@@ -873,10 +885,11 @@ func _school(sc: School) -> void:
 		_lesson(l[1], l[2], sc.hint_done >= 0.0, sc.hint, hints.size())
 	var o := Vector2(46, 46) * _s
 	var line := "%d of %d down" % [sc.down(), sc.all_of_them()]
-	_slab(Rect2(o + Vector2(-22, -26) * _s, Vector2(300, 62) * _s), Color(INK, 0.68 * _show))
+	_slab(Rect2(o + Vector2(-22, -26) * _s, Vector2(300, 90) * _s), Color(INK, 0.68 * _show))
 	brolly(o + Vector2(12, 8) * _s, 19 * _s, Color(G.hero.about.col, _show), Color(INK, 0.7 * _show))
 	text(o + Vector2(46, 0) * _s, sc.fight().name, 18, Color((G.hero.about.col as Color).lightened(0.3), _show))
-	text(o + Vector2(46, 25) * _s, line, 21, Color(PAPER, _show))
+	rich(o + Vector2(46, 27) * _s, sc.feat(), 25, Color(PAPER, _show))
+	text(o + Vector2(46, 51) * _s, line, 18, Color(PAPER, 0.75 * _show))
 
 
 ## A lesson: the key, what to do with it, how often he has done it, and how far he has come.
@@ -927,6 +940,12 @@ func _won() -> void:
 	var list := [["next", "Call the next storm"], ["same", "This storm once more"], ["stroll", "Stay a while in the flowers"], ["city", "Home to Parasol"], ["title", "Back to the title"]]
 	for k in list.size():
 		_button(list[k][0], list[k][1], o + Vector2(-190, 312 + 58 * k) * _s)
+
+
+## Something new begins: what still stands in the middle goes.
+func no_more_big_words() -> void:
+	if not _banner.is_empty():
+		_banner.t = maxf(_banner.t, 3.6)
 
 
 func _big_words() -> void:
@@ -1044,7 +1063,8 @@ func _card() -> void:
 		var what: Array = a[["cut", "cover"][i]]
 		var y := 190 + 36 * i
 		key_sign(p + Vector2(60, y - 7) * _s, ["left", "right"][i], 17)
-		rich(p + Vector2(92, y) * _s, "%s. %s" % what, 19, PAPER)
+		var said: String = "%s. %s" % what
+		rich(p + Vector2(92, y) * _s, said, minf(19.0, 19.0 * 640 * _s / font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, int(19 * _s)).x), PAPER)
 	for i in 4:
 		var k: String = Skills.KEYS[i]
 		var at := p + Vector2(74, 282 + 60 * i) * _s
@@ -1309,7 +1329,7 @@ func press(id: String) -> void:
 	match id:
 		"play":
 			if not G.saved.stand:
-				press("school")
+				press("trials" if G.saved.lessons else "school")
 			elif not G.game.book().begun:
 				open = "new"
 			else:
