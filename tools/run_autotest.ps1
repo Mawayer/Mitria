@@ -71,6 +71,9 @@ $passes = [ordered]@{
     maiden   = $head + @('--check=rules', '--part=maiden')
     storm    = $head + @('--check')
     idle     = $head + @('--check=idle')
+    tale_d   = $head + @('--check=tale', '--job=duelist')
+    tale_g   = $head + @('--check=tale', '--job=guardian')
+    tale_m   = $head + @('--check=tale', '--job=maiden')
 }
 if (-not $Quick) { $passes['keys'] = $view + @('--check=keys') }
 

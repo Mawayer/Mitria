@@ -135,7 +135,7 @@ func clean() -> void:
 
 
 func fighting() -> bool:
-	return age < fight_until or not G.game.foes.is_empty()
+	return age < fight_until or G.game.awake() > 0
 
 
 func busy() -> bool:
@@ -164,7 +164,7 @@ func step(delta: float) -> void:
 	if dashes < job.most_dashes() and cool.c <= 0.0:
 		dashes += 1
 		cool.c = wait_for("c") if dashes < job.most_dashes() else 0.0
-	if G.game.state in ["wave", "boss"]:
+	if G.game.state in ["wave", "boss"] or G.game.state == "roam" and G.game.awake() > 0:
 		charge(delta * 1.4)
 	_read()
 	_aim()
@@ -335,7 +335,7 @@ func _move(delta: float) -> void:
 		if _safe_in <= 0.0:
 			_safe_in = 0.4
 			var p := global_position
-			if stand_kind == 1 or Vector2(p.x, p.z).length() < 41.0:
+			if G.world.safe(p, stand_kind):
 				_safe = p
 	if act.is_empty() and dash_t <= 0.0:
 		if guarding:

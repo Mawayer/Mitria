@@ -18,7 +18,7 @@ var automated := false
 var sharp_now := 1.0
 var settings := {"mouse": 1.0, "flip_y": false, "fov": 60.0, "shake": 1.0, "sound": 0.9, "music": 0.7, "full": false, "sharp": 1.0, "auto": true, "storm": "usual"}
 ## what each class has kept, and the umbrellas he woke for all three
-var saved := {"job": "duelist", "awake": [], "jobs": {"duelist": Skills.fresh(), "guardian": Skills.fresh(), "maiden": Skills.fresh()}}
+var saved := {"job": "duelist", "awake": [], "walked": false, "jobs": {"duelist": Skills.fresh(), "guardian": Skills.fresh(), "maiden": Skills.fresh()}}
 
 
 func _init() -> void:
@@ -45,7 +45,7 @@ func _init() -> void:
 		saved.job = args.get("job", "duelist")
 		settings.sound = 0.8 if args.has("film") else 0.0
 		settings.music = 0.5 if args.has("film") else 0.0
-	var map := {"ahead": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "c": [KEY_C, KEY_SHIFT], "q": [KEY_Q], "e": [KEY_E], "r": [KEY_R], "lock": [KEY_TAB], "menu": [KEY_ESCAPE], "go": [KEY_ENTER, KEY_F], "guard": [KEY_F, KEY_CTRL], "skip": [KEY_ENTER]}
+	var map := {"ahead": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "c": [KEY_C, KEY_SHIFT], "q": [KEY_Q], "e": [KEY_E], "r": [KEY_R], "lock": [KEY_TAB], "menu": [KEY_ESCAPE], "go": [KEY_ENTER, KEY_F], "guard": [KEY_CTRL], "skip": [KEY_ENTER]}
 	for id: String in map:
 		InputMap.add_action(id)
 		for k: Key in map[id]:
@@ -84,6 +84,7 @@ func mend_save(old_save: Dictionary) -> void:
 		if old is Dictionary:
 			b.storm = maxi(int(old.get("storm", 1)), 1)
 			b.taught = old.get("taught", false) == true
+			b.tale = Tale.mend(old.get("tale"))
 			if old.get("best") is Dictionary:
 				b.best = old.best
 			if old.get("levels") is Dictionary:

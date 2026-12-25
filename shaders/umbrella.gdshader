@@ -6,7 +6,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec3 cloth : source_color = vec3(0.86, 0.17, 0.12);
 uniform vec3 cloth2 : source_color = vec3(0.60, 0.08, 0.10);
 uniform vec3 mark : source_color = vec3(1.0, 0.80, 0.45);
-uniform int pattern = 0;    // 0 plain, 1 flowers, 2 rays, 3 waves, 4 plates of metal
+uniform int pattern = 0;    // 0 plain, 1 flowers, 2 rays, 3 waves, 4 plates of metal, 5 patches
 uniform float eye_size = 0.0;
 uniform vec3 iris : source_color = vec3(0.75, 0.08, 0.06);
 uniform float thins = 0.0;  // thins out before the camera (the great ones)
@@ -71,6 +71,19 @@ void fragment() {
 			base = mix(base, cloth2, smoothstep(0.16, 0.02, edge));
 			base = mix(base, mark, smoothstep(0.75, 1.0, edge) * 0.35);
 			base = mix(base, mark, step(length(vec2((f - 0.5) * q.y * 1.4, fract(q.y * 4.0) * 0.25 - 0.12)), 0.028));
+		} else if (pattern == 5) { // the great one: mended for a thousand years, no two pieces alike
+			float gore = floor(q.x);
+			float y = q.y * 5.0 + 0.5 * mod(gore, 2.0);
+			float row = floor(y);
+			float h = fract(sin(dot(vec2(gore, row), vec2(12.98, 78.23))) * 43758.5);
+			float h2 = fract(h * 37.7);
+			base = h < 0.24 ? cloth : h < 0.40 ? mark : h < 0.56 ? vec3(0.22, 0.58, 0.60) : h < 0.70 ? cloth2 : h < 0.84 ? vec3(0.92, 0.42, 0.52) : vec3(0.25, 0.42, 0.74);
+			vec2 c = vec2((f - 0.5) * q.y * 7.0, fract(y) * 2.6);
+			float print = h2 < 0.35 ? smoothstep(0.24, 0.20, length(fract(c) - 0.5)) : h2 < 0.6 ? step(0.62, fract(c.x + c.y)) : h2 < 0.8 ? step(0.7, fract(c.y * 1.5)) : 0.0;
+			base = mix(base, base * 1.28 + 0.06, print * 0.8);
+			float seam = min(fract(y), 1.0 - fract(y));
+			base = mix(base, vec3(1.0, 0.95, 0.82), step(0.03, seam) * step(seam, 0.055) * step(0.45, fract(f * 9.0)) * 0.85);
+			base = mix(base, base * 0.6, smoothstep(0.03, 0.0, seam));
 		}
 		base = mix(base, cloth2 * 0.72, smoothstep(0.035, 0.015, near * (0.25 + q.y)) * 0.85);
 		base = mix(base, cloth2 * 0.85, smoothstep(0.955, 0.975, q.y));

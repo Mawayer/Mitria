@@ -193,6 +193,16 @@ func _coat(mi: MeshInstance3D, own := false, shine := 0.0, shadow := true) -> Sh
 	return m
 
 
+## The one paint every figure's shadow is made with.
+static func shadow_paint() -> ShaderMaterial:
+	if _shadow == null:
+		_shadow = ShaderMaterial.new()
+		_shadow.shader = load("res://shaders/shadow.gdshader")
+		_shadow.render_priority = -5
+		_shadow.set_shader_parameter("height", World.height_tex)
+	return _shadow
+
+
 func _material(t: Texture2D, col: Color, shine: float, own: bool, shadow: bool) -> ShaderMaterial:
 	var key := [t, col, shine, shadow]
 	if not own and _mats.has(key):
@@ -200,11 +210,7 @@ func _material(t: Texture2D, col: Color, shine: float, own: bool, shadow: bool) 
 	if _line == null:
 		_line = ShaderMaterial.new()
 		_line.shader = load("res://shaders/line.gdshader")
-		_shadow = ShaderMaterial.new()
-		_shadow.shader = load("res://shaders/shadow.gdshader")
-		_shadow.render_priority = -5
-		if G.world:
-			_shadow.set_shader_parameter("height", G.world.height_tex)
+	shadow_paint()
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/actor.gdshader")
 	m.set_shader_parameter("albedo", t)

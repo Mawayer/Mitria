@@ -1,8 +1,9 @@
 class_name World
 extends Node3D
-## Parasol Isle, made in code when the game starts: the meadow, the houses and trees that are umbrellas, the isles
-## round it and the weather over it. It is also the one place that answers "what is under these feet". No physics
-## bodies: the ground is a table of heights, the rest are circles, discs and bouncing canopies.
+## One place of Mitria, made in code: an isle of its own, with what stands on it. The city, the meadow and the grove
+## are each one of these (city.gd, meadow.gd, grove.gd) and only one of them is there at a time. It also answers "what
+## is under these feet". No physics bodies: the ground is a table of heights, the rest are circles, discs and bouncing
+## canopies. What hangs over every place, the clouds, the far isles, the rain, is in skies.gd.
 
 const VOID_Y := -14.0
 const N := 121
@@ -10,17 +11,34 @@ const HALF := 60.0
 const RING := 28.5            ## the stones round the meadow
 const SLANT := Vector2(0.62, 0.36)
 
+static var tex := {}          ## what all places share: pictures, ready-made pieces, their paint
+static var pieces := {}
+static var paint := {}
+static var height_tex: ImageTexture  ## the heights of the place he is in: shadows and warnings lie on them
+static var _tufts: MultiMesh
+
+var id := ""
+var title := ""               ## what the city calls it
+var line := ""                ## and what is said of it on arriving
+var song := "meadow"
+var arena := 27.0             ## how far out they fight
+var mood := Color(0, 0, 0, 0) ## the colour its distance takes, and how much
+var mist := 1.0               ## how near the distance begins: 1 is a clear day
+var calm := 0.2               ## how dark its sky is when nothing happens
+var turf := Color.WHITE       ## over the grass
+var packs: Array = []         ## [x, z, who lives there]: they mind their own business until somebody comes close
+var tough := 1.0              ## how strong they are
+var folk: Array = []          ## who lives here: Folk
+var gates: Array = []         ## [middle, which way out, where to, its label]
 var h := PackedFloat32Array()
-var height_tex: ImageTexture
+var height_img: Image
 var plot_tex: ImageTexture
 var bloom_tex: ImageTexture
-var tex := {}
 var isles: Array = []         ## [x, z, y, r]
 var rounds: Array = []        ## [x, z, r, bottom, top]
 var pads: Array = []          ## canopies that throw you up: [top, radius, speed, node, pressed, wobble]
-var updrafts: Array = []
+var giant := 0                ## the one of `rounds` that is kept for somebody too big to walk through
 var sleepers: Array = []      ## [Vector3, kind, umbrella]
-var pieces := {}
 var mats := {}
 var storm := 0.35
 var storm_want := 0.35
@@ -28,38 +46,77 @@ var rainbow := 0.0
 var rainbow_want := 0.25
 var rain := 0.35
 var bolt := 0.0
+var ground_paint := "ground"
 var _rng := RandomNumberGenerator.new()
 var _bloom := PackedByteArray()
 var _soft := PackedFloat32Array()
 var _patches: Array = []      ## [x, z, r, amount, age]
 var _bloom_in := 0.0
-var _drifters: Array = []
+var _bobbing: Array = []      ## boats and the like: [node, transform, phase, how much]
 var _noise := FastNoiseLite.new()
 
 
-func _init() -> void:
-	name = "World"
-
-
 func build() -> void:
+	name = id.capitalize()
 	_rng.seed = 7
 	_noise.seed = 3
 	_noise.frequency = 1.0
-	for t: String in ["noise", "leaves", "atlas"]:
-		tex[t] = load("res://tex/%s.png" % t)
+	if tex.is_empty():
+		for t: String in ["noise", "leaves", "atlas", "paving"]:
+			tex[t] = load("res://tex/%s.png" % t)
+		_materials()
+		_read_pieces()
 	_heights()
-	_materials()
-	_read_pieces()
+	mats["prop"] = paint.prop
+	mats["thin"] = paint.thin
 	_place()
+	_sort_out()
+	giant = rounds.size()
+	rounds.append([0.0, 0.0, 0.0, -60.0, -60.0])
 	_plot()
 	_ground()
 	_grass()
 	_flowers()
-	_sky()
+
+
+## This is where he is now: its heights are the ones every shadow reads, and the air takes its colour.
+func enter(was: World = null) -> void:
+	visible = true
+	height_tex.update(height_img)
+	RenderingServer.global_shader_parameter_set("mood", Vector4(mood.r, mood.g, mood.b, mood.a))
+	RenderingServer.global_shader_parameter_set("mist", mist)
+	if was and was != self:
+		was.visible = false
+		storm = was.storm
+		rainbow = was.rainbow
+		rain = was.rain
+	storm_want = calm
+	rainbow_want = 0.0
+
+
+# ---------------------------------------------------------------- what each place says for itself
+## How high the land is at (x, z); r and a are the same spot seen from the middle.
+func _shape(_x: float, _z: float, _r: float, _a: float) -> float:
+	return 0.0
+
+
+## Everything that stands on it.
+func _place() -> void:
+	pass
+
+
+## 0 to 1: laid with stone.
+func _paved(_x: float, _z: float, _r: float) -> float:
+	return 0.0
+
+
+## How open the flowers are before any umbrella has opened there.
+func _asleep(_x: float, _z: float, r: float, v: float) -> float:
+	return clampf(v * 1.15, 0.0, 0.85) if r > RING - 1.5 else clampf((v - 0.72) * 2.0, 0.0, 0.5)
 
 
 # ---------------------------------------------------------------- what is where
-static func edge(a: float) -> float:
+func edge(a: float) -> float:
 	return 45.0 + 2.4 * sin(3.0 * a + 1.0) + 1.6 * sin(5.0 * a + 2.2) + 0.7 * sin(11.0 * a)
 
 
@@ -71,14 +128,19 @@ func _heights() -> void:
 			var z := j - HALF
 			var r := sqrt(x * x + z * z)
 			var a := atan2(z, x)
-			var y := 0.30 * _noise.get_noise_2d(x * 0.055, z * 0.055) + 0.10 * _noise.get_noise_2d(x * 0.21, z * 0.21)
-			y *= smoothstep(4.0, 24.0, r) * 1.6 + 0.4
-			y += smoothstep(27.0, 41.0, r) * (1.3 + 1.2 * sin(2.0 * a + 0.6) + 0.8 * _noise.get_noise_2d(x * 0.07 + 40.0, z * 0.07))
-			var out := r - edge(a)
+			var y := _shape(x, z, r, a)
+			var out := _out(x, z, r, a)
 			if out > -2.0:
 				y -= 0.10 * (out + 2.0) * (out + 2.0) if out < 0.0 else 0.4 + 44.0 * pow(smoothstep(0.0, 9.0, out), 0.7)
 			h[j * N + i] = y
-	height_tex = ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RF, h.to_byte_array()))
+	height_img = Image.create_from_data(N, N, false, Image.FORMAT_RF, h.to_byte_array())
+	if height_tex == null:
+		height_tex = ImageTexture.create_from_image(height_img)
+
+
+## How far beyond the edge of the isle this is; below 0 is land.
+func _out(_x: float, _z: float, r: float, a: float) -> float:
+	return r - edge(a)
 
 
 func ground(x: float, z: float) -> float:
@@ -120,8 +182,29 @@ func floor_at(x: float, y: float, z: float, step := 0.6) -> Vector2:
 	return Vector2(best, kind)
 
 
-func push_out(p: Vector3, r: float) -> Vector3:
+## Which rounds can touch somebody in each square of 6 m, so that a wood full of trees costs no more than a meadow.
+func _sort_out() -> void:
 	for c: Array in rounds:
+		if c[2] > 1.6:
+			_walls.append(c)
+		var reach: float = c[2] + 2.6
+		for j in range(floori((c[1] - reach) / 6.0), floori((c[1] + reach) / 6.0) + 1):
+			for i in range(floori((c[0] - reach) / 6.0), floori((c[0] + reach) / 6.0) + 1):
+				var k := Vector2i(i, j)
+				if not _near.has(k):
+					_near[k] = []
+				_near[k].append(c)
+var _near := {}
+var _walls: Array = []
+
+
+func push_out(p: Vector3, r: float) -> Vector3:
+	p = _push(p, r, _near.get(Vector2i(floori(p.x / 6.0), floori(p.z / 6.0)), []))
+	return _push(p, r, [rounds[giant]]) if rounds[giant][2] > 0.0 else p
+
+
+func _push(p: Vector3, r: float, list: Array) -> Vector3:
+	for c: Array in list:
 		var dx: float = p.x - c[0]
 		var dz: float = p.z - c[1]
 		var want: float = c[2] + r
@@ -152,14 +235,24 @@ func sight(from: Vector3, to: Vector3) -> float:
 		var p := from.lerp(to, t)
 		if ground(p.x, p.z) > p.y + 2.6:
 			return maxf(t - 0.12, 0.3)
-		for c: Array in rounds:
-			if c[2] > 1.6 and p.y < c[4] and Vector2(p.x - c[0], p.z - c[1]).length() < c[2] + 0.4:
+		for c: Array in _walls:
+			if p.y < c[4] and p.y > c[3] and Vector2(p.x - c[0], p.z - c[1]).length() < c[2] + 0.4:
 				return maxf(t - 0.12, 0.3)
 	return 1.0
 
 
 func over_void(x: float, z: float) -> bool:
 	return ground(x, z) < -8.0
+
+
+## A spot to be put back to: firm, and not on the very edge.
+func safe(p: Vector3, kind: int) -> bool:
+	if kind == 1:
+		return true
+	for d: Vector2 in [Vector2(2.2, 0), Vector2(-2.2, 0), Vector2(0, 2.2), Vector2(0, -2.2)]:
+		if ground(p.x + d.x, p.z + d.y) < p.y - 2.5:
+			return false
+	return true
 
 
 ## A canopy gives and throws back. Returns the speed it throws with.
@@ -206,7 +299,7 @@ func _first_bloom() -> void:
 			var z := j - HALF
 			var r := sqrt(x * x + z * z)
 			var v := 0.5 + 0.9 * _noise.get_noise_2d(x * 0.11 + 9.0, z * 0.11)
-			_soft[j * N + i] = clampf(v * 1.15, 0.0, 0.85) if r > RING - 1.5 else clampf((v - 0.72) * 2.0, 0.0, 0.5)
+			_soft[j * N + i] = _asleep(x, z, r, v)
 
 
 func _send_bloom() -> void:
@@ -241,32 +334,33 @@ func _grow(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- setting it up
-func _mat(id: String, shader: String, textures := {}, values := {}) -> ShaderMaterial:
+func _mat(what: String, shader: String, textures := {}, values := {}, shelf := mats) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % shader)
 	for k: String in textures:
 		m.set_shader_parameter(k, textures[k])
 	for k: String in values:
 		m.set_shader_parameter(k, values[k])
-	mats[id] = m
+	shelf[what] = m
 	return m
 
 
 func _materials() -> void:
-	_mat("kit", "kit", {"atlas": tex.atlas})
-	_mat("lid", "lid", {"noise": tex.noise, "height": height_tex})
-	_mat("Tree", "leaf", {"leaves": tex.leaves}, {"deep": Color("1f6a3c"), "full": Color("6fc24a"), "other": Color("c6e86a")})
-	_mat("Blush", "leaf", {"leaves": tex.leaves}, {"deep": Color("cf5f8f"), "full": Color("ffa3c6"), "other": Color("ffd9e6")})
-	_mat("Bush", "leaf", {"leaves": tex.leaves}, {"deep": Color("1c5e3a"), "full": Color("58ad45"), "other": Color("a9d95a"), "sway": 0.6})
-	mats["prop"] = Clay.prop_mat()
-	mats["thin"] = Clay.prop_mat(true)
+	_mat("kit", "kit", {"atlas": tex.atlas}, {}, paint)
+	_mat("lid", "lid", {"noise": tex.noise}, {}, paint)
+	_mat("Tree", "leaf", {"leaves": tex.leaves}, {"deep": Color("1f6a3c"), "full": Color("6fc24a"), "other": Color("c6e86a")}, paint)
+	_mat("Blush", "leaf", {"leaves": tex.leaves}, {"deep": Color("cf5f8f"), "full": Color("ffa3c6"), "other": Color("ffd9e6")}, paint)
+	_mat("Bush", "leaf", {"leaves": tex.leaves}, {"deep": Color("1c5e3a"), "full": Color("58ad45"), "other": Color("a9d95a"), "sway": 0.6}, paint)
+	_mat("cloth", "cloth", {}, {}, paint)
+	paint["prop"] = Clay.prop_mat()
+	paint["thin"] = Clay.prop_mat(true)
 
 
 func _read_pieces() -> void:
 	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pieces.json"))
 	var f := FileAccess.open("res://data/pieces.bin", FileAccess.READ)
-	for id: String in table:
-		var t: Dictionary = table[id]
+	for what: String in table:
+		var t: Dictionary = table[what]
 		f.seek(int(t.at))
 		var c := int(t.verts)
 		var a := []
@@ -283,8 +377,8 @@ func _read_pieces() -> void:
 		a[Mesh.ARRAY_INDEX] = f.get_buffer(int(t.indices) * 4).to_int32_array()
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		m.surface_set_material(0, mats.Bush if id.begins_with("Bush") else (mats.Tree if t.kind == "leaf" else mats[t.kind]))
-		pieces[id] = m
+		m.surface_set_material(0, paint.Bush if what.begins_with("Bush") else (paint.Tree if t.kind == "leaf" else paint[t.kind]))
+		pieces[what] = m
 
 
 func show_mesh(m: Mesh, at := Transform3D.IDENTITY, parent: Node = null) -> MeshInstance3D:
@@ -325,46 +419,6 @@ const PINK := [Color("f58fb6"), Color("d25a92"), Color("fff0f4")]
 const TEAL := [Color("4cc4b0"), Color("1f8a8c"), Color("fff2b8")]
 const PLUM := [Color("a184e6"), Color("6c4bbd"), Color("ffe2f0")]
 var _shades: Array = []       ## what darkens the grass: [x, z, r, height]
-
-
-func _place() -> void:
-	# the great parasols: trees of this land, and every one of them throws you up
-	for a: Array in [[-27.0, -22.0, 6.4, 9.4, RED, 1], [-34.5, -13.0, 5.0, 6.8, BLUE, 1], [-15.0, -35.0, 4.2, 6.2, GOLD, 1], [-36.0, 1.0, 3.6, 5.0, PINK, 0], [27.0, -31.0, 4.4, 6.0, GOLD, 1],
-			[36.0, -17.0, 3.4, 4.8, TEAL, 1], [33.0, 15.0, 5.2, 7.4, PINK, 1], [-30.0, 21.0, 5.6, 8.0, TEAL, 1], [13.0, 36.0, 4.0, 5.6, BLUE, 0], [-12.0, 37.0, 3.4, 4.6, PLUM, 1], [6.0, -39.5, 3.0, 4.4, PLUM, 0]]:
-		_parasol(a[0], a[1], a[2], a[3], a[4], a[5], 20.5)
-	# small ones at the edge of the meadow, to start from
-	for a: Array in [[-20.5, -14.5, 1.9, 1.75, GOLD], [21.5, -12.5, 1.9, 1.75, TEAL], [22.0, 13.0, 1.9, 1.75, PLUM], [-21.5, 12.5, 1.9, 1.75, PINK], [0.5, -25.5, 1.9, 1.75, RED]]:
-		_parasol(a[0], a[1], a[2], a[3], a[4], 1, 17.5)
-	for a: Array in [[-21.0, -31.5, 0.45, 1.0, RED, 1], [16.5, -33.5, -0.35, 0.85, BLUE, 1], [35.5, -3.0, -1.35, 0.9, PINK, 1], [-37.5, 11.0, 1.4, 0.8, GOLD, 1]]:
-		_house(a[0], a[1], a[2], a[3], a[4])
-	# trees
-	for a: Array in [[33.5, -25.0, 0, 1.0], [38.0, 6.0, 1, 0.95], [27.0, 27.5, 2, 1.0], [-24.0, 32.0, 0, 0.9], [-38.0, -21.0, 1, 1.05], [2.0, 40.0, 1, 0.8], [-5.0, -38.0, 2, 0.85], [-40.5, 6.0, 2, 0.7]]:
-		var at := on_land(a[0], a[1])
-		var t := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * float(a[3])), at)
-		show_mesh(pieces["SakuraT%d" % a[2]], t)
-		show_mesh(pieces["SakuraL%d" % a[2]], t)
-		rounds.append([at.x, at.z, 0.45, at.y - 1.0, at.y + 5.0])
-		_shades.append([at.x, at.z, 3.6 * a[3], 5.0 * a[3]])
-	# the hedge: bushes and stones behind the ring
-	var bush := [[], []]
-	for k in 74:
-		var a := TAU * k / 74.0 + _rng.randf_range(-0.03, 0.03)
-		var r := _rng.randf_range(31.0, 41.0)
-		var at := on_land(cos(a) * r, sin(a) * r)
-		if _free(at, 1.4):
-			bush[k % 2].append([Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.75, 1.35)), at)])
-			_shades.append([at.x, at.z, 1.5, 0.6])
-	for k in 2:
-		many(pieces["Bush%d" % k], bush[k])
-	for k in 9:
-		var a := TAU * (k + 0.4) / 9.0
-		var r := _rng.randf_range(36.0, 42.0)
-		var at := on_land(cos(a) * r, sin(a) * r)
-		if _free(at, 1.6):
-			show_mesh(pieces["Rock%d" % (k % 4)], Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 0.8), at))
-			rounds.append([at.x, at.z, 1.2, at.y - 1.0, at.y + 1.0])
-	_stones()
-	_far_isles()
 
 
 func _free(at: Vector3, r: float) -> bool:
@@ -450,84 +504,58 @@ func _arch(c: Clay, angle: float, r: float, half: float, tall: float, col: Color
 		c.idx.append_array([o, o + k, o + k + 1])
 
 
-func _stones() -> void:
-	var c := Clay.new()
-	c.ball(Vector3.ZERO, Vector3(0.62, 0.30, 0.36), Color("d6cbb8"), Color("8f867a"), 10, 6)
-	var spots := []
-	for k in 150:
-		var a := TAU * k / 150.0
-		var r := RING + 0.5 * sin(a * 7.0)
-		var at := on_land(cos(a) * r, sin(a) * r)
-		var skip := false
-		for p: Array in _paths:
-			skip = skip or Vector2(at.x, at.z).distance_to((p[0] as Vector2).normalized() * RING) < 2.0
-		if not skip:
-			spots.append([Transform3D(Basis(Vector3.UP, -a + PI * 0.5 + _rng.randf_range(-0.12, 0.12)).scaled(Vector3(_rng.randf_range(0.85, 1.1), _rng.randf_range(0.8, 1.35), _rng.randf_range(0.85, 1.2))), at + Vector3(0, 0.10, 0))])
-	many(c.mesh(mats.prop), spots)
-
-
 func _isle(x: float, z: float, y: float, size: float, k: int) -> void:
 	var t := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(x, y, z))
 	show_mesh(pieces["Isle%d" % k], t)
 	show_mesh(pieces["Lid%d" % k], t)
 
 
-func _far_isles() -> void:
-	# three you can reach, each with an umbrella still asleep
-	var i := 0
-	for a: Array in [[-58.0, -46.0, 9.0, "fork", TEAL], [62.0, -40.0, 10.0, "pike", GOLD], [54.0, 44.0, 9.5, "wand", PINK]]:
-		_isle(a[0], a[1], a[2], 1.25, i)
-		isles.append([a[0], a[1], a[2], 6.6])
-		var in_ := Vector2(a[0], a[1]).normalized()
-		_parasol(a[0] + in_.x * 3.6, a[1] + in_.y * 3.6, 2.6, 4.2, a[4], 1, 21.0, a[2])
-		var c := Clay.new()
-		c.lathe([[1.0, -0.1, Color("9d968c")], [0.95, 0.22, Color("c9c0b0")], [0.72, 0.26, Color("b0a698")], [0.66, 0.58, Color("d8cfbf")], [0.0, 0.60, Color("d8cfbf")]], 12)
-		var at := Vector3(a[0] - in_.x * 1.2, a[2], a[1] - in_.y * 1.2)
-		show_mesh(c.mesh(mats.prop), Transform3D(Basis.IDENTITY, at))
-		var u := Umbrella.make(a[3])
-		add_child(u)
-		u.global_transform = Umbrella.pointing(at + Vector3(0, 1.0, 0), Vector3(0.10, 1, 0.06), 1.25)
-		sleepers.append([at + Vector3(0, 0.6, 0), a[3], u])
-		i += 1
-	# and some you cannot
-	for k in 9:
-		var a := TAU * k / 9.0 + 0.32
-		var far := _rng.randf_range(125.0, 210.0)
-		var at := Vector3(cos(a) * far, _rng.randf_range(8.0, 46.0), sin(a) * far)
-		var s := _rng.randf_range(1.6, 3.0)
-		_isle(at.x, at.z, at.y, s, k % 6)
-		var col: Array = [RED, GOLD, PINK, BLUE, TEAL][k % 5]
-		var c := Clay.new()
-		c.tube([Vector3.ZERO, Vector3(0, 3.2 * s, 0)], [0.32 * s, 0.16 * s], Color("7a4c30"), Color("a8764c"), 6)
-		show_mesh(c.mesh(mats.prop), Transform3D(Basis.IDENTITY, at))
-		var node := Umbrella.roof(2.8 * s, col[0], col[1], col[2], 1, 10, false)
-		add_child(node)
-		node.position = at + Vector3(0, 3.2 * s, 0)
-		var t := Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * 0.55 * s), at + Vector3(sin(a) * 3.0, 0, cos(a) * 3.0) * s)
-		show_mesh(pieces["SakuraT%d" % (k % 3)], t)
-		show_mesh(pieces["SakuraL%d" % (k % 3)], t)
-	# umbrellas that sail through the sky, some the right way up and some as boats
-	for k in 13:
-		var a := TAU * k / 13.0 + _rng.randf_range(-0.2, 0.2)
-		var far := _rng.randf_range(42.0, 105.0)
-		var r := _rng.randf_range(1.4, 2.6)
-		var col: Array = [RED, BLUE, GOLD, PINK, TEAL, PLUM][k % 6]
-		var root := Node3D.new()
-		add_child(root)
-		var node := Umbrella.roof(r, col[0], col[1], col[2], 1 if k % 2 == 0 else 0, 8, false)
-		root.add_child(node)
-		var c := Clay.new()
-		c.tube([Vector3(0, 0, 0), Vector3(0, -1.65 * r, 0), Vector3(0.10 * r, -1.85 * r, 0), Vector3(0.30 * r, -1.80 * r, 0), Vector3(0.32 * r, -1.66 * r, 0)], [0.030 * r], Color("7a4a2a"), Color("a8764c"), 5)
-		show_mesh(c.mesh(mats.prop), Transform3D.IDENTITY, root)
-		root.rotation = Vector3(PI + _rng.randf_range(-0.2, 0.2) if k % 3 == 0 else _rng.randf_range(-0.3, 0.3), _rng.randf() * TAU, 0)
-		_drifters.append([root, Vector3(cos(a) * far, _rng.randf_range(15.0, 38.0), sin(a) * far), _rng.randf() * TAU, root.rotation])
+## A gate to another place: a ring of stone with an umbrella over it, and what lies behind it shimmering inside.
+## `turn` is the way he looks when he walks out through it.
+func _gate(x: float, z: float, turn: float, to: String, label: String, col: Array, sheen: Color, sheen2: Color) -> void:
+	var at := on_land(x, z)
+	var c := Clay.new()
+	var stone := Color("cfc6b8")
+	var dark := Color("8f877e")
+	var ring := []
+	for k in 25:
+		var a := TAU * k / 24.0
+		ring.append(Vector3(cos(a) * 2.05, 2.02 + sin(a) * 2.05, 0))
+	c.tube(ring, [0.30], stone, stone, 9)
+	for k in 12:
+		var a := TAU * (k + 0.5) / 12.0
+		c.box(Transform3D(Basis(Vector3.BACK, a), Vector3(cos(a) * 2.06, 2.02 + sin(a) * 2.06, 0)), Vector3(0.70, 0.12, 0.72), dark, dark)
+	c.box(Transform3D(Basis.IDENTITY, Vector3(0, -0.06, 0)), Vector3(3.6, 0.34, 1.7), stone, dark)
+	for s: float in [-1.0, 1.0]:
+		c.lathe([[0.55, -0.3, dark], [0.55, 0.30, stone], [0.40, 0.36, stone], [0.34, 1.6, stone], [0.30, 1.75, stone]], 12, Transform3D(Basis.IDENTITY, Vector3(2.45 * s, 0, 0)))
+		c.tube([Vector3(2.45 * s, 1.7, 0), Vector3(2.35 * s, 3.4, 0), Vector3(1.3 * s, 4.75, 0), Vector3(0, 5.35, 0)], [0.13, 0.11, 0.09, 0.08], Color("7a4c30"), Color("a8764c"), 7)
+		c.tube([Vector3(2.45 * s, 3.0, 0), Vector3(2.95 * s, 3.25, 0), Vector3(3.0 * s, 3.05, 0)], [0.05], Color("7a4c30"), Color("7a4c30"), 6)
+		c.lathe([[0.08, 2.40, Color("7a3a2a")], [0.20, 2.46, col[0].lightened(0.35) * Color(1, 1, 1, 0)], [0.24, 2.66, col[0].lightened(0.55) * Color(1, 1, 1, 0)], [0.20, 2.86, col[0].lightened(0.35) * Color(1, 1, 1, 0)], [0.08, 2.92, Color("7a3a2a")], [0.0, 3.05, Color("7a3a2a")]], 10, Transform3D(Basis.IDENTITY, Vector3(3.0 * s, 0, 0)))
+	show_mesh(c.mesh(mats.thin), Transform3D(Basis(Vector3.UP, turn), at))
+	var node := Umbrella.roof(3.3, col[0], col[1], col[2], 1, 12)
+	add_child(node)
+	var top := at + Vector3(0, 6.15, 0)
+	node.transform = Transform3D(Basis(Vector3.UP, turn), top)
+	pads.append([top, 3.2, 20.5, node, 0.0, 0.0])
+	_shades.append([x, z, 3.1, 5.4])
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(3.9, 3.9)
+	sheet.material = _mat("gate_" + to, "gate", {"noise": tex.noise}, {"near": sheen, "far": sheen2})
+	sheet.material.render_priority = 4
+	show_mesh(sheet, Transform3D(Basis(Vector3.UP, turn), at + Vector3(0, 2.02, 0)))
+	var side := Vector3(cos(turn), 0, -sin(turn))
+	for s: float in [-1.0, 1.0]:
+		var p := at + side * 2.35 * s
+		rounds.append([p.x, p.z, 0.62, at.y - 1.0, at.y + 3.0])
+	gates.append([at, Vector3(-sin(turn), 0, -cos(turn)), to, label])
+	_paths.append([Vector2(x, z), Vector2(x, z) * 0.70])
 
 
 ## Sun, grass and bare earth of the meadow, drawn once on a small sheet.
 func _plot() -> void:
 	var s := 242
 	var data := PackedByteArray()
-	data.resize(s * s * 3)
+	data.resize(s * s * 4)
 	for j in s:
 		for i in s:
 			var x := (i + 0.5) * 0.5 - 60.5
@@ -541,21 +569,23 @@ func _plot() -> void:
 				var q := Vector2(x, z) - a
 				var t := clampf(q.dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
 				earth = maxf(earth, smoothstep(1.5, 0.8, q.distance_to((b - a) * t) + wob * 1.2) * (1.0 - 0.7 * t))
-			var out := r - edge(atan2(z, x))
-			var grass := (1.0 - smoothstep(0.35, 0.6, earth)) * smoothstep(-0.4, -2.0, out)
-			var k := (j * s + i) * 3
+			var out := _out(x, z, r, atan2(z, x))
+			var laid := _paved(x, z, r)
+			var grass := (1.0 - smoothstep(0.35, 0.6, earth)) * smoothstep(-0.4, -2.0, out) * (1.0 - smoothstep(0.1, 0.4, laid))
+			var k := (j * s + i) * 4
 			data[k] = 255
 			data[k + 1] = int(255.0 * grass)
 			data[k + 2] = int(255.0 * earth)
+			data[k + 3] = int(255.0 * laid)
 	for c: Array in _shades:
 		var at := Vector2(c[0], c[1]) + SLANT * float(c[3])
 		var r: float = c[2] * 1.12
 		for j in range(maxi(int((at.y - r + 60.5) * 2.0), 0), mini(int((at.y + r + 60.5) * 2.0) + 1, s)):
 			for i in range(maxi(int((at.x - r + 60.5) * 2.0), 0), mini(int((at.x + r + 60.5) * 2.0) + 1, s)):
 				var d := Vector2((i + 0.5) * 0.5 - 60.5, (j + 0.5) * 0.5 - 60.5).distance_to(at) / r
-				var k := (j * s + i) * 3
-				data[k] = int(data[k] * lerpf(0.12, 1.0, smoothstep(0.80, 1.0, d)))
-	plot_tex = ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGB8, data))
+				var k := (j * s + i) * 4
+				data[k] = int(data[k] * lerpf(c[4] if c.size() > 4 else 0.12, 1.0, smoothstep(0.80, 1.0, d)))
+	plot_tex = ImageTexture.create_from_image(Image.create_from_data(s, s, false, Image.FORMAT_RGBA8, data))
 	_first_bloom()
 	_send_bloom()
 
@@ -565,7 +595,9 @@ func _land_textures() -> Dictionary:
 
 
 func _ground() -> void:
-	_mat("ground", "ground", _land_textures())
+	_mat("ground", ground_paint, _land_textures(), {"turf_tint": turf})
+	if ground_paint != "ground":
+		mats.ground.set_shader_parameter("paving", tex.paving)
 	var step := 30
 	for cj in range(0, N - 1, step):
 		for ci in range(0, N - 1, step):
@@ -602,6 +634,13 @@ func _ground() -> void:
 
 
 func _grass() -> void:
+	var span := 50.0
+	if _tufts == null:
+		_tufts = _tuft_field(span)
+	_everywhere(_tufts).material_override = _mat("grass", "grass", _land_textures(), {"span": span, "turf_tint": turf})
+
+
+func _tuft_field(span: float) -> MultiMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5:
@@ -619,19 +658,17 @@ func _grass() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = st.commit()
 	mm.instance_count = 7600
-	var span := 50.0
 	for k in mm.instance_count:
 		mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.35)), Vector3(_rng.randf() * span, 0, _rng.randf() * span)))
-	mm.mesh.surface_set_material(0, _mat("grass", "grass", _land_textures(), {"span": span}))
-	_everywhere(mm)
+	return mm
 
 
-func _everywhere(mm: MultiMesh) -> MultiMeshInstance3D:
+func _everywhere(mm: MultiMesh, parent: Node = self) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 300, 800))
-	add_child(node)
+	parent.add_child(node)
 	return node
 
 
@@ -656,71 +693,20 @@ func _flowers() -> void:
 		var a := TAU * k / 6.0
 		c.idx.append_array([c.point(Vector3(cos(a), 0, sin(a)) * 0.035 + Vector3(0, 0.292, 0), Vector3.UP, gold), c.point(Vector3(cos(a + PI / 3), 0, sin(a + PI / 3)) * 0.035 + Vector3(0, 0.292, 0), Vector3.UP, gold), c.point(Vector3(0, 0.305, 0), Vector3.UP, gold)])
 	var spots := []
+	var tries := 0
 	while spots.size() < 2600:
 		var a := _rng.randf() * TAU
 		var r := sqrt(_rng.randf()) * 43.0
 		var at := on_land(cos(a) * r, sin(a) * r)
 		var kind := fposmod(_noise.get_noise_2d(at.x * 0.10 + 70.0, at.z * 0.10) * 1.6 + 0.5 + _rng.randf_range(-0.16, 0.16), 1.0)
-		if r < edge(a) - 2.0:
+		if _paved(at.x, at.z, r) > 0.05:
+			tries += 1
+			if tries > 4000:
+				break
+		elif _out(at.x, at.z, r, a) < -2.0 and not folk.any(func(f: Folk) -> bool: return f.position.distance_to(at) < 1.7):
 			spots.append([Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.0, 1.75)), at), Color(_rng.randf(), _rng.randf_range(0.02, 0.60), kind, 0)])
 	var node := many(c.mesh(_mat("flower", "flower", _land_textures())), spots, true)
 	node.custom_aabb = AABB(Vector3(-50, -5, -50), Vector3(100, 20, 100))
-
-
-func _sky() -> void:
-	var ball := SphereMesh.new()
-	ball.radius = 900.0
-	ball.height = 1800.0
-	ball.radial_segments = 32
-	ball.rings = 16
-	ball.material = _mat("sky", "sky", {"noise": tex.noise})
-	mats.sky.render_priority = -100
-	show_mesh(ball).custom_aabb = AABB(Vector3.ONE * -2000, Vector3.ONE * 4000)
-	var sea := PlaneMesh.new()
-	sea.size = Vector2(1700, 1700)
-	sea.subdivide_width = 90
-	sea.subdivide_depth = 90
-	sea.material = _mat("clouds", "clouds", {"noise": tex.noise})
-	show_mesh(sea, Transform3D(Basis.IDENTITY, Vector3(0, -24, 0))).extra_cull_margin = 40.0
-	# round clouds, three shapes many times
-	var puffs := []
-	for k in 3:
-		var c := Clay.new()
-		for i in 9:
-			var x := (i - 4) * 5.2 + _rng.randf_range(-1.5, 1.5)
-			var size := (11.0 - absf(i - 4) * 1.7) * _rng.randf_range(0.8, 1.15)
-			c.ball(Vector3(x, size * 0.45, _rng.randf_range(-4, 4)), Vector3(size, size * 0.9, size * 0.9), Color.WHITE, Color(0, 0, 0, -1), 12, 8)
-		c.ball(Vector3(_rng.randf_range(-6, 6), 11.0, 0), Vector3.ONE * _rng.randf_range(7.5, 10.0), Color.WHITE, Color(0, 0, 0, -1), 12, 8)
-		puffs.append(c.mesh(_mat("puff", "puff")))
-	for k in 20:
-		var a := TAU * k / 20.0 + _rng.randf_range(-0.10, 0.10)
-		var far := _rng.randf_range(170.0, 420.0)
-		var s := far / 210.0 * _rng.randf_range(0.75, 1.5)
-		show_mesh(puffs[k % 3], Transform3D(Basis(Vector3.UP, -a + PI * 0.5).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.2), s)), Vector3(cos(a) * far, _rng.randf_range(-24.0, 14.0) * s, sin(a) * far)))
-	# shafts of sun, falling along the light
-	var beam := Clay.new()
-	for k in 5:
-		var foot := Vector3(-30.0 + k * 21.0, -12.0, -92.0 - 7.0 * (k % 2))
-		var along := Vector3(-0.62, 0.78, 0.0) * 150.0
-		var wide := Vector3(5.0 + 3.5 * (k % 3), 0, 0)
-		var i := [beam.point(foot - wide, Vector3.UP, Color.WHITE, Vector2(0, 1)), beam.point(foot + wide, Vector3.UP, Color.WHITE, Vector2(1, 1)), beam.point(foot + along - wide * 0.6, Vector3.UP, Color.WHITE, Vector2(0, 0)), beam.point(foot + along + wide * 0.6, Vector3.UP, Color.WHITE, Vector2(1, 0))]
-		beam.quad(i[0], i[1], i[2], i[3])
-	show_mesh(beam.mesh(_mat("shaft", "shaft")))
-	mats.shaft.render_priority = 5
-	# rain
-	var q := QuadMesh.new()
-	q.size = Vector2(2, 2)
-	q.material = _mat("rain", "rain")
-	q.material.render_priority = 40
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = q
-	mm.instance_count = 900
-	for k in mm.instance_count:
-		mm.set_instance_transform(k, Transform3D(Basis.IDENTITY, Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * 26.0))
-		mm.set_instance_custom_data(k, Color(float(k) / mm.instance_count, 0, 0, 0))
-	_everywhere(mm)
 
 
 # ---------------------------------------------------------------- each frame
@@ -735,10 +721,9 @@ func step(delta: float) -> void:
 			p[4] = maxf(p[4] - delta * 1.4, 0.0)
 			p[5] = sin(p[4] * 22.0) * p[4] * 0.22
 			p[3].set_instance_shader_parameter("open", 1.0 - p[5])
-	for d: Array in _drifters:
-		var t: float = G.fx.clock * 0.10 + d[2]
-		d[0].position = d[1] + Vector3(cos(t) * 5.0, sin(t * 2.3) * 1.6, sin(t) * 5.0)
-		d[0].rotation = d[3] + Vector3(sin(t * 3.1) * 0.10, t * 0.6, cos(t * 2.7) * 0.10)
+	for b: Array in _bobbing:
+		var t: float = G.fx.clock * 0.55 + b[2]
+		b[0].transform = b[1] * Transform3D(Basis.from_euler(Vector3(sin(t * 1.3) * 0.045, sin(t * 0.4) * 0.06, cos(t) * 0.045) * float(b[3])), Vector3(0, sin(t * 1.7) * 0.16 * float(b[3]), 0))
 	for s: Array in sleepers:
 		s[2].tick(delta)
 
@@ -746,9 +731,5 @@ func step(delta: float) -> void:
 func follow(eye: Vector3, hero: Vector3) -> void:
 	mats.grass.set_shader_parameter("eye", eye.lerp(hero, 0.7) if hero.y > -90 else eye)
 	mats.grass.set_shader_parameter("hero", hero)
-	mats.rain.set_shader_parameter("eye", eye)
-	mats.rain.set_shader_parameter("much", rain)
-	mats.sky.set_shader_parameter("rainbow", rainbow)
-	mats.sky.set_shader_parameter("bolt", bolt)
 	RenderingServer.global_shader_parameter_set("storm_now", storm)
 	RenderingServer.global_shader_parameter_set("hero_at", hero + Vector3(0, 1.0, 0) if G.cam == null or G.cam.fixed.is_empty() else Vector3(0, -999, 0))

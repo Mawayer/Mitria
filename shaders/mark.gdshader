@@ -43,7 +43,7 @@ void fragment() {
 		float rim = smoothstep(px * 2.4, px * 0.6, edge);
 		float full = 1.0 - smoothstep(k - 0.02, k + 0.01, fill);
 		float front = line_at(fill, k, px * 3.0 + 0.02) * step(fill, k + 0.02);
-		a = max(max(rim, full * 0.55), max(front * 0.95, 0.24)) * smoothstep(0.0, 0.08, k);
+		a = max(max(rim, full * 0.78), max(front * 0.95, 0.42)) * smoothstep(0.0, 0.08, k);
 		a *= 0.85 + 0.15 * sin(now * 18.0) * step(0.72, k);
 		white = rim * 0.10 + front * 0.45 + 0.5 * smoothstep(0.9, 1.0, k);
 		cover = 0.9;

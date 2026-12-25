@@ -31,13 +31,18 @@ func run(m: Node) -> void:
 		for id: String in String(G.args.shots).split(","):
 			await call("_shot_" + id)
 	if G.args.has("film"):
-		await _film()
+		if G.args.get("only", "") == "tour":
+			await _tour()
+		else:
+			await _film()
 	if G.args.get("check", "") == "rules":
 		await _rules()
 	elif G.args.get("check", "") == "people":
 		await _people()
 	elif G.args.get("check", "") == "stalls":
 		await _stalls()
+	elif G.args.get("check", "") == "tale":
+		await _tale()
 	elif G.args.get("check", "") == "keys":
 		await _keys()
 	elif G.args.has("check"):
@@ -318,6 +323,98 @@ func _shot_world() -> void:
 	G.world.rainbow_want = 1.0
 	await wait(0.5)
 	await snap("world_sun")
+
+
+## The city from the street, from the quay, from above, and what stands in its corners.
+func _shot_city() -> void:
+	fresh()
+	G.game.to_place("city")
+	G.hero.global_position = Vector3(0, -30, 0)
+	G.world.storm = 0.06
+	for v: Array in [["street", Vector3(1.5, 3.2, 30), Vector3(0, 6.5, 0), 62], ["quay", Vector3(-7, 5.0, 57), Vector3(1, 6.0, 20), 62], ["above", Vector3(26, 44, 62), Vector3(0, 0, -4), 58], ["square", Vector3(11, 2.4, 11), Vector3(-6, 5.5, -10), 66],
+			["shrine", Vector3(6, 9.0, -20), Vector3(-1, 8.0, -40), 62], ["green", Vector3(-19, 4.5, -14), Vector3(-31, 1.6, -23), 60], ["yard", Vector3(17, 5.0, 16), Vector3(28, 2.6, 25), 60], ["gate", Vector3(-25, 3.2, 5), Vector3(-38, 3.0, 0), 60], ["roofs", Vector3(-20, 13.0, 20), Vector3(12, 4.0, -8), 64]]:
+		look(v[1], v[2], v[3])
+		await wait(0.35)
+		await snap("city_" + v[0])
+
+
+## The wood, dark and then with every lamp burning.
+func _shot_grove() -> void:
+	fresh()
+	G.game.to_place("grove")
+	G.hero.global_position = G.world.on_land(-33, 1)
+	G.world.storm = G.world.calm
+	var g: Grove = G.world
+	print("great tree ", World.pieces.GreatT.get_aabb(), World.pieces.GreatL.get_aabb())
+	for turn in 2:
+		for v: Array in [["in", Vector3(-35, 2.8, 1.5), Vector3(-20, 3.0, 4), 62], ["lamp", Vector3(-1, 3.0, 13), Vector3(-5, 2.8, 22), 60], ["lair", Vector3(8, 4.2, -14), Vector3(20, 3.6, -26), 64], ["above", Vector3(-10, 46, 60), Vector3(0, 0, -4), 58]]:
+			look(v[1], v[2], v[3])
+			await wait(0.5)
+			await snap("grove_%s%d" % [v[0], turn])
+		for k in 5:
+			g.light(k)
+		await wait(2.0)
+
+
+## The townspeople, each from close by.
+func _shot_folk() -> void:
+	fresh()
+	G.game.to_place("city")
+	G.world.storm = 0.06
+	for f: Folk in G.world.folk:
+		var at := f.global_position
+		G.hero.global_position = at + f.dir() * 2.6 + f.dir().cross(Vector3.UP) * 1.3
+		look(at + f.dir() * 3.6 + Vector3(0, 1.5, 0) - f.dir().cross(Vector3.UP) * 0.9, at + Vector3(0, 0.85, 0), 46)
+		for k in 20:
+			f.tick(0.033, G.hero.global_position)
+			await get_tree().process_frame
+		await snap("folk_" + f.id)
+
+
+## A fight with each new one, close enough to see it.
+func _shot_new_foes() -> void:
+	var g: Game = G.game
+	var h := fresh(4.0)
+	g.go("idle")
+	var f := g.add_foe("sower", Vector3(-1.5, 0, 9))
+	await wait(1.7)
+	f.face(h.flat_to(f.global_position) * -1.0, true)
+	look(f.global_position + Vector3(1.2, 1.3, 3.0), f.global_position + Vector3(0, 0.8, 0), 42)
+	await wait(0.2)
+	await snap("new_sower")
+	G.cam.fixed = {}
+	f.wait = 0.0
+	await _until(f, "sow")
+	await wait(0.75)
+	await snap("new_sow")
+	await wait(0.75)
+	await snap("new_burst")
+	f.queue_free()
+	g.foes.clear()
+	f = g.add_foe("tatters", Vector3(0, 0, 6))
+	await wait(1.6)
+	look(f.global_position + Vector3(2.6, 2.2, 6.4), f.global_position + Vector3(0, 1.7, 0), 46)
+	await wait(0.3)
+	await snap("new_tatters")
+	G.cam.fixed = {}
+	await _until(f, "wind")
+	await wait(0.7)
+	await snap("new_tatters_wind")
+	await _until(f, "spin")
+	await wait(0.25)
+	await snap("new_tatters_spin")
+	f.hurt({"amount": f.max_hp * 0.35, "heavy": true})
+	await wait(0.5)
+	await snap("new_tatters_shed")
+
+
+func _until(f: Foe, state: String) -> void:
+	var t := 0.0
+	while f.state != state and t < 9.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if f.state != state:
+		print("never came to ", state, ": ", f.state, " wait ", f.wait, " far ", f.flat_to(G.hero.global_position).length(), " at ", f.global_position)
 
 
 func _shot_foes() -> void:
@@ -623,7 +720,10 @@ func _best_skill(best: float) -> String:
 			if h.dashes > 0 and best > 4.0 and best < 9.0 and randf() < 0.04:
 				return "c"
 		"maiden":
-			if h.cool.r <= 0.0 and best < 11.0 and G.game.pals.size() < (h.job as ShrineMaiden).most_friends():
+			var asks: bool = G.game.state == "roam" and G.game.roam.tale.is_at("count")
+			if asks and not h.job.near(h.global_position, 11.0).any(func(m: Actor) -> bool: return m is Foe and m.kind != "tatters" and m.hp <= m.max_hp * 0.45):
+				pass
+			elif h.cool.r <= 0.0 and best < 11.0 and G.game.pals.size() < (h.job as ShrineMaiden).most_friends():
 				return "r"
 			if h.cool.e <= 0.0 and (h.hp < h.max_hp or best < 3.5):
 				return "e"
@@ -751,6 +851,9 @@ func _body_rules() -> void:
 	var isle: Vector3 = G.world.sleepers[0][0]
 	var hearts := h.max_hp
 	var pad: Array = G.world.pads[0]
+	for p: Array in G.world.pads:  # the great roof nearest to it
+		if p[1] > 3.0 and (p[0] - isle).length() < (pad[0] - isle).length():
+			pad = p
 	h.global_position = pad[0] + Vector3(0, 1.2, 0)
 	h.grounded = false
 	h.auto.hold = true
@@ -1199,6 +1302,8 @@ func _keys() -> void:
 			await _class_keys(id)
 	if part in ["", "menu"]:
 		await _menu_keys()
+	if part in ["", "roam"]:
+		await _roam_keys()
 	reached = true
 
 
@@ -1215,7 +1320,7 @@ func _lesson_keys() -> void:
 		G.saved.jobs[id].taught = false
 	main.title()
 	await wait(0.6)
-	ok("the title is up, with three to choose from", G.hud.open == "title" and G.hud._buttons.size() == 9)
+	ok("the title is up, with three to choose from", G.hud.open == "title" and G.hud._buttons.size() == 10)
 	_click(MOUSE_BUTTON_LEFT, true, _spot("job:maiden"))
 	await wait(0.1)
 	_click(MOUSE_BUTTON_LEFT, false)
@@ -1226,7 +1331,7 @@ func _lesson_keys() -> void:
 	ok("and the arrow the Duelist", G.hero.id == "duelist")
 	await wait(0.6)
 	await snap("keys_title")
-	_click(MOUSE_BUTTON_LEFT, true, _spot("play"))
+	_click(MOUSE_BUTTON_LEFT, true, _spot("rain"))
 	await wait(0.1)
 	_click(MOUSE_BUTTON_LEFT, false)
 	await wait(0.3)
@@ -1290,6 +1395,322 @@ func _menu_keys() -> void:
 	await _tap(KEY_ESCAPE)
 	await _tap(KEY_ESCAPE)
 	ok("and goes on", not g.paused and G.hud.open == "")
+
+
+## Into Parasol with a real hand: a word with Haru, a page, a gate.
+func _roam_keys() -> void:
+	var g: Game = G.game
+	g.choose("duelist")
+	G.saved.walked = false
+	g.book().tale = Tale.fresh()
+	G.hero.auto = {}
+	main.title()
+	await wait(0.5)
+	_click(MOUSE_BUTTON_LEFT, true, _spot("play"))
+	await wait(0.1)
+	_click(MOUSE_BUTTON_LEFT, false)
+	await wait(0.3)
+	ok("Into Parasol: he stands on the quay, and walking is taught first", G.world.id == "city" and g.state == "lesson" and g.lesson.size() == 2 and G.cam.caught)
+	_key(KEY_W, true)
+	await wait(2.6)
+	_key(KEY_W, false)
+	await _tap(KEY_ENTER)
+	ok("Enter skips the rest", g.state == "roam")
+	var haru := _folk("haru")
+	G.hero.global_position = haru.global_position + haru.dir() * 2.0
+	await wait(0.4)
+	ok("near somebody the F key is offered", g.roam.near.get("do", "") == "talk")
+	await _tap(KEY_F)
+	ok("F talks", g.roam.talking == haru)
+	await wait(0.8)
+	await snap("keys_talk")
+	var n := 0
+	while g.roam.talking and n < 20:
+		n += 1
+		if n % 3 == 0:
+			_click(MOUSE_BUTTON_LEFT, true)
+			await wait(0.05)
+			_click(MOUSE_BUTTON_LEFT, false)
+		else:
+			await _tap(KEY_F if n % 3 == 1 else KEY_SPACE)
+		await wait(0.1)
+	ok("F, Space or a click go on, to the end", g.roam.talking == null and g.roam.tale.who() == "ren" and G.hero.steer)
+	await wait(0.4)
+	ok("and the last click is not a cut", G.hero.act.get("name", "") != "strike")
+	await _tap(KEY_ESCAPE)
+	ok("Esc rests here too, with no storm to start again", G.hud.open == "menu" and _spot("again") == Vector2.ZERO)
+	await _tap(KEY_ESCAPE)
+	var gate: Array = G.world.gates[0]
+	G.hero.global_position = gate[0] - gate[1] * 2.5
+	G.hero.face(gate[1], true)
+	G.cam.behind(G.hero)
+	_key(KEY_W, true)
+	await wait(1.6)
+	_key(KEY_W, false)
+	await wait(0.8)
+	ok("he walks through a gate and is there", G.world.id == "meadow" and G.hero.steer)
+	G.saved.jobs.duelist.taught = true
+
+
+func _folk(id: String) -> Folk:
+	for f: Folk in G.world.folk:
+		if f.id == id:
+			return f
+	return null
+
+
+## Every mission from the quay to the last word, for the class given with --job. He is set down near where he has to be
+## and does the rest himself.
+func _tale() -> void:
+	var g: Game = G.game
+	var r: Roam = g.roam
+	var id: String = G.args.get("job", "duelist")
+	g.choose(id)
+	G.saved.walked = false
+	G.saved.jobs[id] = Skills.fresh()
+	var h: Hero = G.hero
+	h.level = g.book().levels
+	h.auto = {"want": Vector3.ZERO}
+	main.title()
+	G.hud.press("play")
+	ok("a new hero comes ashore on the quay", G.world.id == "city" and h.global_position.z > 40.0 and g.lesson_for == "steps")
+	g.skip()
+	await wait(0.5)
+	ok("then the city is his", g.state == "roam" and r.tale.who() == "haru" and r.aim != Vector3.INF)
+	await _speak("haru")
+	ok("Haru sends him to his teacher", r.tale.who() == Tale.TEACHER[id])
+	await _speak("daikichi")
+	ok("the others have a word for him too, and nothing moves on", r.tale.who() == Tale.TEACHER[id])
+	await _speak(Tale.TEACHER[id])
+	ok("the teacher wants something of his own class", r.tale.is_at("count") and r.tale.goal() != "")
+	await _through("meadow")
+	ok("the first time in the meadow his class is taught", g.state == "lesson" and g.lesson_for == "field")
+	g.skip()
+	await wait(0.3)
+	ok("and then packs live here", g.state == "roam" and r.packs.size() == 5)
+	await _fight(func() -> bool: return not r.tale.is_at("count"), 200.0)
+	ok("fighting them is enough for the first mission", int(r.tale.book.m) == 2, "%d s, tally %s" % [_lasted, h.tally])
+	await _grow("the first doll")
+	await _through("city")
+	await _speak("yuzu")
+	await _through("meadow")
+	ok("five sheets lie about", r.things.size() == 5)
+	for k in 5:
+		if r.things.is_empty():
+			break
+		var at: Vector3 = r.things[0][1]
+		await _to(at, 0.6)
+	ok("he gathers them by walking up", r.tale.who() == "yuzu", str(r.tale.book))
+	h.hurt({"amount": 99.0, "what": "leap", "knock": Vector3.ZERO, "at": h.global_position})
+	await wait(4.2)
+	ok("whoever falls stands at the gate again, whole", G.world.id == "meadow" and g.state == "roam" and h.alive and h.hp == h.max_hp and r.going.is_empty() and h.steer)
+	await _through("city")
+	await _speak("yuzu")
+	await _grow("the second doll")
+	await _speak("issei")
+	await _through("meadow")
+	h.global_position = G.world.on_land(Meadow.DRUM.x + 2.0, Meadow.DRUM.z + 1.0)
+	await wait(0.4)
+	ok("F at the Drum Stone", r.near.get("do", "") == "drum")
+	r.use()
+	ok("calls the storm", g.state == "calm" and g.number == 1 and r.packs.is_empty())
+	g.wave = 9
+	g.go("thunder")
+	h.untouchable = 99.0
+	while g.state != "boss" or g.boss.state == "arrive":
+		await get_tree().process_frame
+	if is_instance_valid(g.boss):
+		g.boss.hurt({"amount": 99999.0, "heavy": true})
+	var t := 0.0
+	while G.hud.open != "won" and t < 20.0:
+		await wait(0.5)
+		t += 0.5
+		if not g.dolls.is_empty() and g.dolls[0][3] > 1.2:
+			await _to(g.dolls[0][1], 0.3)
+	G.hud.press("stroll")
+	await wait(0.3)
+	ok("afterwards he stays in the meadow, and it counted", g.state == "roam" and G.world.id == "meadow" and r.tale.who() == "sachi", str(r.tale.book))
+	await _through("city")
+	await _speak("sachi")
+	await _through("grove")
+	ok("five dark lamps, five packs", r.packs.size() == 5 and (G.world as Grove).lit() == 0)
+	for k in 5:
+		var at: Vector3 = (G.world as Grove).lamps[k][0]
+		await _to(at, 2.4)
+		ok("lamp %d does not burn while they sit there" % (k + 1), not (G.world as Grove).lamps[k][3])
+		await _fight(func() -> bool: return not r.packs.any(func(p: Dictionary) -> bool: return p.k == k and (p.there or p.new)), 90.0, at)
+		await _to(at, 2.0)
+		await wait(0.3)
+		ok("lamp %d burns" % (k + 1), (G.world as Grove).lamps[k][3], "%d s" % _lasted)
+		if k == 1:
+			g.go("roam")
+			var kept: Dictionary = Tale.mend(JSON.parse_string(JSON.stringify(g.book().tale)))
+			ok("what is lit is kept in the file", kept.did == [0, 1] and int(kept.m) == 4, str(kept))
+	ok("all five", int(r.tale.book.m) == 5)
+	await _grow("the third doll")
+	await _through("city")
+	await _speak("shiori")
+	await _through("grove")
+	ok("the lamps still burn, and somebody sits in the lair", (G.world as Grove).lit() == 5 and r.packs.size() == 1 and r.packs[0].k == 9)
+	var fell := [0]
+	await _fight(func() -> bool:
+		fell[0] = maxi(fell[0], g.foes.size())
+		return not r.tale.is_at("beat"), 240.0, Vector3(Grove.LAIR.x, 0, Grove.LAIR.y))
+	ok("Old Tatters is beaten, and others fell out of it", r.tale.who() == "shiori" and fell[0] >= 4, "%d s, %d at once" % [_lasted, fell[0]])
+	await _through("city")
+	await _speak("shiori")
+	ok("that was the last mission", r.tale.over())
+	await _grow("the fourth doll")
+	await wait(1.0)
+	ok("nothing points anywhere any more", r.aim == Vector3.INF and r._sign == null)
+	main.title()
+	await wait(0.3)
+	G.hud.press("play")
+	await wait(0.3)
+	ok("the next time he starts in the square", G.world.id == "city" and h.global_position.z < 30.0 and g.state == "roam")
+	reached = true
+var _lasted := 0.0
+
+
+## He is set down three metres off and walks the rest.
+func _to(at: Vector3, near: float) -> void:
+	var h: Hero = G.hero
+	var way := (-at * Vector3(1, 0, 1)).normalized() if Vector2(at.x, at.z).length() > 1.0 else Vector3.BACK
+	h.global_position = Vector3(at.x, at.y + 0.4, at.z) + way * (near + 1.4)
+	h.vel = Vector3.ZERO
+	var t := 0.0
+	while h.flat_to(at).length() > near and t < 3.0:
+		h.auto.want = h.flat_to(at).normalized()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	h.auto.want = Vector3.ZERO
+	await wait(0.2)
+
+
+func _speak(id: String) -> void:
+	var r: Roam = G.game.roam
+	var f := _folk(id)
+	G.hero.global_position = f.global_position + f.dir() * 2.2
+	await wait(0.4)
+	ok("%s can be talked to" % id, r.near.get("who") == f, str(r.near.get("line")))
+	r.use()
+	var n := 0
+	while r.talking and n < 40:
+		n += 1
+		await wait(0.25)
+		r.use()
+	await wait(0.3)
+	ok("and lets him go again", r.talking == null and G.hero.steer and n > 0)
+
+
+func _through(to: String) -> void:
+	for a: Array in G.world.gates:
+		if a[2] == to:
+			G.hero.global_position = a[0] - a[1] * 2.6
+			G.hero.auto = {"want": a[1]}
+			var t := 0.0
+			while G.world.id != to and t < 4.0:
+				await get_tree().process_frame
+				t += get_process_delta_time()
+			G.hero.auto = {"want": Vector3.ZERO}
+			await wait(0.9)
+	ok("through the gate to %s" % to, G.world.id == to and G.hero.steer and G.game.roam.going.is_empty())
+
+
+## The pilot fights until `done`, pack after pack.
+func _fight(done: Callable, most: float, only := Vector3.INF) -> void:
+	var g: Game = G.game
+	var h: Hero = G.hero
+	_lasted = 0.0
+	var alone := 0.0
+	while not done.call() and _lasted < most:
+		await get_tree().process_frame
+		var d := get_process_delta_time()
+		_lasted += d
+		h.hp = h.max_hp
+		if g.awake() == 0:
+			alone += d
+			if alone > 1.2:
+				alone = 0.0
+				var at := only
+				if at == Vector3.INF:
+					for p: Dictionary in g.roam.packs:
+						if (p.there or p.new) and (at == Vector3.INF or h.flat_to(p.at).length() < h.flat_to(at).length()):
+							at = p.at
+				if at != Vector3.INF:
+					h.global_position = G.world.on_land(at.x, at.z) + (-at * Vector3(1, 0, 1)).normalized() * 5.0 + Vector3(0, 0.5, 0)
+			h.auto = {"want": Vector3.ZERO}
+		else:
+			alone = 0.0
+			pilot(d)
+	h.auto = {"want": Vector3.ZERO}
+	await wait(0.6)
+
+
+## A mission's doll: it comes, he takes it, and a skill is better.
+func _grow(what: String) -> void:
+	var g: Game = G.game
+	var sum := func() -> int: return G.saved.jobs[G.hero.id].levels.values().reduce(func(a: int, b: int) -> int: return a + int(b), 0)
+	var had: int = sum.call()
+	var t := 0.0
+	await _fight(func() -> bool: return g.awake() == 0, 40.0)  # they come when nobody is cross with him
+	while g.dolls.is_empty() and t < 9.0:
+		await wait(0.25)
+		t += 0.25
+	await wait(2.0)
+	if not g.dolls.is_empty():
+		await _to(g.dolls[0][1], 0.3)
+	await wait(0.4)
+	ok("%s makes a skill better" % what, sum.call() == had + 1 and int(g.book().tale.owed) == 0, "after %.1f s" % t)
+
+
+## Walking about: the quay, talk, a gate, a pack, the lamps, Old Tatters.
+func _shot_roam() -> void:
+	var g: Game = G.game
+	var r: Roam = g.roam
+	g.choose(G.args.get("job", "duelist"))
+	var h: Hero = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	main.title()
+	await wait(1.2)
+	await snap("roam_title")
+	G.saved.walked = true
+	g.book().tale = Tale.fresh()
+	g.book().taught = true
+	G.hud.press("play")
+	await wait(1.6)
+	await snap("roam_quay")
+	h.global_position = _folk("haru").global_position + _folk("haru").dir() * 2.3
+	await wait(3.0)
+	await snap("roam_near")
+	r.use()
+	await wait(2.2)
+	await snap("roam_talk")
+	r.pack_up()
+	r.going = {"to": "meadow", "t": 0.0, "there": false, "back": false}
+	g.book().tale.m = 1
+	await wait(0.3)
+	await snap("roam_gate")
+	await wait(3.4)
+	h.global_position = G.world.on_land(-6, 24)
+	h.face(Vector3(-0.5, 0, -1), true)
+	G.cam.behind(h)
+	await wait(2.0)
+	await snap("roam_pack")
+	g.book().tale.m = 4
+	g.book().tale.s = 1
+	r.arrive("grove", Vector3(-31, 0, 2), Vector3.RIGHT)
+	await wait(4.6)
+	await snap("roam_grove")
+	g.book().tale.m = 5
+	r.arrive("grove", Vector3(9, 0, -17), Vector3(1, 0, -0.35))
+	await wait(3.0)
+	await snap("roam_lair")
+	h.global_position = G.world.on_land(12, -18)
+	await wait(1.2)
+	for k in 3:
+		await wait(1.1)
+		await snap("roam_tatters%d" % k)
 
 
 func _class_keys(id: String) -> void:
@@ -1424,6 +1845,108 @@ func _film() -> void:
 			pilot(get_process_delta_time())
 		g.sweep_up()
 	page.queue_free()
+
+
+## Ashore, a word with Haru, through the gate, a pack, the wood, a lamp, Old Tatters.   --film --only=tour
+func _tour() -> void:
+	var g: Game = G.game
+	var r: Roam = g.roam
+	for id: String in Skills.ORDER:
+		g.choose(id)
+		g.book().taught = true
+		for k: String in Skills.KEYS:
+			g.book().levels[k] = 3
+	G.saved.walked = true
+	g.choose("duelist")
+	g.book().tale = Tale.fresh()
+	main.title()
+	await wait(3.0)
+	G.hud.press("play")
+	var h: Hero = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	await wait(1.6)
+	await _stroll_to(_folk("haru").global_position + _folk("haru").dir() * 2.0, 6.0)
+	await wait(0.4)
+	r.use()
+	await wait(2.3)
+	r.use()
+	await wait(2.6)
+	r.pack_up()
+	h.global_position = G.world.on_land(3, 21)
+	h.auto = {"want": Vector3.ZERO}
+	h.face(Vector3(-0.3, 0, -1), true)
+	G.cam.behind(h)
+	await _stroll_to(Vector3(-3.5, 0, 9), 4.0)
+	g.book().tale = {"m": 1, "s": 0, "did": [], "owed": 0, "won": 0}
+	var gate: Array = G.world.gates[0]
+	h.global_position = gate[0] - gate[1] * 7.0
+	h.face(gate[1], true)
+	G.cam.behind(h)
+	await _stroll_to(gate[0] + gate[1] * 2.0, 3.0)
+	await wait(0.8)
+	h.auto = {"want": Vector3.ZERO}
+	await wait(1.0)
+	await _brawl("duelist", "meadow", Vector3(-7, 0, 8), 8.0)
+	await _brawl("guardian", "meadow", Vector3(6, 0, 2), 7.0)
+	g.book().tale = {"m": 4, "s": 1, "did": [], "owed": 0, "won": 1}
+	g.choose("maiden")
+	g._alone()
+	g.book().tale = {"m": 4, "s": 1, "did": [], "owed": 0, "won": 1}
+	h = G.hero
+	r.arrive("grove", Vector3(-34, 0, 1), Vector3.RIGHT)
+	h.auto = {"want": Vector3.ZERO}
+	await _stroll_to(Vector3(-28.5, 0, 2.6), 3.2)
+	await _brawl("maiden", "", Vector3.INF, 8.0)
+	for p: Dictionary in r.packs:
+		if p.k == 0:
+			for f: Foe in p.foes:
+				if f.alive:
+					f.hurt({"amount": 9999.0, "heavy": true})
+	h.auto = {"want": Vector3.ZERO}
+	await wait(0.5)
+	h.global_position = G.world.on_land(-25.5, 4.2)
+	h.face(Vector3.RIGHT, true)
+	G.cam.behind(h)
+	await _stroll_to(Vector3(-22.4, 0, 4.8), 3.0)
+	await wait(3.4)
+	g.choose("duelist")
+	g._alone()
+	g.book().tale = {"m": 5, "s": 1, "did": [], "owed": 0, "won": 1}
+	h = G.hero
+	await _brawl("duelist", "grove", Vector3(6.5, 0, -17), 15.0)
+	h.auto = {"want": Vector3.ZERO}
+
+
+func _stroll_to(at: Vector3, most: float) -> void:
+	var h: Hero = G.hero
+	var place: String = G.world.id
+	var t := 0.0
+	while t < most and G.world.id == place and h.flat_to(at).length() > 0.5:
+		h.auto.want = h.flat_to(at).normalized()
+		G.cam.yaw = lerp_angle(G.cam.yaw, atan2(-h.auto.want.x, -h.auto.want.z), 1.0 - exp(-1.6 * get_process_delta_time()))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	h.auto.want = Vector3.ZERO
+
+
+func _brawl(id: String, place: String, at: Vector3, long: float) -> void:
+	var g: Game = G.game
+	if place != "":
+		var tale: Dictionary = g.book().tale
+		g.choose(id)
+		g._alone()
+		g.book().tale = tale
+		g.roam.arrive(place, at, (-at * Vector3(1, 0, 1)).normalized() if place == "meadow" else Vector3(1, 0, -0.3).normalized())
+	var h: Hero = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	h.ring = 70.0
+	await wait(0.4)
+	var t := 0.0
+	while t < long:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		h.hp = maxf(h.hp, 2.5)
+		pilot(get_process_delta_time())
 
 
 ## A storm from the first drop to the rainbow.
@@ -1636,8 +2159,13 @@ func _bench() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	G.cam.fixed = {}
-	for id: String in ["meadow", "wave", "boss"]:
+	for id: String in String(G.args.get("only", "meadow,wave,boss")).split(","):
 		h.untouchable = 9999.0
+		if id in ["city", "grove", "pack"]:  # walking about; "pack": in a fight in the wood
+			G.saved.walked = true
+			G.game.book().taught = true
+			G.game.roam.arrive("city" if id == "city" else "grove", Vector3(0, 0, 20) if id == "city" else (Vector3(-33, 0, 1) if id == "grove" else Vector3(-20, 0, -1)), Vector3.FORWARD)
+			h.untouchable = 9999.0
 		if id == "wave":
 			for k in 6:
 				G.game.add_foe(["hopper", "spitter", "whirler"][k % 3], Vector3(cos(k), 0, sin(k)) * 7.0)
@@ -1662,7 +2190,7 @@ func _bench() -> void:
 		var worst := 0.0
 		var prev := from
 		while Time.get_ticks_usec() - from < 8000000:
-			if id != "meadow":
+			if id not in ["meadow", "city", "grove"]:
 				pilot(get_process_delta_time())
 			else:
 				G.cam.yaw += 0.8 * get_process_delta_time()
@@ -1671,7 +2199,7 @@ func _bench() -> void:
 			var now := Time.get_ticks_usec()
 			worst = maxf(worst, (now - prev) / 1000.0)
 			if now - prev > 34000:
-				print("  %.0f ms at %.1f s while %s, chain %d, foes %s" % [(now - prev) / 1000.0, (now - from) / 1000000.0, h.act.get("name", "nothing"), h.chain, G.game.foes.map(func(f: Actor) -> String: return f.state)])
+				print("  %.0f ms at %.1f s while %s, chain %d, foes %s" % [(now - prev) / 1000.0, (now - from) / 1000000.0, h.act.get("name", "nothing"), h.chain, G.game.foes.size()])
 			prev = now
 			c += 1
 			draws += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)

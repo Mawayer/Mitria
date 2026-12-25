@@ -7,6 +7,8 @@ global uniform float storm_now;
 global uniform vec3 hero_at;
 global uniform vec4 warm_at; // the sunlight the red umbrella lets out: where, and how far it reaches
 global uniform float warm_now;
+global uniform vec4 mood; // the colour this place gives its distance, and how much of it
+global uniform float mist; // how near the distance begins: 1 on a clear day
 
 // What stands between the eye and the hero, or right before the lens, thins out. True: leave this dot away.
 bool in_the_way(vec3 p, vec3 eye, vec2 dot_at) {
@@ -30,7 +32,7 @@ vec3 horizon(vec3 d) {
 	float s = max(dot(normalize(vec3(d.x, 0.0, d.z) + vec3(0.0001)), normalize(vec3(SUN.x, 0.0, SUN.z))), 0.0);
 	vec3 fair = mix(vec3(0.66, 0.85, 1.0), vec3(1.0, 0.95, 0.84), s * s * 0.8);
 	vec3 foul = mix(vec3(0.40, 0.49, 0.62), vec3(0.72, 0.66, 0.56), pow(s, 5.0) * 0.8);
-	return mix(fair, foul, storm_now);
+	return mix(mix(fair, foul, storm_now), mood.rgb * mix(1.0, 0.72, storm_now), mood.a);
 }
 
 // the umbrella's own sunshine, stronger the darker the day
@@ -43,7 +45,7 @@ vec3 air(vec3 c, vec3 p, vec3 eye) {
 	c *= mix(vec3(1.0), vec3(0.50, 0.58, 0.72), storm_now) + warmth(p);
 	vec3 d = p - eye;
 	float far = length(d);
-	float haze = 1.0 - exp(-pow(max(far - 30.0, 0.0) * 0.0042, 1.3));
+	float haze = 1.0 - exp(-pow(max(far * mist - 30.0, 0.0) * 0.0042, 1.3));
 	c = mix(c, horizon(d), haze * 0.88);
 	float low = smoothstep(-2.0, -16.0, p.y);
 	return mix(c, horizon(d) * mix(vec3(1.02), vec3(0.92), storm_now), low * low);

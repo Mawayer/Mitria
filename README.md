@@ -15,7 +15,11 @@ people's oldest friends, and some of them have gone wild. Godot 4.8, GDScript, m
 **Folded, an umbrella is a blade. Open, it is a roof.** Every move opens or folds one. Wherever an umbrella opens, the
 meadow comes into flower.
 
-One storm is three waves of umbrella spirits, then Gorogoro, the thundercloud with the drum. There are three storms,
+**Parasol** is the first city, under the last great umbrella. Its gates lead to **Puddle Meadow** and **the Grove**,
+where packs of umbrella spirits mind their own business until you come close. Six missions lead from the quay to Old
+Tatters, who has been waiting in the Grove for a very long time. They are kept for each class by itself.
+
+The Drum Stone in the meadow calls the storm, and so does the title page. One storm is three waves of umbrella spirits, then Gorogoro, the thundercloud with the drum. There are three storms,
 then they come round again darker, quicker and stronger.
 
 ## The three classes
@@ -33,7 +37,7 @@ E and R come back after some seconds; C is a dash.
 | **R** | **Pinwheel**: a whirl that ends in a red burst | **Shelter**: a great umbrella no blow lands under | **Come Along**: a tired spirit changes sides |
 | **C** | **Puddle Step**: two quick dashes; through a blow, time slows | **Ram**: pushes them along behind the dome | **Drift**: floats out of everyone's reach |
 
-**Every skill starts basic and has four levels.** After each wave, and after the drummer, four paper dolls come down,
+**Every skill starts basic and has four levels.** After each wave, after the drummer and after most missions, four paper dolls come down,
 one per skill. Walking into one makes that skill better for good, for that class. A storm gives four of them at most,
 so after three storms all four skills can be at their best. "Skills" on the title and in the pause menu shows all
 levels of all twelve.
@@ -52,11 +56,12 @@ The first start with each class begins with a short lesson. Enter skips it. Prog
 |---|---|
 | W A S D, mouse | Move and look. Tab or the wheel button holds the view on one foe |
 | Left button | The row of blows (hold it). In the air: dive |
-| Right button, held | The umbrella opens and keeps blows off. Opened at the last moment: POP, the blow goes back. F or Ctrl do the same |
+| Right button, held | The umbrella opens and keeps blows off. Opened at the last moment: POP, the blow goes back. Ctrl does the same |
 | Q, E, R | The three skills |
 | C or Shift | The dash |
 | Space | Jump, jump again, hold to glide. Every umbrella roof throws you up |
-| Esc | Pause, skills, keys, settings |
+| F | Talk to somebody, strike the Drum Stone. F, Space or a click go on in a talk |
+| Esc | Pause, skills, keys, settings, back to Parasol |
 
 Three isles float beyond the edge. On each an umbrella is asleep: the fork, the pike and the wand. Waking one gives a
 heart for good. They are ideas for later classes and cannot be fought with yet.
@@ -75,7 +80,12 @@ heart for good. They are ideas for later classes and cannot be fought with yet.
 | `scripts/actors/puppet.gd` | Puts a pose on the skeleton: hips, back, arms that reach the grip, feet that stay planted |
 | `shaders/trail.gdshader` | The paint: a ribbed, scalloped slice of umbrella paper |
 | `scripts/actors/foe.gd`, `boss.gd` | The spirits and the drummer |
-| `scripts/world/world.gd` | The island, the isles, flowers and weather, made in code when the game starts |
+| `scripts/world/world.gd` | What every place shares: the land, flowers, roofs that throw you up, gates. Made in code when the game starts |
+| `scripts/world/city.gd`, `meadow.gd`, `grove.gd` | The three places: how high they are, what stands on them, who lives there |
+| `scripts/world/skies.gd` | The sky, clouds and rain over all of them |
+| `scripts/core/roam.gd` | Walking about: gates, talk, packs, what missions leave lying about, where to go next |
+| `scripts/core/tale.gd` | The missions as one table, and everything the townspeople say |
+| `scripts/actors/folk.gd` | The seven townspeople |
 | `scripts/core/game.gd` | The storm: lessons (`LESSONS`), waves (`STORMS`), dolls, boss, practice, winning and losing |
 | `scripts/ui/hud.gd` | Everything on the glass and the menus |
 | `scripts/core/check.gd` | The game checks itself (below) |
@@ -103,8 +113,8 @@ frame on one sheet (`--eye` also takes `near`, `side`, `front` and `high`, `--ro
 | `tools/make_music.py` | The four pieces of music, played out of notes (`music/`) |
 | `tools/dye_clothes.py` | The classes' clothes, dyed from `tools/art/hero_body.png` (`tex/hero_*.png`) |
 
-The hero's body, how he walks, runs and falls, the trees, the stones and the everyday sounds were made for the game
-this one grew out of. Gorogoro's body was made with Meshy; his drum and mallets, the spirits, umbrellas and houses are
+The hero's body, how he walks, runs and falls, the trees, the stones, the townspeople and the everyday sounds were made for
+the game this one grew out of. Gorogoro's body was made with Meshy; his drum and mallets, the spirits, umbrellas and houses are
 made in code.
 
 ## Checks
@@ -114,10 +124,11 @@ made in code.
 | Option | What it does |
 |---|---|
 | `--check=rules` | Each move and every level of every skill against what it promises. `--part=body`, `duelist`, `guardian` or `maiden` runs one part |
-| `--check=keys` | The same through real key presses and mouse clicks; needs a window. `--part=lesson`, `menu` or a class |
+| `--check=keys` | The same through real key presses and mouse clicks; needs a window. `--part=lesson`, `menu`, `roam` or a class |
+| `--check=tale` | Plays every mission from the quay to the end. `--job=maiden` chooses the class |
 | `--check=people` | Five kinds of player play a storm: `--who=masher,both,turtle,new,good`, `--ease=gentle`. Shows what hit them |
 | `--check` | A simple pilot plays a whole storm (`--storm=3` for a later one). `--check=idle` stands still and must lose. `--job=maiden --level=4` choose the class and its levels, here and above |
 | `--check=stalls` | The drummer on a machine that chokes: pauses of up to two seconds thrown in |
-| `--bench` | Frame rate in the meadow, in a wave and against the drummer |
-| `--shots=title,trio,skills --out=<folder>` | Pictures of set scenes; `--shots=moves` puts the moves on sheets (above) |
+| `--bench` | Frame rate in the meadow, in a wave and against the drummer. `--only=city,grove,pack` measures the city and the Grove |
+| `--shots=title,trio,skills --out=<folder>` | Pictures of set scenes (`city`, `folk`, `grove`, `roam`, `new_foes` for the places); `--shots=moves` puts the moves on sheets (above) |
 | `--film` | All three classes, their skills and a fight each (`--only=guardian`) |

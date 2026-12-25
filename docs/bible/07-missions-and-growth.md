@@ -2,27 +2,30 @@
 
 ## Missions
 
-**Planned:** a few missions round the first city, with all three classes. Which ones is a **Proposal**.
+**Built:** six missions, one after the other, each class by itself. Who asks for what, and the words, are still a **Proposal**.
 
-| Mission | Who asks | What you do |
-| --- | --- | --- |
-| **The Boat's In** | Old Haru | Sign the ledger, find the one who teaches your class |
-| **What the Umbrella Is For** | Ren, Issei or Shiori | Show you understand your class: rainbows, thunderclaps or friends, in Puddle Meadow |
-| **Flying Washing** | Yuzu | The wind took the washing. Bring it back; some of it is high up |
-| **The Drummer** | Issei | Call the storm at the Drum Stone, and see it through |
-| **Lamps for the Grove** | Sachi | Light the lamps that went out, whatever sits round them |
-| **Old Tatters** | Shiori | The oldest of the Unnamed sits in the Grove. Give it its name back |
+![Old Haru has seen your name before.](img/talk.jpg)
+
+| Mission | Who asks | What you do | It ends with |
+| --- | --- | --- | --- |
+| **The Boat's In** | Old Haru | Sign the ledger, find the one who teaches your class | The next one |
+| **What the Umbrella Is For** | Ren, Issei or Shiori | Three rainbows, three thunderclaps or three new friends, in Puddle Meadow | A doll |
+| **Flying Washing** | Yuzu | Bring back five sheets from the meadow. Two are up on roofs | A doll |
+| **The Drummer** | Issei | Strike the Drum Stone, and see the storm through | The storm's own dolls |
+| **Lamps for the Grove** | Sachi | Clear off whoever sits round the five lamps, then walk up to each | A doll |
+| **Old Tatters** | Shiori | Knock the storm out of the oldest of the Unnamed, and tell Shiori the name it says | A doll |
 
 Rules:
 
 - One line at the edge of the screen says what is next. No log, no list of twenty.
-- Everyone who has something to say has a mark over the head. Everyone else has a line anyway.
-- You always see where to go: the mark on the ground is gold, never pink.
+- The one you should talk to has a gold umbrella over the head. Everyone else has a line anyway.
+- You always see where to go: a gold light stands there, and a gold arrow at the edge of the screen points to it. Never pink.
 - A mission is done when it is done; the way back to its giver is short or skipped.
+- What a mission has counted so far is kept when you leave. After the last one, the city stays open and the storms go on.
 
 ## Growing
 
-**Built.** There are no levels of the hero and no points. **Paper dolls** come down after a wave, and after the drummer: four of them, one per skill. Walk into one and that skill is better for good, for that class.
+**Built.** There are no levels of the hero and no points. **Paper dolls** come down after a wave, after the drummer and at the end of a mission: four of them, one per skill. Walk into one and that skill is better for good, for that class.
 
 | | |
 | --- | --- |
@@ -35,4 +38,4 @@ Rules:
 
 ## The storm
 
-**Built.** Three waves, then Gorogoro. There are three storms, and then they come round again, darker and quicker. **Practice** on the title page is a quiet place to try every level of every skill.
+**Built.** The Drum Stone in Puddle Meadow calls it, or the title page. Three waves, then Gorogoro. There are three storms, and then they come round again, darker and quicker. **Practice** on the title page is a quiet place to try every level of every skill.

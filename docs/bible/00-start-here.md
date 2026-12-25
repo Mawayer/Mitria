@@ -2,7 +2,7 @@
 
 **Mitria is a bright chibi action RPG in a world made of umbrellas.** Umbrellas are the weapons, the roofs, the boats and the people's oldest friends. Some of them have been forgotten, and those have gone wild.
 
-![The title: the Duelist, the Guardian and the Shrine Maiden in Puddle Meadow.](img/title.jpg)
+![The title: the Duelist, the Guardian and the Shrine Maiden under the great umbrella of Parasol.](img/title.jpg)
 
 ## What makes it Mitria
 

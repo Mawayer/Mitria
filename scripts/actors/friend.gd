@@ -121,6 +121,11 @@ func _spit(mouth: Vector3, aim: Vector3) -> void:
 		(G.hero.job as ShrineMaiden).light_from(mouth, aim, prey, 0.55 * power(), self)
 
 
+## What it sows comes up under them, and in leaf green.
+func _sow(h: Actor, k: int) -> void:
+	_spit(global_position + Vector3(0, tall, 0), (h.middle() - global_position - Vector3(0, tall, 0)).normalized().rotated(Vector3.UP, (k - 1) * 0.22))
+
+
 ## A blow it takes puts out some of its light.
 func hurt(blow: Dictionary) -> float:
 	if not alive or untouchable > 0.0:

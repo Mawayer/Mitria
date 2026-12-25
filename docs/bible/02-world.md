@@ -4,13 +4,15 @@ Mitria is a sky full of isles. You walk on them, and travel between them by sky 
 
 ## The first city and its fields
 
-**Planned:** the first city, one or two fields next to it, and a few missions, playable with all three classes. What they are called and what stands in them is a **Proposal**.
+**Built:** the first city, two fields next to it and six missions, for all three classes. The names, and what stands where, are still a **Proposal**: the user has not chosen them yet.
+
+![Coming ashore in Parasol, with the great umbrella at the end of the street.](img/parasol.jpg)
 
 | Place | What it is | Weather |
 | --- | --- | --- |
 | **Parasol** | The first city, under the last great umbrella. Safe: nothing can hurt you here | Clear, a few drops |
-| **Puddle Meadow** | The first field: wet grass, bouncing umbrella roofs, small packs, and the stone that calls the storm | Sun and rain at once |
-| **The Grove** | The second field: tall trees, green light, lamps that went out | Cloudy, soft and dim |
+| **Puddle Meadow** | The first field: wet grass, bouncing umbrella roofs, five small packs, and the Drum Stone that calls the storm | Sun and rain at once |
+| **The Grove** | The second field: cedars that are half-closed umbrellas, glowing caps that throw you up, five lamps that went out, an old well | Cloudy, green and dim. Each lamp that burns makes it lighter |
 
 ### Parasol
 
@@ -30,6 +32,12 @@ Mitria is a sky full of isles. You walk on them, and travel between them by sky 
 - The city is safe. In the fields you get your hearts back at the gate, and falling costs nothing but the way back.
 - Every place has one thing you can see from everywhere in it, so nobody gets lost.
 - Umbrella roofs throw you up, everywhere. If it looks like a canopy, you can bounce on it.
+
+### Packs
+
+**Built.** Spirits in the fields live in packs of two or three. They mind their own business until you come within about seven metres, or strike one. Run about 24 metres from their home and they give up, go back and are whole again. A beaten pack is back after half a minute. Round a lamp that burns, nobody comes back.
+
+![The Grove before its lamps burn.](img/grove.jpg)
 
 ## Beyond
 
