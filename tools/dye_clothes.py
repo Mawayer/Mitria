@@ -1,4 +1,4 @@
-"""Dyes the hero's painting for each class: tex/hero_guardian.png and tex/hero_maiden.png from tools/art/hero_body.png.
+"""Dyes the hero's painting for each class: tex/hero_guardian.png, hero_maiden.png and hero_novice.png from tools/art/hero_body.png.
 Run from the project folder: python tools/dye_clothes.py   (needs numpy and Pillow).
 Each part of him (coat, trims, scarf, trousers, boots, belt, hair, eyes) is found by its place and colour, and gets two
 new colours: one for its shadows and one for its lights. The folds and the drawing stay."""
@@ -7,6 +7,8 @@ from PIL import Image, ImageFilter
 
 SRC = "tools/art/hero_body.png"
 CLASSES = {
+    "novice": {"coat": ("a58c62", "f3e6c6"), "trim": ("4a6a84", "8fb4c8"), "scarf": ("4d7a5a", "a8d49a"), "legs": ("4e4a44", "a39a86"),
+               "boots": ("4a3424", "a07a50"), "belt": ("5a4a34", "c8ac78"), "hair": ("4a2c1c", "a8683a"), "eyes": ("3a4a2c", "a8c47c")},
     "guardian": {"coat": ("2a3a66", "6f8fc8"), "trim": ("b57a18", "ffd05a"), "scarf": ("a86a10", "ffc640"), "legs": ("23262f", "565d70"),
                  "boots": ("2c2f3a", "8b93a6"), "belt": ("5a3518", "e0a94a"), "hair": ("5a2412", "d0733a"), "eyes": ("1c3f66", "7cc4f0")},
     "maiden": {"coat": ("4f9a70", "c4efb8"), "trim": ("d8b98a", "fff6dc"), "scarf": ("c9566c", "ffb0ba"), "legs": ("7a5c48", "e6cfae"),

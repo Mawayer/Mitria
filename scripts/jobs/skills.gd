@@ -2,6 +2,7 @@ class_name Skills
 extends RefCounted
 ## The three classes as a table: who they are and what their four skills say at each level. What the skills do is in
 ## duelist.gd, guardian.gd and shrine_maiden.gd. Level I is the basic skill; each level after it adds what its line says.
+## The Novice (novice.gd) is what everybody is before that: he has a line here too, but only two skills.
 
 const KEYS := ["q", "e", "r", "c"]
 const MOST := 4
@@ -9,8 +10,18 @@ const ROMAN := ["", "I", "II", "III", "IV"]
 const ORDER := ["duelist", "guardian", "maiden"]
 
 const JOBS := {
+	"novice": {   # not in ORDER: he is only played before he has chosen
+		"type": "", "does": "", "name": "Novice", "line": "One plain umbrella, and no idea yet", "rule": "Everybody starts here",
+		"col": Color("e8c98a"), "tall": 1.52, "hearts": 5.0, "run": 6.6, "guard_run": 3.6, "radius": 0.44,
+		"pre": "n_", "size": 0.98, "left": "", "right": "plain",
+		"cut": ["Three blows", "Hold it. The third snaps open and hits everyone in front"],
+		"cover": ["Guard", "Your umbrella keeps blows off in front of you"],
+		"token": "", "goal": ["combo", 0, ""],
+		"e": {"name": "Gust", "col": Color("f0dcae"), "levels": ["Your umbrella snaps open and blows them away", "", "", ""]},
+		"c": {"name": "Dash", "col": Color("cfe6f4"), "levels": ["A quick step. Nothing can touch you in it", "", "", ""]},
+	},
 	"duelist": {
-		"name": "Duelist", "line": "Two umbrellas. Quick, close, never still", "rule": "RED on BLUE bursts into a RAINBOW",
+		"type": "DPS", "does": "you bring them down", "name": "Duelist", "line": "Two umbrellas. Quick, close, never still", "rule": "RED on BLUE bursts into a RAINBOW",
 		"col": Color("ff6a4a"), "tall": 1.55, "hearts": 5.0, "run": 6.8, "guard_run": 3.4, "radius": 0.45,
 		"pre": "", "size": 0.98, "left": "sun", "right": "rain",
 		"cut": ["Five cuts", "Hold it. The fifth is RED. In the air: dive, RED too"],
@@ -38,7 +49,7 @@ const JOBS := {
 			"The first cut after a dash is RED"]},
 	},
 	"guardian": {
-		"name": "Guardian", "line": "One great silver dome. Slow, broad, hard to move", "rule": "Blows you block become THUNDER. Your third blow lets it out",
+		"type": "Tank", "does": "you stand in front of the others", "name": "Guardian", "line": "One great silver dome. Slow, broad, hard to move", "rule": "Blows you block become THUNDER. Your third blow lets it out",
 		"col": Color("ffc93a"), "tall": 1.80, "hearts": 7.0, "run": 6.1, "guard_run": 4.0, "radius": 0.52,
 		"pre": "g_", "size": 1.18, "left": "", "right": "dome",
 		"cut": ["Heavy blows", "Hold it. The third shakes the ground and lets the THUNDER out"],
@@ -66,7 +77,7 @@ const JOBS := {
 			"Lightning runs in your track"]},
 	},
 	"maiden": {
-		"name": "Shrine Maiden", "line": "A lantern staff. From afar, and never alone", "rule": "FRIENDS fight beside you while their light burns",
+		"type": "Healer", "does": "you keep everybody on their feet", "name": "Shrine Maiden", "line": "A lantern staff. From afar, and never alone", "rule": "FRIENDS fight beside you while their light burns",
 		"col": Color("6fd07a"), "tall": 1.48, "hearts": 5.0, "run": 6.7, "guard_run": 3.6, "radius": 0.42,
 		"pre": "m_", "size": 1.0, "left": "", "right": "lantern",
 		"cut": ["Lights", "Hold it. They find their way. The fourth flowers, and mends you"],
@@ -97,4 +108,4 @@ const JOBS := {
 
 
 static func fresh() -> Dictionary:
-	return {"storm": 1, "taught": false, "best": {}, "levels": {"q": 1, "e": 1, "r": 1, "c": 1}, "tale": Tale.fresh()}
+	return {"begun": false, "storm": 1, "taught": false, "best": {}, "levels": {"q": 1, "e": 1, "r": 1, "c": 1}, "tale": Tale.fresh()}

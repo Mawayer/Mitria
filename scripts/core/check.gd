@@ -45,6 +45,9 @@ func run(m: Node) -> void:
 		await _tale()
 	elif G.args.get("check", "") == "taught":
 		await _taught()
+	elif G.args.get("check", "") == "school":
+		await CheckSchool.new(self).rules()
+		reached = true
 	elif G.args.get("check", "") == "keys":
 		await _keys()
 	elif G.args.has("check"):
@@ -83,7 +86,10 @@ func ok(what: String, yes: bool, more := "") -> void:
 
 func fresh(bloom := 0.0, who := "", level := 0) -> Hero:
 	var g: Game = G.game
-	if who != "":
+	if who == "novice":
+		g._nobody.taught = true
+		g.play_as(g.novice)
+	elif who != "":
 		g.choose(who)
 	if level > 0:
 		for k: String in Skills.KEYS:
@@ -257,7 +263,7 @@ func _shot_moves() -> void:
 	G.hud.visible = false
 	for how: String in String(G.args.get("eye", "play")).split(","):
 		for id: String in String(G.args.get("moves", "cut1,cut2,cut3,cut4,cut5")).split(","):
-			var h := fresh(16.0)
+			var h := fresh(16.0, G.args.get("who", ""))
 			h.global_position = G.world.on_land(0.0, 12.0)
 			h.face(Vector3(0, 0, -1), true)
 			h.auto.aim = Vector3(0, 0, -1)
@@ -417,6 +423,43 @@ func _until(f: Foe, state: String) -> void:
 		t += get_process_delta_time()
 	if f.state != state:
 		print("never came to ", state, ": ", f.state, " wait ", f.wait, " far ", f.flat_to(G.hero.global_position).length(), " at ", f.global_position)
+
+
+## The Umbrella Stand: the place, and what happens at each spot of it.
+func _shot_stand() -> void:
+	var g: Game = G.game
+	g.school.begin()
+	var h: Hero = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	G.hud.visible = false
+	for a: Array in [["from_above", Vector3(26, 30, 34), Vector3(0, 0, -4), 62.0], ["jetty", Vector3(-7, 4.2, 60), Vector3(1.5, 1.0, 40), 60.0], ["doors", Vector3(1.6, 2.6, 24), Vector3(0, 1.6, 6), 60.0], ["ring", Vector3(3, 4.5, 6), Vector3(0, 1.4, -18), 62.0], ["court", Vector3(1.2, 5.4, -26), Vector3(0, 3.4, -46), 64.0], ["steps", Vector3(-5, 2.6, -16), Vector3(0, 3.4, -36), 60.0]]:
+		look(a[1], a[2], a[3])
+		await wait(1.2)
+		await snap("stand_" + a[0])
+	G.hud.visible = true
+	G.cam.fixed = {}
+
+
+func _shot_school() -> void:
+	await CheckSchool.new(self).pictures()
+
+
+## The card of each umbrella, and taking one.
+func _shot_card() -> void:
+	var g: Game = G.game
+	g.school.begin(true)
+	G.hero.auto = {"want": Vector3.ZERO}
+	await wait(1.6)
+	await snap("card_court")
+	for id: String in Skills.ORDER:
+		g.school._no_out()
+		g.school.look_at(id)
+		await wait(1.1)
+		await snap("card_" + id)
+	G.hud.press("take")
+	for k in 3:
+		await wait(0.8)
+		await snap("card_vow_%d" % k)
 
 
 func _shot_foes() -> void:
@@ -1449,7 +1492,6 @@ func _menu_keys() -> void:
 func _roam_keys() -> void:
 	var g: Game = G.game
 	g.choose("duelist")
-	G.saved.walked = false
 	g.book().tale = Tale.fresh()
 	G.hero.auto = {}
 	main.title()
@@ -1514,7 +1556,6 @@ func _tale() -> void:
 	var r: Roam = g.roam
 	var id: String = G.args.get("job", "duelist")
 	g.choose(id)
-	G.saved.walked = false
 	G.saved.jobs[id] = Skills.fresh()
 	var h: Hero = G.hero
 	h.level = g.book().levels
@@ -1629,7 +1670,6 @@ func _taught() -> void:
 		if G.args.has("job") and G.args.job != id:
 			continue
 		g.choose(id)
-		G.saved.walked = true
 		G.saved.jobs[id] = Skills.fresh()
 		g.book().taught = true
 		g.book().tale.m = 1
@@ -1887,7 +1927,6 @@ func _shot_roam() -> void:
 	main.title()
 	await wait(1.2)
 	await snap("roam_title")
-	G.saved.walked = true
 	g.book().tale = Tale.fresh()
 	g.book().taught = true
 	G.hud.press("play")
@@ -1932,7 +1971,6 @@ func _shot_ways() -> void:
 	var r: Roam = g.roam
 	for id: String in ["guardian", "duelist"]:
 		g.choose(id)
-		G.saved.walked = true
 		g.book().taught = true
 		g.book().tale = Tale.fresh()
 		var h: Hero = G.hero
@@ -2160,7 +2198,6 @@ func _tour() -> void:
 		g.book().taught = true
 		for k: String in Skills.KEYS:
 			g.book().levels[k] = 3
-	G.saved.walked = true
 	g.choose("duelist")
 	g.book().tale = Tale.fresh()
 	main.title()
@@ -2466,7 +2503,6 @@ func _bench() -> void:
 	for id: String in String(G.args.get("only", "meadow,wave,boss")).split(","):
 		h.untouchable = 9999.0
 		if id in ["city", "grove", "pack"]:  # walking about; "pack": in a fight in the wood
-			G.saved.walked = true
 			G.game.book().taught = true
 			G.game.roam.arrive("city" if id == "city" else "grove", Vector3(0, 0, 20) if id == "city" else (Vector3(-33, 0, 1) if id == "grove" else Vector3(-20, 0, -1)), Vector3.FORWARD)
 			h.untouchable = 9999.0

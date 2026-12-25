@@ -42,8 +42,7 @@ func begin() -> void:
 	var new_: bool = int(tale.book.m) == 0 and int(tale.book.s) == 0
 	going = {}
 	arrive("city", QUAY if new_ else SQUARE, Vector3.FORWARD)
-	if new_ and not G.saved.walked:
-		g._teach_begin("steps")
+
 
 
 ## Back to Parasol, from wherever he is.
@@ -574,14 +573,20 @@ func use() -> void:
 
 
 func _talk(f: Folk) -> void:
+	tell(f, tale.words(f.id))
+
+
+## Somebody says these lines to him; `after` is what happens then.
+func tell(f: Folk, what: Array, after := Callable()) -> void:
 	var h: Hero = G.hero
+	_after = after
 	h.cancel()
 	h.guard(false)
 	h.steer = false
 	h.face(h.flat_to(f.global_position))
 	talking = f
 	_talk_side = Folk.ALL[talking.id].get("side", 1.0)
-	lines = tale.words(f.id)
+	lines = what
 	at_line = 0
 	line_t = 0.0
 	near = {}
@@ -618,6 +623,7 @@ func _talk_on(delta: float) -> void:
 
 
 var _talk_side := 1.0
+var _after := Callable()      ## what comes when these words are over
 
 
 func _say_on() -> void:
@@ -635,5 +641,9 @@ func _say_on() -> void:
 	G.hero.steer = true
 	G.hero.clicked = true
 	G.cam.let_go()
-	if tale.is_at("talk") and f.id == tale.who():
+	if _after.is_valid():
+		var then := _after
+		_after = Callable()
+		then.call()
+	elif tale.is_at("talk") and f.id == tale.who():
 		on()

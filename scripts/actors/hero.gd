@@ -89,7 +89,7 @@ var _g_was := false
 func begin(what := "duelist") -> void:
 	id = what
 	about = Skills.JOBS[what]
-	level = G.saved.jobs[what].levels
+	level = G.saved.jobs[what].levels if G.saved.jobs.has(what) else {"q": 1, "e": 1, "r": 1, "c": 1}
 	tall = about.tall
 	radius = about.radius
 	rig = Rig.make("hero", tall, Color.WHITE, what)
@@ -105,7 +105,7 @@ func begin(what := "duelist") -> void:
 		u.top_level = true
 		_drawn[u] = 0.0
 	puppet = Puppet.new(rig)
-	job = {"duelist": Duelist, "guardian": Guardian, "maiden": ShrineMaiden}[what].new()
+	job = {"novice": Novice, "duelist": Duelist, "guardian": Guardian, "maiden": ShrineMaiden}[what].new()
 	job.h = self
 	job.begin()
 	arm(false)
@@ -164,7 +164,7 @@ func step(delta: float) -> void:
 	if dashes < job.most_dashes() and cool.c <= 0.0:
 		dashes += 1
 		cool.c = wait_for("c") if dashes < job.most_dashes() else 0.0
-	if G.game.state in ["wave", "boss"] or G.game.state == "roam" and G.game.awake() > 0:
+	if G.game.state in ["wave", "boss"] or G.game.state in ["roam", "school"] and G.game.awake() > 0:
 		charge(delta * 1.4)
 	_read()
 	_aim()
@@ -563,6 +563,8 @@ func leap_at(most_far := 4.8, short := 1.45, least := 0.10) -> void:
 
 
 func skill(k: String) -> bool:
+	if not about.has(k):  # the Novice has only one
+		return false
 	if busy() and act.name != "strike":
 		if act.name != "plunge":
 			queued = k
@@ -598,7 +600,7 @@ func refuse(k: String) -> bool:
 
 
 func wait_for(k: String) -> float:
-	return minf(job.waits[k], 1.2) if G.game.state in ["yard", "lesson"] else float(job.waits[k])
+	return minf(job.waits[k], 1.2 if G.game.safe() else (4.0 if G.game.state == "school" else 99.0))
 
 
 func count(what: String) -> void:
@@ -807,7 +809,7 @@ func hurt(blow: Dictionary) -> float:
 	if not job.stands:
 		cancel()
 	blow = blow.duplicate()
-	blow.amount = 0.0 if G.game.state in ["lesson", "yard"] else float(blow.amount) * G.game.harm
+	blow.amount = 0.0 if G.game.safe() else float(blow.amount) * G.game.harm
 	G.game.blows.append([blow.get("what", ""), minf(blow.amount, hp), G.cam.sees(blow.get("at", global_position) + Vector3(0, 1, 0))])
 	hp = maxf(hp - float(blow.amount), 0.0)
 	untouchable = 0.75
@@ -925,7 +927,7 @@ func _body(delta: float) -> void:
 		what = "air"
 		legs = "float"
 	elif show_off:
-		what = "parasol" if G.hero == self else "stand"
+		what = "parasol" if G.hero == self or G.game.school.card == id else "stand"
 		legs = "clip"
 		half = 0.09
 	elif armed:

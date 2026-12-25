@@ -5,8 +5,11 @@ varying vec3 nrm;
 #ifdef PAVED
 uniform sampler2D paving : filter_linear_mipmap, repeat_enable; // r: each stone's tone, g: the joints, b: its rounded edge
 uniform float square = 14.5; // so far from the middle the stones lie in rings
+uniform vec2 middle = vec2(0.0);
+uniform vec3 sand = vec3(0.0, 0.0, 0.0); // a round of raked sand: where, and how wide
 float chance(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
-vec3 stones(vec2 p, vec3 fine, out float wet) {
+vec3 stones(vec2 at, vec3 fine, out float wet) {
+	vec2 p = at - middle;
 	float r = length(p);
 	vec3 a = texture(paving, p * 0.185).rgb;
 	vec3 c = mix(vec3(0.60, 0.53, 0.47), vec3(0.86, 0.77, 0.66), a.r);
@@ -28,6 +31,16 @@ vec3 stones(vec2 p, vec3 fine, out float wet) {
 	c *= (0.90 + 0.16 * fine.g) * mix(0.80, 1.0, a.b);
 	c = mix(c, vec3(0.36, 0.34, 0.30), a.g * 0.85);
 	wet = smoothstep(0.56, 0.62, texture(noise, p * 0.043 + 0.17).r + (a.b - 0.5) * 0.05) * (1.0 - a.g * 0.3);
+	float off = distance(at, sand.xy);
+	if (off < sand.z) {
+		float rake = 0.5 + 0.5 * sin(off * 21.0 + (fine.r - 0.5) * 1.6);
+		vec3 s = mix(vec3(0.80, 0.68, 0.48), vec3(0.97, 0.88, 0.68), 0.35 + 0.35 * fine.g + 0.30 * rake);
+		float edge = smoothstep(sand.z - 0.62, sand.z - 0.52, off) * smoothstep(sand.z, sand.z - 0.08, off);
+		s = mix(s, mix(vec3(0.72, 0.27, 0.20), vec3(0.88, 0.42, 0.29), fine.g), edge); // a painted rim
+		s = mix(s, vec3(0.97, 0.94, 0.88), smoothstep(0.07, 0.03, abs(off - 2.2)));   // and a small ring in the middle
+		c = s;
+		wet = 0.0;
+	}
 	return c;
 }
 #endif

@@ -51,6 +51,8 @@ func _please_wait() -> CanvasLayer:
 
 func title() -> void:
 	game.roam.going = {}
+	if game.school.here():
+		game.school.leave()
 	game.sweep_up()
 	game.to_place("city")
 	game.state = "title"
@@ -94,6 +96,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if G.hud == null or G.automated and G.args.get("check", "") != "keys":
 		return
 	var page: bool = G.hud.open != ""
+	if G.hud.open == "vow":  # he is taking his umbrella: nothing to press
+		return
 	if e is InputEventMouseMotion:
 		if page:
 			G.hud.point(e.position / get_viewport().get_visible_rect().size * G.hud.size, false, e.button_mask & MOUSE_BUTTON_MASK_LEFT != 0)
@@ -119,17 +123,32 @@ func _unhandled_input(e: InputEvent) -> void:
 				G.hud.press("job:" + Skills.ORDER[number])
 			elif e.is_action_pressed("left") or e.is_action_pressed("right"):
 				G.hud.press("job:" + Skills.ORDER[posmod(Skills.ORDER.find(G.hero.id) + (1 if e.is_action_pressed("right") else -1), 3)])
-		if e.is_action_pressed("go"):
-			G.hud.press({"title": "play", "menu": "on", "lost": "rise", "won": "next"}.get(G.hud.open, "back"))
+		elif G.hud.open == "card":
+			var now := Skills.ORDER.find(game.school.card)
+			var to := number if number >= 0 and number < 3 else (posmod(now + 1, 3) if e.is_action_pressed("right") else (posmod(now - 1, 3) if e.is_action_pressed("left") else now))
+			if to != now:
+				G.hud.press("look:" + Skills.ORDER[to])
+		if e.is_action_pressed("go") and not e.is_echo():
+			G.hud.press({"title": "play", "menu": "on", "lost": "rise", "won": "next", "card": "try", "new": "straight", "lessons": "school"}.get(G.hud.open, "back"))
 		return
 	var roam: Roam = game.roam
-	if game.state == "roam" and (roam.talking or not roam.going.is_empty()):
+	var school := game.school
+	if game.state == "roam" and (roam.talking or not roam.going.is_empty()) or school.here() and (roam.talking or not school.veil.is_empty()):
 		var click: bool = e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed
 		if click or (e.is_action_pressed("go") or e.is_action_pressed("jump")) and not e.is_echo():
-			roam.use()
+			if school.here():
+				school.use()
+			else:
+				roam.use()
 		return
 	if game.state == "roam" and e.is_action_pressed("go") and not e.is_echo():
 		roam.use()
+		return
+	if school.here() and e.is_action_pressed("go") and not e.is_echo():
+		if school.near.is_empty() and e.is_action_pressed("skip"):
+			school.skip()
+		else:
+			school.use()
 		return
 	for k: String in ["jump", "c", "q", "e", "r"]:
 		if e.is_action_pressed(k) and not e.is_echo():

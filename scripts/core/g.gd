@@ -17,8 +17,9 @@ var args := {}
 var automated := false
 var sharp_now := 1.0
 var settings := {"mouse": 1.0, "flip_y": false, "fov": 60.0, "shake": 1.0, "sound": 0.9, "music": 0.7, "full": false, "sharp": 1.0, "auto": true, "storm": "usual"}
-## what each class has kept, and the umbrellas he woke for all three
-var saved := {"job": "duelist", "awake": [], "walked": false, "jobs": {"duelist": Skills.fresh(), "guardian": Skills.fresh(), "maiden": Skills.fresh()}}
+## what each class has kept, and for all three: the umbrellas he woke, whether he has done the first lessons, which of
+## the trial fights he has tried
+var saved := {"job": "duelist", "awake": [], "stand": false, "tried": [], "jobs": {"duelist": Skills.fresh(), "guardian": Skills.fresh(), "maiden": Skills.fresh()}}
 
 
 func _init() -> void:
@@ -40,8 +41,10 @@ func _init() -> void:
 	else:
 		for id: String in saved.jobs:
 			saved.jobs[id].taught = true
+			saved.jobs[id].begun = true
 			for k: String in Skills.KEYS:
 				saved.jobs[id].levels[k] = clampi(int(args.get("level", "1")), 1, Skills.MOST)
+		saved.stand = true
 		saved.job = args.get("job", "duelist")
 		settings.sound = 0.8 if args.has("film") else 0.0
 		settings.music = 0.5 if args.has("film") else 0.0
@@ -85,6 +88,7 @@ func mend_save(old_save: Dictionary) -> void:
 			b.storm = maxi(int(old.get("storm", 1)), 1)
 			b.taught = old.get("taught", false) == true
 			b.tale = Tale.mend(old.get("tale"))
+			b.begun = old.get("begun", false) == true or b.taught or b.storm > 1 or int(b.tale.m) + int(b.tale.s) > 0
 			if old.get("best") is Dictionary:
 				b.best = old.best
 			if old.get("levels") is Dictionary:
@@ -93,6 +97,10 @@ func mend_save(old_save: Dictionary) -> void:
 		saved.jobs[id] = b
 	if not saved.job in Skills.ORDER:
 		saved.job = "duelist"
+	# whoever played before there were first lessons has long learned all that
+	saved.stand = saved.stand == true or old_save.get("walked", false) == true or Skills.ORDER.any(func(id: String) -> bool: return saved.jobs[id].begun)
+	var tried: Array = saved.tried
+	saved.tried = Skills.ORDER.filter(func(id: String) -> bool: return tried.has(id))
 	# two of those who slept on the isles have become the Guardian's and the Shrine Maiden's: others sleep there now
 	var up := []
 	for id: Variant in saved.awake:

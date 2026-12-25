@@ -65,6 +65,8 @@ func soothe(hearts: float, seconds: float) -> void:
 	h.mend(hearts)
 	for f: Friend in G.game.pals:
 		f.give_light(seconds)
+	if is_instance_valid(G.game.ward) and h.flat_to(G.game.ward.global_position).length() < 9.0:
+		G.game.ward.give_light(minf(seconds, 3.0))
 
 
 # ---------------------------------------------------------------- the lights
@@ -299,6 +301,9 @@ func _rain(delta: float) -> void:
 	for f: Friend in G.game.pals:
 		if Vector2(f.global_position.x - at.x, f.global_position.z - at.z).length() < r:
 			f.give_light(delta * 2.0)
+	var little := G.game.ward
+	if is_instance_valid(little) and Vector2(little.global_position.x - at.x, little.global_position.z - at.z).length() < r + 0.5:
+		little.give_light(delta * 3.0)
 	cloud.hit -= delta
 	if cloud.hit <= 0.0:
 		cloud.hit = 0.5
@@ -336,7 +341,7 @@ func _nearest_tired() -> Foe:
 
 
 func _on_her_mission() -> bool:
-	return G.game.state == "roam" and G.game.roam.tale.is_at("count")
+	return G.game.state == "roam" and G.game.roam.tale.is_at("count") or G.game.state == "school"
 
 
 ## While she learns it, R waits for somebody who can come along: a sprout would not be what Shiori asked for.
