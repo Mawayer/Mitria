@@ -320,6 +320,52 @@ func _shot_world() -> void:
 	await snap("world_sun")
 
 
+## The city from the street, from the quay, from above, and what stands in its corners.
+func _shot_city() -> void:
+	fresh()
+	G.game.to_place("city")
+	G.hero.global_position = Vector3(0, -30, 0)
+	G.world.storm = 0.06
+	for v: Array in [["street", Vector3(1.5, 3.2, 30), Vector3(0, 6.5, 0), 62], ["quay", Vector3(-7, 5.0, 57), Vector3(1, 6.0, 20), 62], ["above", Vector3(26, 44, 62), Vector3(0, 0, -4), 58], ["square", Vector3(11, 2.4, 11), Vector3(-6, 5.5, -10), 66],
+			["shrine", Vector3(6, 9.0, -20), Vector3(-1, 8.0, -40), 62], ["green", Vector3(-19, 4.5, -14), Vector3(-31, 1.6, -23), 60], ["yard", Vector3(17, 5.0, 16), Vector3(28, 2.6, 25), 60], ["gate", Vector3(-25, 3.2, 5), Vector3(-38, 3.0, 0), 60], ["roofs", Vector3(-20, 13.0, 20), Vector3(12, 4.0, -8), 64]]:
+		look(v[1], v[2], v[3])
+		await wait(0.35)
+		await snap("city_" + v[0])
+
+
+## The wood, dark and then with every lamp burning.
+func _shot_grove() -> void:
+	fresh()
+	G.game.to_place("grove")
+	G.hero.global_position = G.world.on_land(-33, 1)
+	G.world.storm = G.world.calm
+	var g: Grove = G.world
+	print("great tree ", World.pieces.GreatT.get_aabb(), World.pieces.GreatL.get_aabb())
+	for turn in 2:
+		for v: Array in [["in", Vector3(-35, 2.8, 1.5), Vector3(-20, 3.0, 4), 62], ["lamp", Vector3(-1, 3.0, 13), Vector3(-5, 2.8, 22), 60], ["lair", Vector3(8, 4.2, -14), Vector3(20, 3.6, -26), 64], ["above", Vector3(-10, 46, 60), Vector3(0, 0, -4), 58]]:
+			look(v[1], v[2], v[3])
+			await wait(0.5)
+			await snap("grove_%s%d" % [v[0], turn])
+		for k in 5:
+			g.light(k)
+		await wait(2.0)
+
+
+## The townspeople, each from close by.
+func _shot_folk() -> void:
+	fresh()
+	G.game.to_place("city")
+	G.world.storm = 0.06
+	for f: Folk in G.world.folk:
+		var at := f.global_position
+		G.hero.global_position = at + f.dir() * 2.6 + f.dir().cross(Vector3.UP) * 1.3
+		look(at + f.dir() * 3.6 + Vector3(0, 1.5, 0) - f.dir().cross(Vector3.UP) * 0.9, at + Vector3(0, 0.85, 0), 46)
+		for k in 20:
+			f.tick(0.033, G.hero.global_position)
+			await get_tree().process_frame
+		await snap("folk_" + f.id)
+
+
 func _shot_foes() -> void:
 	var h := fresh(20.0)
 	var list := []

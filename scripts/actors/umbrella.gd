@@ -20,6 +20,8 @@ const KINDS := {
 	"pal": {"cloth": Color("86d978"), "cloth2": Color("2f9a5c"), "mark": Color("fff4f7"), "pattern": 1, "ribs": 8, "len": 0.84, "top": 1.10, "rib": Color("7a4a2c"), "claw": Color("ffe0a0"), "tip": "none", "metal": Color("6cc06a"), "wide": 1.6, "body": true},
 	"kid_gold": {"cloth": Color("ffb928"), "cloth2": Color("e07a18"), "mark": Color("fff0c0"), "pattern": 0, "ribs": 8, "len": 0.86, "top": 1.12, "rib": Color("a8541a"), "claw": Color("ffe0a0"), "tip": "cap", "metal": Color("e2571e"), "wide": 1.6, "body": true},
 	"kid_teal": {"cloth": Color("38c4c0"), "cloth2": Color("147a98"), "mark": Color("e6fffb"), "pattern": 3, "ribs": 8, "len": 0.80, "top": 1.06, "rib": Color("0f5672"), "claw": Color("d8fff8"), "tip": "cap", "metal": Color("2166c4"), "wide": 1.6, "body": true},
+	"kid_leaf": {"cloth": Color("a4c83a"), "cloth2": Color("4c7a22"), "mark": Color("ffb3d0"), "pattern": 1, "ribs": 7, "len": 0.88, "top": 1.16, "rib": Color("4a3a1a"), "claw": Color("ffe0a0"), "tip": "bud", "metal": Color("ff8fb8"), "wide": 1.6, "body": true},
+	"tatters": {"cloth": Color("b8604a"), "cloth2": Color("5c4a6a"), "mark": Color("e8c070"), "pattern": 5, "ribs": 11, "len": 0.96, "top": 1.24, "rib": Color("2c1c18"), "claw": Color("c8b89a"), "tip": "cap", "metal": Color("9a7a3a"), "wide": 1.75, "body": true},
 	"kid_plum": {"cloth": Color("9a5be0"), "cloth2": Color("5a249e"), "mark": Color("ffd46a"), "pattern": 1, "ribs": 10, "len": 0.92, "top": 1.20, "rib": Color("391468"), "claw": STEEL, "tip": "cap", "metal": Color("ffbf3a"), "wide": 1.7, "body": true},
 }
 

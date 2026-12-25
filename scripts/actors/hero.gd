@@ -335,7 +335,7 @@ func _move(delta: float) -> void:
 		if _safe_in <= 0.0:
 			_safe_in = 0.4
 			var p := global_position
-			if stand_kind == 1 or Vector2(p.x, p.z).length() < 41.0:
+			if G.world.safe(p, stand_kind):
 				_safe = p
 	if act.is_empty() and dash_t <= 0.0:
 		if guarding:

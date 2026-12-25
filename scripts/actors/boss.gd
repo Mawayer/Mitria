@@ -246,7 +246,7 @@ func step(delta: float) -> void:
 			_going(delta)
 			return
 	if state not in ["arrive", "leap"]:
-		G.world.rounds[G.game.boss_round][4] = -60.0  # he does not stand in his own way
+		G.world.rounds[G.world.giant][4] = -60.0  # he does not stand in his own way
 		carry(delta)
 	_rings(delta)
 	pose(delta)
@@ -531,4 +531,4 @@ func _look(delta: float) -> void:
 		var a := randf() * TAU
 		var p := global_position + Vector3(cos(a) * 1.7, tall * randf_range(0.45, 0.95), sin(a) * 1.7)
 		G.game.lightning(p, p + Vector3(randf_range(-1, 1), randf_range(-1, 1.2), randf_range(-1, 1)), 0.10)
-	G.world.rounds[G.game.boss_round] = [global_position.x, global_position.z, 1.2 if alive and grounded and state != "leap" else 0.0, -50.0, global_position.y + 4.0 if alive else -60.0]
+	G.world.rounds[G.world.giant] = [global_position.x, global_position.z, 1.2 if alive and grounded and state != "leap" else 0.0, -50.0, global_position.y + 4.0 if alive else -60.0]

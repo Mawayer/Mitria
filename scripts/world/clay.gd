@@ -8,11 +8,12 @@ var c := PackedColorArray()
 var uv := PackedVector2Array()
 var uv2 := PackedVector2Array()
 var idx := PackedInt32Array()
+var place := Transform3D.IDENTITY  ## where the next shapes go: many things in one mesh
 
 
 func point(p: Vector3, normal: Vector3, col: Color, u := Vector2.ZERO, u2 := Vector2.ZERO) -> int:
-	v.append(p)
-	n.append(normal)
+	v.append(place * p)
+	n.append((place.basis * normal).normalized())
 	c.append(col)
 	uv.append(u)
 	uv2.append(u2)

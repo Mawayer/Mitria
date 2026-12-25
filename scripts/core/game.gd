@@ -34,6 +34,8 @@ const TIPS := {
 const YELLOW := Color(1.0, 0.78, 0.25)
 const START := Vector3(0, 0, 15)
 
+var places := {}              ## the city, the meadow, the grove: every World by its name
+var sky: Skies
 var trio := {}                ## the three classes, always there; G.hero is the one he plays
 var foes: Array = []          ## everyone who can be struck
 var pals: Array = []          ## spirits that came over to the Shrine Maiden
@@ -47,7 +49,6 @@ var haste := 1.0
 var strength := 1.0
 var sunshine := 0.0           ## the great sunshower keeps the sky open for a while
 var drums := 0
-var boss_round := 0
 var drops: Array = []         ## [at, vel, size, by, mine, node, age]
 var gifts: Array = []         ## hearts that lie about: [node, at, age]
 var paused := false
@@ -74,11 +75,16 @@ var _fps_in := 0.0
 
 func build() -> void:
 	G.game = self
-	G.world = World.new()
-	add_child(G.world)
-	G.world.build()
-	boss_round = G.world.rounds.size()
-	G.world.rounds.append([0.0, 0.0, 0.0, -60.0, -60.0])
+	for p: World in [City.new(), Meadow.new(), Grove.new()]:
+		G.world = p
+		add_child(p)
+		p.build()
+		p.visible = false
+		places[p.id] = p
+	sky = Skies.new()
+	add_child(sky)
+	sky.build(places.meadow)
+	places.meadow.enter()
 	G.fx = Fx.new()
 	add_child(G.fx)
 	G.fx.build()
@@ -92,10 +98,20 @@ func build() -> void:
 		h.face(Vector3.FORWARD, true)
 		trio[id] = h
 	G.hero = trio[G.saved.job]
-	for s: Array in G.world.sleepers.duplicate():
+	for s: Array in places.meadow.sleepers.duplicate():
 		s.append(G.fx.beam(s[0] - Vector3(0, 1, 0), 1.1, 60.0, Hero.WARM, 0.0, 0.55))  # a light to glide to
 		if G.saved.awake.has(s[1]):
 			_wake(s, true)
+
+
+## Another place round him. Only the one he is in is there.
+func to_place(id: String) -> void:
+	var was: World = G.world
+	G.world = places[id]
+	G.world.enter(was)
+	for s: Array in places.meadow.sleepers:
+		if s.size() > 3:
+			s[3].visible = id == "meadow"
 
 
 ## What the class he plays has kept: storm, levels, best, taught.
@@ -124,6 +140,7 @@ func begin(n := 0) -> void:
 	number = n if n > 0 else int(book().storm)
 	n = number
 	sweep_up()
+	to_place("meadow")
 	_alone()
 	var k := n - 1
 	set_ease()
@@ -178,7 +195,7 @@ func sweep_up() -> void:
 		friend.queue_free()
 	friend = null
 	boss = null
-	G.world.rounds[boss_round] = [0.0, 0.0, 0.0, -60.0, -60.0]
+	G.world.rounds[G.world.giant] = [0.0, 0.0, 0.0, -60.0, -60.0]
 	for d: Array in drops:
 		G.fx.drop(d[5])
 	drops.clear()
@@ -575,8 +592,10 @@ func _process(real: float) -> void:
 		G.world.storm = move_toward(G.world.storm, 0.0, delta * 2.2)
 		G.world.rainbow = move_toward(G.world.rainbow, 1.0, delta * 2.0)
 	G.world.step(delta)
+	sky.step(delta)
 	G.cam.frame(delta)
 	G.world.follow(G.cam.eye.global_position, G.hero.global_position)
+	sky.follow(G.cam.eye.global_position, G.world)
 	G.fx.follow(G.cam.eye.global_position)
 
 
@@ -658,7 +677,7 @@ func again() -> void:
 	pals.clear()
 	var was_boss := boss != null
 	boss = null
-	G.world.rounds[boss_round] = [0.0, 0.0, 0.0, -60.0, -60.0]
+	G.world.rounds[G.world.giant] = [0.0, 0.0, 0.0, -60.0, -60.0]
 	G.hero.rise(G.world.on_land(START.x, START.z))
 	G.hero.face(Vector3.FORWARD, true)
 	G.cam.behind(G.hero)
@@ -924,6 +943,7 @@ var _yard_in := 0.0
 func yard() -> void:
 	number = 1
 	sweep_up()
+	to_place("meadow")
 	_alone()
 	set_ease()
 	var h: Hero = G.hero
