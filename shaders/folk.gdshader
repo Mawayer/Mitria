@@ -13,7 +13,7 @@ void vertex() {
 }
 void fragment() {
 	vec4 t = texture(albedo, UV);
-	if (t.a < 0.4 || in_the_way(pos, CAMERA_POSITION_WORLD, FRAGCOORD.xy)) discard;
+	if (t.a < 0.4 || distance(pos, CAMERA_POSITION_WORLD) < 0.9) discard;
 	float cell = floor(UV.x * 16.0);
 	float hot = step(strip, UV.y) * (float(cell == 4.0) + float(cell == 13.0) + float(cell == 12.0 && strip > 0.0));
 	vec3 n = normalize(nrm) * (FRONT_FACING ? 1.0 : -1.0);

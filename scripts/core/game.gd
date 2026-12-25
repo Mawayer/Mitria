@@ -27,6 +27,7 @@ const TIPS := {
 	"drop": "Drops can go back: open your umbrella at the last moment",
 	"spin": "The big one runs down the pink lane. Step aside, or jump",
 	"ring": "Jump when the pink ring reaches your feet",
+	"seed": "Seeds open where the pink grows. Don't stand still",
 	"bolt": "Lightning strikes where a circle fills. Keep moving",
 	"swipe": "The mallet swings when the pink fan is full. Step out, or dash through it",
 	"leap": "When he jumps, leave the big circle before it fills",
@@ -42,6 +43,7 @@ var pals: Array = []          ## spirits that came over to the Shrine Maiden
 var leaving: Array = []       ## beaten, on their way up into the sky
 var boss: Boss
 var friend: Boss              ## the small cloud, afterwards
+var roam: Roam                ## walking about between the storms: the people, the missions, the packs
 var state := "title"
 var t := 0.0
 var wave := 0
@@ -98,6 +100,9 @@ func build() -> void:
 		h.face(Vector3.FORWARD, true)
 		trio[id] = h
 	G.hero = trio[G.saved.job]
+	roam = Roam.new()
+	add_child(roam)
+	roam.g = self
 	for s: Array in places.meadow.sleepers.duplicate():
 		s.append(G.fx.beam(s[0] - Vector3(0, 1, 0), 1.1, 60.0, Hero.WARM, 0.0, 0.55))  # a light to glide to
 		if G.saved.awake.has(s[1]):
@@ -162,7 +167,7 @@ func begin(n := 0) -> void:
 	clock = 0.0
 	falls = 0
 	if n == 1 and not book().taught:
-		_teach_begin()
+		_teach_begin("storm")
 	else:
 		go("calm")
 		t = -1.2
@@ -204,10 +209,11 @@ func sweep_up() -> void:
 	gifts.clear()
 	_no_dolls()
 	_more = []
-	strikes.clear()
+	_no_strikes()
 	blows.clear()
 	result = {}
 	pupil = null
+	roam.pack_up()
 
 
 func go(s: String) -> void:
@@ -226,6 +232,16 @@ func add_foe(kind: String, at: Vector3) -> Foe:
 	return f
 
 
+## How many are cross with him just now. A pack nobody woke does not count.
+func awake() -> int:
+	if state != "roam":
+		return foes.size()
+	var n := 0
+	for f: Actor in foes:
+		n += 0 if f is Foe and (f as Foe).idle else 1
+	return n
+
+
 ## Only so many attack at once; the others wait their turn, hopping.
 func my_turn(who: Actor) -> bool:
 	if G.hero.untouchable > 0.6 or state in ["lesson", "yard"]:
@@ -234,7 +250,7 @@ func my_turn(who: Actor) -> bool:
 	for f: Actor in foes:
 		if f != who and f.alive and (f.get("turn") == true or f is Boss and f.state not in ["roam", "rest", "sulk"]):
 			c += 1
-	return c < (1 if strength < 1.2 else 2) + (1 if foes.size() > 4 else 0)
+	return c < (1 if strength < 1.2 else 2) + (1 if awake() > 4 else 0)
 
 
 ## They come down where he can see them: an arc in front.
@@ -302,6 +318,9 @@ func gift(at: Vector3) -> void:
 
 
 func hero_fell() -> void:
+	if state == "roam":
+		roam.fell()
+		return
 	falls += 1
 	go("lost")
 	storm_to(maxf(G.world.storm_want, 0.75))
@@ -309,7 +328,7 @@ func hero_fell() -> void:
 
 func boss_fell() -> void:
 	foes.erase(boss)
-	strikes.clear()
+	_no_strikes()
 	for f: Actor in foes.duplicate():
 		f.hurt({"amount": 9999.0, "heavy": true})
 	friend = boss
@@ -321,6 +340,7 @@ func boss_fell() -> void:
 	G.world.bloom(Vector3.ZERO, 44.0)
 	_judge()
 	book().storm = maxi(int(book().storm), number + 1)
+	roam.weathered()
 	G.write(G.SAVE, G.saved)
 	Snd.play("awaken", G.hero.global_position, 2.0, 0.9)
 
@@ -407,9 +427,44 @@ func call_bolt(spot: Vector3, r: float, wait: float) -> void:
 	G.fx.mark(Fx.ROUND, spot, r, Fx.DANGER, wait)
 
 
+## A seed on its way: the pink grows where it lands, and what comes up there stings.
+func sow(from: Vector3, spot: Vector3, r: float, wait: float) -> void:
+	spot.y = G.world.ground(spot.x, spot.z)
+	if spot.y < -4.0:
+		return
+	strikes.append([spot, clock_all + wait, r, G.fx.orb(from, 0.22, Color("d8f07a")), from, clock_all])
+	G.fx.mark(Fx.ROUND, spot, r, Fx.DANGER, wait)
+
+
+func _no_strikes() -> void:
+	for s: Array in strikes:
+		if s.size() > 3 and s[3]:
+			G.fx.drop(s[3])
+	strikes.clear()
+
+
+func _open_seed(s: Array) -> void:
+	G.fx.flower(s[0], s[2] * 1.3, Color("ff8fc0"), 0.7)
+	G.fx.petals(s[0] + Vector3(0, 0.4, 0), Color("ff9ac8"), 14, 7.0, 0.4)
+	G.fx.wave(s[0], s[2] * 1.15, Color("d8f07a"), 0.3)
+	Snd.play("bloom_01", s[0], -7.0, 1.5)
+	for h: Actor in [G.hero] + pals:
+		if h.alive and h.flat_to(s[0]).length() < s[2] + 0.2 and absf(h.global_position.y - s[0].y) < 1.5:
+			h.hurt({"what": "seed", "amount": 0.5, "knock": -h.flat_to(s[0]).normalized() * 3.0, "lift": 5.0, "by": null, "at": s[0]})
+
+
 func _bolts() -> void:
 	for s: Array in strikes:
-		if clock_all >= s[1]:
+		if s.size() > 3:
+			var k := clampf((clock_all - s[5]) / 0.55, 0.0, 1.0)
+			if s[3]:
+				s[3].global_position = (s[4] as Vector3).lerp(s[0], k) + Vector3(0, sin(PI * k) * 2.2 + 0.1, 0)
+				if k >= 1.0:
+					G.fx.drop(s[3])
+					s[3] = null
+			if clock_all >= s[1]:
+				_open_seed(s)
+		elif clock_all >= s[1]:
 			G.world.bolt = maxf(G.world.bolt, 0.45)
 			lightning(s[0] + Vector3(randf_range(-3, 3), 26, randf_range(-3, 3)), s[0])
 			G.fx.beam(s[0], 0.7, 24.0, Color(1.0, 0.92, 0.55), 0.22, 1.2)
@@ -473,9 +528,9 @@ func warm_up() -> void:
 	paused = true
 	var at := G.world.on_land(0.0, 12.0) + Vector3(0, 1.2, 0)
 	var things: Array = []
-	for i in 3:
-		var f := Foe.call_down(["hopper", "spitter", "whirler"][i], at, 1.0)
-		f.global_position = at + Vector3(i * 1.6 - 1.6, 0, 0)
+	for i in Foe.KINDS.size():
+		var f := Foe.call_down(Foe.KINDS.keys()[i], at, 1.0)
+		f.global_position = at + Vector3(i * 1.6 - 3.2, 0, 0)
 		things.append(f)
 	var b := Boss.new()
 	add_child(b)
@@ -530,6 +585,15 @@ func warm_up() -> void:
 				u.set_open(turn * 0.5)
 		await get_tree().process_frame
 		await get_tree().process_frame
+	for id: String in places:
+		to_place(id)
+		for eye: Vector3 in [Vector3(4, 9, 44), Vector3(-30, 7, -26)]:
+			G.cam.fixed = {"eye": eye, "at": Vector3(0, 3, 0), "fov": 75.0}
+			for f: Folk in G.world.folk:
+				f.tick(0.03, Vector3(0, 0, 99))
+			await get_tree().process_frame
+			await get_tree().process_frame
+	to_place("meadow")
 	for n: MeshInstance3D in sheets:
 		G.fx.drop(n)
 	for x: Node in things:
@@ -608,8 +672,14 @@ func _flow(delta: float) -> void:
 			_next_bolt = randf_range(2.2, 3.6) / haste
 			call_bolt(G.hero.global_position + Vector3(G.hero.vel.x, 0, G.hero.vel.z) * 0.6 + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), 2.0, 1.25)
 	match state:
+		"roam":
+			roam.tick(delta)
 		"lesson":
-			_teach(delta)
+			roam.people(delta)
+			if roam.going.is_empty():
+				_teach(delta)
+			else:
+				roam._travel(delta)  # the canopy is still folding away
 		"yard":
 			_yard(delta)
 		"calm":
@@ -669,7 +739,7 @@ func again() -> void:
 	for d: Array in drops:
 		G.fx.drop(d[5])
 	drops.clear()
-	strikes.clear()
+	_no_strikes()
 	_more = []
 	_no_dolls()
 	for f: Friend in pals:
@@ -693,18 +763,19 @@ func dolls_left() -> Array:
 	var have := 0
 	for k: String in Skills.KEYS:
 		have += int(book().levels[k]) - 1
-	if have >= 4 * number:
-		return []
+	if state != "roam" and have - int(book().tale.won) >= 4 * number:
+		return []  # what a mission gave him does not count against the storms
 	return Skills.KEYS.filter(func(k: String) -> bool: return int(book().levels[k]) < Skills.MOST)
 
 
 func _offer() -> void:
 	var bag := dolls_left()
 	var ahead := G.cam.ahead()
-	var middle := G.hero.global_position + ahead * 7.0
+	var middle := G.hero.global_position + ahead * (7.0 if state != "roam" else 5.0)
 	middle.y = 0.0
-	if middle.length() > 19.0:
-		middle = middle.normalized() * 19.0
+	var most := 19.0 if state != "roam" else 35.0
+	if middle.length() > most:
+		middle = middle.normalized() * most
 	ahead = (middle - G.hero.global_position) * Vector3(1, 0, 1)
 	ahead = ahead.normalized() if ahead.length() > 1.0 else G.cam.ahead()
 	for i in bag.size():
@@ -712,7 +783,7 @@ func _offer() -> void:
 		var at := middle + ahead.cross(Vector3.UP) * off * 3.7 - ahead * absf(off) * 0.8
 		at.y = G.world.ground(at.x, at.z)
 		at = G.world.push_out(at, 1.2)  # not inside a house or a tree
-		at.y = G.world.ground(at.x, at.z)
+		at.y = G.world.floor_at(at.x, G.hero.global_position.y, at.z, 1.5).x
 		var node: MeshInstance3D = G.world.show_mesh(_doll_of(G.hero.id, bag[i]), Transform3D(Basis.IDENTITY, at + Vector3(0, 9, 0)), self)
 		dolls.append([node, at, bag[i], -0.12 * i])
 	if not bag.is_empty():
@@ -778,6 +849,8 @@ func _go_on() -> void:
 		G.hud.say(["The rain is getting heavier", "Something big is up there", "That was not thunder. That was a drum"][clampi(wave - 1, 0, 2)])
 		go("calm")
 		t = -1.6  # time to read what he chose
+	elif state == "roam":
+		roam.took()
 
 
 func _no_dolls() -> void:
@@ -833,22 +906,28 @@ const LESSONS := {
 }
 
 
-func _teach_begin() -> void:
+## `why`: "steps", walking and jumping, on the quay; "field", the class's own, on first coming to the meadow; "storm",
+## all of it, for whoever goes straight into the rain.
+func _teach_begin(why: String) -> void:
 	go("lesson")
-	lesson = LESSONS[G.hero.id].duplicate()
+	lesson_for = why
 	var new_here := true
 	for id: String in G.saved.jobs:
 		new_here = new_here and not G.saved.jobs[id].taught
-	if new_here:
-		lesson = FIRST + lesson
+	lesson = FIRST.duplicate() if why == "steps" else LESSONS[G.hero.id].duplicate()
+	if new_here and why != "steps":
 		if G.hero.id != "guardian":
-			lesson.insert(3, BLOCK)
+			lesson.insert(1, BLOCK)
+		if not G.saved.walked:
+			lesson = FIRST + lesson
 	step_ = 0
 	step_t = 0.0
 	step_done = -1.0
 	_felt = 0.0
-	storm_to(0.12)
-	G.banner.emit("The %s" % G.hero.about.name, G.hero.about.line, Color("fff0c8"))
+	if why != "steps":
+		storm_to(0.12)
+		G.banner.emit("The %s" % G.hero.about.name, G.hero.about.line, Color("fff0c8"))
+var lesson_for := "storm"
 var _felt := 0.0
 var _away := 0.0
 
@@ -858,7 +937,7 @@ func _teach(delta: float) -> void:
 	step_t += delta
 	if step_done >= 0.0:
 		step_done += delta
-		if step_done > 1.1 and (not h.busy() or h.act.name == "strike"):  # whoever goes on holding the button goes on too
+		if step_done > (1.1 if lesson_for != "steps" else 0.8) and (not h.busy() or h.act.name == "strike"):  # whoever goes on holding the button goes on too
 			step_done = -1.0
 			step_t = 0.0
 			_felt = 0.0
@@ -913,6 +992,12 @@ func _in_front(far: float) -> Vector3:
 
 
 func _teach_end() -> void:
+	G.saved.walked = true
+	if lesson_for == "steps":
+		G.write(G.SAVE, G.saved)
+		G.hero.tally = {}
+		go("roam")
+		return
 	book().taught = true
 	G.write(G.SAVE, G.saved)
 	if is_instance_valid(pupil):
@@ -921,9 +1006,15 @@ func _teach_end() -> void:
 	pupil = null
 	for f: Friend in pals.duplicate():
 		f._off()
-	storm_to(_storm)
 	G.hero.tally = {}
 	blows.clear()
+	if lesson_for == "field":
+		storm_to(G.world.calm)
+		G.banner.emit("That is all you need", "They live here in packs. Leave them be, and they leave you be", Color("fff0c8"))
+		go("roam")
+		roam.fill()
+		return
+	storm_to(_storm)
 	G.banner.emit("That is all you need", "The rest have woken up too", Color("fff0c8"))
 	go("calm")
 	t = -2.4

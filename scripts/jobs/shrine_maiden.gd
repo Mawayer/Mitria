@@ -325,7 +325,7 @@ func _come_along() -> void:
 		var tired: Foe = null
 		var least := 13.0
 		for m: Actor in near(h.global_position, 13.0):
-			if m is Foe and (m as Foe).tame in [0, 3] and m.hp <= m.max_hp * 0.45 and (m as Foe).state != "arrive":
+			if m is Foe and (m as Foe).tame in [0, 3] and (m as Foe).kind != "tatters" and m.hp <= m.max_hp * 0.45 and (m as Foe).state != "arrive":
 				var l := h.flat_to(m.global_position).length()
 				if l < least:
 					least = l
@@ -345,6 +345,7 @@ func turn(m: Foe) -> void:
 	var kind := m.kind
 	var at := m.global_position
 	G.game.turned(m)
+	h.count("asked")
 	befriend(kind, at)
 
 
@@ -368,13 +369,14 @@ func struck(m: Actor, _done: float, opts: Dictionary) -> void:
 	if opts.get("friend") != null and h.lv("r") >= 3 and h.age - _soothed > 0.9:
 		_soothed = h.age
 		h.mend(0.25)
-	if opts.get("turn", false) and not m.alive and m is Foe and G.game.pals.size() < 3:
+	if opts.get("turn", false) and not m.alive and m is Foe and (m as Foe).kind != "tatters" and G.game.pals.size() < 3:
 		var kind := (m as Foe).kind
 		var at := m.global_position
 		G.game.turned(m)
 		var f := Friend.call_up(kind, at, burns())
 		G.game.pals.append(f)
 		h.count("friend")
+		h.count("asked")
 
 
 ## C: the wind takes her.

@@ -1,5 +1,5 @@
 extends Node3D
-## The door: the title over the living island, then the storm.
+## The door: the title in the street of Parasol, then wherever he wants to go.
 
 var game: Game
 var _t := 0.0
@@ -50,11 +50,12 @@ func _please_wait() -> CanvasLayer:
 
 
 func title() -> void:
+	game.roam.going = {}
 	game.sweep_up()
+	game.to_place("city")
 	game.state = "title"
 	game.sunshine = 0.0
-	G.world.storm_want = 0.2
-	Snd.music("meadow")
+	Snd.music("city")
 	G.hud.open = "title"
 	G.cam.grab(false)
 	for id: String in game.trio:
@@ -66,7 +67,6 @@ func title() -> void:
 		h.global_position = _place(id)
 		h.face(Vector3(-0.25, 0, 1), true)
 		h.rig.loco(0.0)
-	G.world.bloom(_place("guardian"), 14.0)
 
 
 ## Where each of the three stands on the title: side by side, the one he chose a step ahead.
@@ -107,7 +107,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				G.hud.release()
 		elif not page and not G.cam.caught and e.pressed:
 			G.cam.grab(true)
-		elif not page and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		elif not page and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not game.roam.talking:
 			G.hero.press("strike")
 	if e.is_action_pressed("menu"):
 		G.hud.menu()
@@ -121,6 +121,15 @@ func _unhandled_input(e: InputEvent) -> void:
 				G.hud.press("job:" + Skills.ORDER[posmod(Skills.ORDER.find(G.hero.id) + (1 if e.is_action_pressed("right") else -1), 3)])
 		if e.is_action_pressed("go"):
 			G.hud.press({"title": "play", "menu": "on", "lost": "rise", "won": "next"}.get(G.hud.open, "back"))
+		return
+	var roam: Roam = game.roam
+	if game.state == "roam" and (roam.talking or not roam.going.is_empty()):
+		var click: bool = e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed
+		if click or (e.is_action_pressed("go") or e.is_action_pressed("jump")) and not e.is_echo():
+			roam.use()
+		return
+	if game.state == "roam" and e.is_action_pressed("go") and not e.is_echo():
+		roam.use()
 		return
 	for k: String in ["jump", "c", "q", "e", "r"]:
 		if e.is_action_pressed(k) and not e.is_echo():

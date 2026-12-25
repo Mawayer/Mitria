@@ -28,9 +28,9 @@ const MISSIONS := [
 		{"do": "talk", "who": "shiori", "goal": "Tell Shiori what it said"}]},
 ]
 const COUNTS := {
-	"duelist": ["rainbow", 5, "Make rainbows: BLUE first, then RED"],
-	"guardian": ["thunder", 5, "Block a blow, then let the THUNDER out"],
-	"maiden": ["friend", 3, "Make friends: R beside a tired spirit"],
+	"duelist": ["rainbow", 3, "Make rainbows: BLUE first, then RED"],
+	"guardian": ["thunder", 3, "Block a blow, then let the THUNDER out"],
+	"maiden": ["asked", 3, "Tire a spirit out, then R: ask it along"],
 }
 const SAID := {
 	"boat.0": ["Another one with an umbrella. Boat's in, then.", "Name? ... Hm. It is in the ledger already. In my hand, too. I don't remember writing it.", {
@@ -38,8 +38,8 @@ const SAID := {
 		"guardian": "That is a lot of silver. Issei will want a word. He is at the west gate. He is always at the west gate.",
 		"maiden": "A lantern staff. Up the hill with you, behind the great umbrella. Shiori will have the tea on."}],
 	"boat.1": {
-		"duelist": ["You're the two umbrellas! Hold this plank. No, the other end.", "Rain soaks them, Sun bursts them. BLUE first, then RED. That is all there is to it, and it takes a lifetime.", "West gate, into the puddles. Make five rainbows and we'll call it a lesson."],
-		"guardian": ["You carry that dome like a door. Good.", "Let them hit it. It keeps every blow, and your third swing gives it all back: THUNDER.", "The meadow is behind me. Five thunderclaps. I'll hear them from here."],
+		"duelist": ["You're the two umbrellas! Hold this plank. No, the other end.", "Rain soaks them, Sun bursts them. BLUE first, then RED. That is all there is to it, and it takes a lifetime.", "West gate, into the puddles. Make three rainbows and we'll call it a lesson."],
+		"guardian": ["You carry that dome like a door. Good.", "Let them hit it. It keeps every blow, and your third swing gives it all back: THUNDER.", "The meadow is behind me. Three thunderclaps. I'll hear them from here."],
 		"maiden": ["You brought the lantern. Good. They come to a light.", "They aren't wicked. Somebody forgot them, that's all. When one is tired, ask it along.", "Puddle Meadow, through the west gate. Make three friends. Take your time."]},
 	"washing.0": ["Did you see it? Five good sheets! FIVE!", "The wind took the lot over the west gate. One is on a roof out there. It is WAVING at me.", "You can jump on roofs. Everything's an umbrella, so everything bounces. Please?"],
 	"washing.2": ["My sheets! All five! And only one of them has a footprint on it.", "Take a doll off the line. It makes the weather behave. Well. It makes YOU behave better in it."],

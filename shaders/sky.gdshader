@@ -18,6 +18,7 @@ void fragment() {
 	fair = mix(fair, vec3(0.10, 0.36, 0.84), smoothstep(0.35, 1.0, h));
 	vec3 foul = mix(horizon(d), vec3(0.155, 0.225, 0.345), pow(smoothstep(-0.05, 0.42, h), 0.65));
 	vec3 c = mix(fair, foul, storm_now);
+	c = mix(c, mood.rgb * mix(1.0, 0.62, storm_now) * mix(1.0, 0.70, smoothstep(0.0, 0.8, h)), max(mood.a - 0.35, 0.0) * 2.0);
 	float s = max(dot(d, SUN), 0.0);
 	c += vec3(1.0, 0.86, 0.58) * (pow(s, 6.0) * mix(0.22, 0.10, storm_now) + pow(s, 40.0) * mix(0.55, 0.30, storm_now));
 	if (h > 0.01) {
@@ -30,7 +31,7 @@ void fragment() {
 		vec3 day = mix(vec3(1.08, 1.06, 1.04), vec3(0.74, 0.84, 0.97), body * 0.8);
 		vec3 dusk = mix(vec3(0.46, 0.53, 0.62), vec3(0.18, 0.235, 0.33), body);
 		dusk += vec3(0.9, 0.66, 0.34) * pow(s, 7.0) * (1.0 - body * 0.6);
-		c = mix(c, mix(day, dusk, storm_now), edge * 0.92);
+		c = mix(c, mix(day, dusk, storm_now), edge * 0.92 * (1.0 - 1.6 * max(mood.a - 0.35, 0.0)));
 	}
 	if (rainbow > 0.01) {
 		vec3 heart = normalize(vec3(0.42, -0.16, -1.0));

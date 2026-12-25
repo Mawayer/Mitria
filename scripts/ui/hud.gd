@@ -23,6 +23,9 @@ var _buttons: Array = []      ## [rect, id]
 var _over := ""
 var _s := 1.0                 ## the size of everything
 var _show := 0.0
+var _talk_a := 0.0            ## the talk panel comes and goes by itself: the rest makes room for it
+var _said := {}
+var _giant_hp := 0.0
 var _back := ""
 var _drag := ""
 
@@ -73,7 +76,11 @@ func _process(delta: float) -> void:
 		_banner.t += delta
 		if _banner.t > 4.2:
 			_banner = {}
-	_show = move_toward(_show, 1.0 if open == "" and G.game.state != "title" else 0.0, delta * 3.0)
+	_show = move_toward(_show, 1.0 if open == "" and G.game.state != "title" and not G.game.roam.talking else 0.0, delta * 3.0)
+	var r: Roam = G.game.roam
+	if r.talking:
+		_said = {"who": r.talking.about, "line": r.lines[r.at_line], "t": r.line_t, "last": r.at_line == r.lines.size() - 1}
+	_talk_a = move_toward(_talk_a, 1.0 if r.talking and open == "" else 0.0, delta * 5.0)
 	if G.hero:
 		_hp = move_toward(_hp, G.hero.hp, delta * 4.0)
 	queue_redraw()
@@ -133,14 +140,26 @@ func _all() -> void:
 		_foe_bars()
 		_behind()
 		_boss()
+		_people()
+		_goal()
 		_hints()
+	if _talk_a > 0.01:
+		_talk()
 	if not _banner.is_empty() and open == "":
 		_big_words()
 	match open:
 		"title": _title()
-		"menu": _menu("Paused", [["on", "Go on"], ["again", "Practise something else" if G.game.state == "yard" else ("Start this storm again" if G.game.state != "won" else "Call the next storm")], ["skills", "Skills"], ["keys", "How to play"], ["settings", "Settings"], ["title", "Back to the title"], ["quit", "Leave the game"]])
+		"menu":
+			var g: Game = G.game
+			var list := [["on", "Go on"], ["skills", "Skills"], ["keys", "How to play"], ["settings", "Settings"], ["title", "Back to the title"], ["quit", "Leave the game"]]
+			var about_town: bool = g.state == "roam" or g.state == "lesson" and g.lesson_for != "storm"
+			if G.world.id != "city" and g.state != "yard":
+				list.insert(1, ["city", "Back to Parasol"])
+			if not about_town:
+				list.insert(1, ["again", "Practise something else" if g.state == "yard" else ("Start this storm again" if g.state != "won" else "Call the next storm")])
+			_menu("Paused", list)
 		"lost":
-			var list := [["rise", "Shake it off and try again"], ["again", "Start this storm again"], ["title", "Back to the title"]]
+			var list := [["rise", "Shake it off and try again"], ["again", "Start this storm again"], ["city", "Back to Parasol"], ["title", "Back to the title"]]
 			if G.game.falls >= 2 and G.settings.storm != "gentle":
 				list.insert(1, ["gentle", "Try again with gentler storms"])
 			_menu("Soaked to the bone", list)
@@ -150,6 +169,9 @@ func _all() -> void:
 		"keys": _keys()
 		"skills": _skill_page()
 		"settings": _settings()
+	var c: float = G.game.roam.cover()
+	if c > 0.001:
+		_canopy(c)
 
 
 func text(at: Vector2, s: String, px: float, col: Color, align := 0, outline := 0.0, ink := INK) -> float:
@@ -428,7 +450,7 @@ func _behind() -> void:
 	for f: Actor in G.game.foes:
 		if not f.alive or cam.sees(f.middle()):
 			continue
-		if f is Foe and f.state in ["wind", "leap", "spit", "spin"]:
+		if f is Foe and f.state in ["wind", "leap", "spit", "spin", "sow"]:
 			list.append(f.global_position)
 		elif f is Boss and f.state not in ["arrive", "sulk", "gone"]:
 			list.append(f.global_position)
@@ -436,14 +458,19 @@ func _behind() -> void:
 		if not d[4] and not cam.sees(d[0]):
 			list.append(d[0])
 	for at: Vector3 in list:
-		var d := G.hero.flat_to(at)
-		var a := angle_difference(cam.yaw, atan2(-d.x, -d.z))
-		var out := Vector2(-sin(a), -cos(a))
-		var p := size * 0.5 + Vector2(out.x * size.x * 0.40, out.y * size.y * 0.36)
-		var side := Vector2(-out.y, out.x)
-		var r := (30.0 + 5.0 * sin(_t * 16.0)) * _s
-		sheet.draw_colored_polygon([p + out * r * 1.25, p + side * r * 1.15 - out * r * 0.55, p - out * r * 0.15, p - side * r * 1.15 - out * r * 0.55], Color(PAPER, 0.95 * _show))
-		sheet.draw_colored_polygon([p + out * r * 0.98, p + side * r * 0.84 - out * r * 0.36, p - out * r * 0.06, p - side * r * 0.84 - out * r * 0.36], Color(Fx.DANGER, _show))
+		_arrow(at, Fx.DANGER, (30.0 + 5.0 * sin(_t * 16.0)) * _s)
+
+
+## Points at something he cannot see.
+func _arrow(at: Vector3, col: Color, r: float) -> Vector2:
+	var d := G.hero.flat_to(at)
+	var a := angle_difference(G.cam.yaw, atan2(-d.x, -d.z))
+	var out := Vector2(-sin(a), -cos(a))
+	var p := size * 0.5 + Vector2(out.x * size.x * 0.40, out.y * size.y * 0.36)
+	var side := Vector2(-out.y, out.x)
+	sheet.draw_colored_polygon([p + out * r * 1.25, p + side * r * 1.15 - out * r * 0.55, p - out * r * 0.15, p - side * r * 1.15 - out * r * 0.55], Color(PAPER, 0.95 * _show))
+	sheet.draw_colored_polygon([p + out * r * 0.98, p + side * r * 0.84 - out * r * 0.36, p - out * r * 0.06, p - side * r * 0.84 - out * r * 0.36], Color(col, _show))
+	return p
 
 
 ## What each doll makes better, over it: the skill, the level it goes to, and what that adds.
@@ -517,6 +544,127 @@ func _boss() -> void:
 	text(o + Vector2(w * 0.74, 36 * _s), "Gorogoro" if b.state != "sulk" else "He sulks!", 20, Color(PAPER, _show), 0, 6)
 
 
+# ---------------------------------------------------------------- in the city and the fields
+## Names over those who are near, a gold umbrella over whoever has something to say to him, and which way to go.
+func _people() -> void:
+	if G.game.state != "roam":
+		return
+	var r: Roam = G.game.roam
+	var gold := Color(Roam.GOLD, _show)
+	for f: Folk in G.world.folk:
+		var d := G.hero.flat_to(f.global_position).length()
+		var wanted: bool = f.id == r.tale.who()
+		if d > (60.0 if wanted else 9.0):
+			continue
+		var p := _on_glass(f.global_position + Vector3(0, f.tall() + 0.35, 0))
+		if p.x < -999.0:
+			continue
+		var a := (1.0 - smoothstep(7.0, 9.0, d)) * _show
+		if a > 0.01:
+			text(p, f.about.name, 22, Color(PAPER, a), 1, 7)
+			p.y -= 26 * _s
+		if wanted:
+			var q := p - Vector2(0, (16 + 5 * sin(_t * 3.4)) * _s)
+			brolly(q, 25 * _s, Color(PAPER, _show), Color(INK, 0.7 * _show))
+			brolly(q, 21 * _s, gold, Color(INK, 0.7 * _show))
+	if r.aim != Vector3.INF and r.going.is_empty() and G.game.dolls.is_empty() and G.game.awake() == 0:
+		var far := G.hero.flat_to(r.aim).length()
+		if not G.cam.sees(r.aim + Vector3(0, 1.2, 0)):
+			var p := _arrow(r.aim, Roam.GOLD, 24.0 * _s)
+			text(p + Vector2(0, 46) * _s, "%s  %d m" % [r.aim_name, far] if r.aim_name else "%d m" % far, 18, Color(PAPER, _show), 1, 6)
+		elif far > 9.0 and r.aim_name:
+			var p := _on_glass(r.aim + Vector3(0, 3.6, 0))
+			if p.x > -999.0:
+				text(p, "%s  %d m" % [r.aim_name, far], 20, Color(1, 0.95, 0.78, _show), 1, 7)
+	if not r.near.is_empty() and r.going.is_empty():
+		var line: String = r.near.line
+		var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(24 * _s)).x
+		var o := Vector2(size.x * 0.5 - (w + 52 * _s) * 0.5, size.y * 0.70)
+		_slab(Rect2(o + Vector2(-26, -27) * _s, Vector2(w + 104 * _s, 54 * _s)), Color(INK, 0.80 * _show))
+		key_sign(o + Vector2(18, 0) * _s, "F", 24)
+		text(o + Vector2(52, 9) * _s, line, 24, Color(PAPER, _show))
+
+
+## One line at the edge of the picture: what is next. There is no book to open.
+func _goal() -> void:
+	var r: Roam = G.game.roam
+	if G.game.state != "roam":
+		return
+	if r.tale.over() and r.fresh_goal > 9.0:
+		return
+	var head: String = "Parasol is in good hands" if r.tale.over() else r.tale.mission().name
+	var line: String = "The Drum Stone is still there, and the storms get bigger" if r.tale.over() else r.tale.goal()
+	if r.tale.need() > 1:
+		line += "   %d of %d" % [r.tale.have(), r.tale.need()]
+	var place: String = r.tale.step().get("where", "city")
+	var via: String = "" if r.tale.over() or place == G.world.id or r.aim_name == "" else "Through the gate to " + r.aim_name.trim_prefix("The ").replace("Grove", "the Grove")
+	var new_ := 1.0 - smoothstep(4.0, 6.0, r.fresh_goal)
+	var o := Vector2(46, 46) * _s
+	var wide := maxf(font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * _s)).x, 220 * _s)
+	_slab(Rect2(o + Vector2(-22, -26) * _s, Vector2(wide + 96 * _s, (84.0 if via else 62.0) * _s)), Color(INK.lerp(Color("7a5410"), new_ * (0.5 + 0.5 * sin(_t * 5.0))), 0.68 * _show))
+	brolly(o + Vector2(12, 8) * _s, 19 * _s, Color(Roam.GOLD, _show), Color(INK, 0.7 * _show))
+	text(o + Vector2(46, 0) * _s, head, 18, Color(Roam.GOLD, _show))
+	text(o + Vector2(46, 25) * _s, line, 21, Color(PAPER, _show))
+	if via:
+		text(o + Vector2(46, 48) * _s, via, 18, Color(PAPER, 0.75 * _show))
+
+
+## Somebody says something: their name, their words as they come, and the key that goes on.
+func _talk() -> void:
+	var a := _talk_a
+	var w := 1060.0 * _s
+	var o := Vector2(size.x * 0.5 - w * 0.5, size.y - (226 - 24 * (1.0 - a)) * _s)
+	sheet.draw_polygon([o + Vector2(18, 0) * _s, o + Vector2(w, 0), o + Vector2(w - 18 * _s, 178 * _s), o + Vector2(0, 178 * _s)], [Color(INK, 0.90 * a)])
+	var who: Dictionary = _said.who
+	var nw := font.get_string_size(who.name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(27 * _s)).x
+	_slab(Rect2(o + Vector2(36, -26) * _s, Vector2(nw + 56 * _s, 50 * _s)), Color((who.col as Color).darkened(0.25), a))
+	text(o + Vector2(64, 9) * _s, who.name, 27, Color(PAPER, a))
+	text(o + Vector2(64, 9) * _s + Vector2(nw + 46 * _s, 6 * _s), who.what, 19, Color(1.0, 0.91, 0.72, a))
+	var left: int = int(_said.t * 42.0)
+	var lines := _wrap(_said.line, 28, 930.0)
+	for i in lines.size():
+		text(o + Vector2(64, 68 + 38 * i) * _s, String(lines[i]).left(maxi(left, 0)), 28, Color(PAPER, a))
+		left -= String(lines[i]).length() + 1
+	if left >= 0:
+		var c := o + Vector2(w - 150 * _s, 148 * _s)
+		_show = a  # the key is drawn with it
+		key_sign(c, "F", 20)
+		_show = 0.0
+		text(c + Vector2(26, 7) * _s, "Bye" if _said.last else "Go on", 20, Color(PAPER, a))
+
+
+## Between two places: a great canopy opens over the picture and folds away again.
+func _canopy(k: float) -> void:
+	var o := size * 0.5
+	var r := k * size.length() * 0.62
+	var turn := _t * 0.35 + k * 0.6
+	for g in 10:
+		var p := PackedVector2Array([o])
+		for i in 9:
+			var a := turn + TAU * (g + i / 8.0) / 10.0
+			p.append(o + Vector2(cos(a), sin(a)) * r * (1.0 - 0.10 * sin(PI * i / 8.0)))
+		sheet.draw_colored_polygon(p, Color("e8432f") if g % 2 else Color("fff2dc"))
+	for g in 10:
+		var a := turn + TAU * g / 10.0
+		sheet.draw_line(o, o + Vector2(cos(a), sin(a)) * r, Color("8a2a20"), 4 * _s, true)
+	sheet.draw_circle(o, minf(r * 0.08, 46 * _s), Color("ffcf4a"), true, -1, true)
+
+
+## Old Tatters has a bar of its own, like Gorogoro.
+func _giant() -> void:
+	for f: Actor in G.game.foes:
+		if f is Foe and f.kind == "tatters" and f.alive and not f.idle:
+			_giant_hp = move_toward(_giant_hp, f.hp / f.max_hp, get_process_delta_time() * 0.8)
+			var w := 520.0 * _s
+			var o := Vector2(size.x * 0.5 - w * 0.5, 44 * _s)
+			_bar(Rect2(o, Vector2(w, 15 * _s)), _giant_hp, Color("d8944a"))
+			for at: float in f._shed_at:
+				sheet.draw_line(o + Vector2(w * at, 0), o + Vector2(w * at - 4 * _s, 15 * _s), Color(PAPER, 0.8 * _show), 3 * _s)
+			text(o + Vector2(w * 0.5, 44 * _s), f.about.name, 22, Color(PAPER, _show), 1, 7)
+			return
+	_giant_hp = 0.0
+
+
 func _on_glass(at: Vector3) -> Vector2:
 	var eye := G.cam.eye
 	if eye.is_position_behind(at):
@@ -539,8 +687,9 @@ func _words_in_the_air() -> void:
 
 
 func _foe_bars() -> void:
+	_giant()
 	for f: Actor in G.game.foes:
-		if f is Boss or not f.alive or f.hp >= f.max_hp:
+		if f is Boss or f is Foe and f.kind == "tatters" or not f.alive or f.hp >= f.max_hp:
 			continue
 		var p := _on_glass(f.global_position + Vector3(0, f.tall + 0.45, 0))
 		if p.x < -999.0:
@@ -569,8 +718,6 @@ func _hints() -> void:
 		_note("Make one of your skills better. Walk into its doll", size.y * 0.20, 27)
 		if g.state == "choose" and g.t > 6.0 and G.world.sleepers.size() > 0 and fposmod(g.t, 14.0) > 7.0:
 			_note("An umbrella sleeps in each light beyond the edge. Off a roof, hold Space and glide there", size.y - 196 * _s, 21)
-	elif g.state == "won" and g.result.get("shown", false) and open == "":
-		_note("Esc: call the next storm", size.y - 196 * _s, 21)
 	if _line_t < 3.6:
 		var a := smoothstep(0.0, 0.3, _line_t) * (1.0 - smoothstep(3.0, 3.6, _line_t)) * _show
 		# below the big words while those are up
@@ -627,9 +774,9 @@ func _won() -> void:
 		text(o + Vector2(0, 250) * _s, facts, 21, Color("ffe9b8"), 1, 6)
 		if r.before > 0:
 			text(o + Vector2(0, 282) * _s, "A new best: %d of 5" % r.goals if r.goals > r.before else "Best so far: %d of 5" % r.before, 20, PAPER, 1, 5)
-	var list := [["next", "Call the next storm"], ["same", "This storm once more"], ["stroll", "Stay a while in the flowers"], ["title", "Back to the title"]]
+	var list := [["next", "Call the next storm"], ["same", "This storm once more"], ["stroll", "Stay a while in the flowers"], ["city", "Home to Parasol"], ["title", "Back to the title"]]
 	for k in list.size():
-		_button(list[k][0], list[k][1], o + Vector2(-190, 316 + 62 * k) * _s)
+		_button(list[k][0], list[k][1], o + Vector2(-190, 312 + 58 * k) * _s)
 
 
 func _big_words() -> void:
@@ -661,9 +808,9 @@ func _title() -> void:
 	sheet.draw_texture_rect(_logo, Rect2(o + Vector2(-46 * _s, -tall * 0.86), Vector2(tall * _logo.get_width() / _logo.get_height(), tall)), false)
 	text(o + Vector2(6, 40) * _s, "Three heroes, one bad-tempered thunderstorm", 23, Color("ffe9b8"), 0, 7)
 	var n := int(G.game.book().storm)
-	var list := [["play", "Into the rain" if n <= 1 else "Into storm %d" % n], ["yard", "Practice ground"], ["skills", "Skills"], ["keys", "How to play"], ["settings", "Settings"], ["quit", "Leave"]]
+	var list := [["play", "Into Parasol"], ["rain", "Straight into the storm" if n <= 1 else "Straight into storm %d" % n], ["yard", "Practice ground"], ["skills", "Skills"], ["keys", "How to play"], ["settings", "Settings"], ["quit", "Leave"]]
 	if n > 1:
-		list.insert(1, ["first", "From the first storm"])
+		list.insert(2, ["first", "From the first storm"])
 	for k in list.size():
 		_button(list[k][0], list[k][1], o + Vector2(0, 76 + 58 * k) * _s, 340)
 	_show = 1.0  # the signs below are drawn with it
@@ -761,8 +908,9 @@ const KEYS := [
 	["Q", "Your strongest skill. Fighting fills its ring"],
 	["E and R", "Your two other skills. Each class has its own"],
 	["C", "Dash (Shift does the same)"],
+	["F", "Talk to somebody. In the meadow: strike the Drum Stone, and the storm comes"],
 	["PINK on the ground", "That hurts you, soon. Nothing else does"],
-	["After every wave", "Choose one skill to make better. It stays that way"],
+	["GOLD", "Where your mission wants you. Missions and waves make your skills better, for good"],
 	["Esc", "Rest. There you can also read what your skills do"],
 ]
 
@@ -772,10 +920,10 @@ func _keys() -> void:
 	var o := Vector2(size.x * 0.5 - 540 * _s, size.y * 0.15)
 	text(o, "How to play", 52, PAPER, 0, 12)
 	for k in KEYS.size():
-		var y := 62 + 50 * k
+		var y := 62 + 47 * k
 		text(o + Vector2(0, y) * _s, KEYS[k][0], 23, Color("ffd27a"))
 		text(o + Vector2(270, y) * _s, KEYS[k][1], 21, PAPER)
-	_button("back", "Back", o + Vector2(0, 80 + 50 * KEYS.size()) * _s, 220)
+	_button("back", "Back", o + Vector2(0, 80 + 47 * KEYS.size()) * _s, 220)
 
 
 const DIALS := [["mouse", "Mouse speed", 0.3, 2.5], ["sound", "Sounds", 0.0, 1.0], ["music", "Music", 0.0, 1.0], ["shake", "Shaking", 0.0, 1.0], ["fov", "Width of view", 50.0, 80.0], ["sharp", "Sharpness", 0.5, 1.0]]
@@ -839,8 +987,17 @@ func press(id: String) -> void:
 	match id:
 		"play":
 			_close()
+			G.game.roam.begin()
+		"rain":
+			_close()
 			G.game.begin()
-		"on", "stroll": _close()
+		"city":
+			_close()
+			G.game.roam.home()
+		"on": _close()
+		"stroll":
+			_close()
+			G.game.roam.stay()
 		"again":
 			var n: int = G.game.number + (1 if G.game.state == "won" else 0)
 			if G.game.state == "yard":
@@ -910,5 +1067,5 @@ func menu() -> void:
 				G.game.paused = true
 				G.cam.grab(false)
 		"menu": _close()
-		"won": _close()
+		"won": press("stroll")
 		"keys", "settings", "skills": open = _back

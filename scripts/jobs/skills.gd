@@ -97,4 +97,4 @@ const JOBS := {
 
 
 static func fresh() -> Dictionary:
-	return {"storm": 1, "taught": false, "best": {}, "levels": {"q": 1, "e": 1, "r": 1, "c": 1}}
+	return {"storm": 1, "taught": false, "best": {}, "levels": {"q": 1, "e": 1, "r": 1, "c": 1}, "tale": Tale.fresh()}

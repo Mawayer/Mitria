@@ -19,6 +19,8 @@ var _give_v := Vector3.ZERO
 var _lift := 0.0
 var _look_at: Node3D         ## something worth a look: the view turns there by itself for a moment
 var _look_for := 0.0
+var _from := Transform3D()   ## where a scene ended: the eye comes back from there
+var _mix := 0.0
 
 
 func _ready() -> void:
@@ -65,6 +67,13 @@ func give(way: Vector2, roll := 0.0) -> void:
 	_give_v = Vector3(way.x, way.y, roll) * 18.0 * 2.718 * float(G.settings.shake)
 
 
+## A scene is over: back behind him, but not at once.
+func let_go() -> void:
+	_from = eye.global_transform
+	_mix = 1.0
+	fixed = {}
+
+
 func behind(h: Actor) -> void:
 	yaw = h.yaw
 	_pivot = h.global_position + Vector3(0, 2.15, 0)
@@ -95,6 +104,8 @@ func frame(delta: float) -> void:
 	for m: Actor in G.game.foes:
 		if m is Boss and m.alive:
 			big = 1.0
+		elif m is Foe and m.kind == "tatters" and not m.idle and m.alive:
+			big = maxf(big, 0.55)
 	goal.y += big * 0.9
 	_pivot.x = lerpf(_pivot.x, goal.x, 1.0 - exp(-22.0 * delta))
 	_pivot.z = lerpf(_pivot.z, goal.z, 1.0 - exp(-22.0 * delta))
@@ -130,5 +141,8 @@ func frame(delta: float) -> void:
 	eye.global_position = p + (b.x * sin(_t * 71.0) + b.y * sin(_t * 83.0 + 1.0)) * s * 0.30 + b.x * _give.x + b.y * _give.y
 	eye.global_basis = b * Basis(Vector3.BACK, sin(_t * 63.0) * s * 0.035 + _give.z)
 	eye.fov = _fov
+	if _mix > 0.0:
+		_mix = maxf(_mix - delta * 2.4, 0.0)
+		eye.global_transform = eye.global_transform.interpolate_with(_from, smoothstep(0.0, 1.0, _mix))
 	# too near: he thins out instead of filling the view
 	h.rig.every("veil", clampf(1.0 - (_now - 1.2) / 1.0, 0.0, 0.85))
