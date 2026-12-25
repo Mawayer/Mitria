@@ -2015,6 +2015,7 @@ func _glyph_rules() -> void:
 		t.on()
 	ok("and then is done again", t.over())
 	ok("a beginner's file is as it was", int(now.call({"m": 1, "s": 0, "did": [0, 1]}).m) == 1 and now.call({"m": 1, "s": 0, "did": [0, 1]}).did == [0, 1])
+	ok("every sound has a file", Snd.missing().is_empty(), str(Snd.missing()))
 
 
 ## After a won storm: he can leave by the gate at once, and keeps his doll. And washing on a roof is got from the roof.

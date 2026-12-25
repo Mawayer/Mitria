@@ -232,3 +232,22 @@ def drum_roll(name, long):
 drum("drum_slam", 112, 1.30, 3000)   # the game plays them slower, so they sound an octave below this
 drum("drum_far", 86, 2.00, 900, 0.30)
 drum_roll("drum_windup", 0.95)
+
+
+# ---------------------------------------------------------------- the first glyph: Rain
+def splash(name, long, bright, drops):
+    """A foot or a blow into a puddle: a slap of water, then drops that fall back, each a small bubble that rises in pitch."""
+    t = time(long)
+    slap = swept(rng.normal(size=t.size), 420 + bright * np.exp(-t / 0.045), 0.8) * np.exp(-t / 0.050) * (1 - np.exp(-t / 0.002))
+    spray = swept(rng.normal(size=t.size), np.full(t.size, 3600.0), 0.9) * bump(t, 0.05, 0.03, long * 0.22)
+    x = slap / np.abs(slap).max() + 0.30 * spray / np.abs(spray).max()
+    for k in range(drops):
+        at = 0.045 + (long - 0.16) * (k + 0.7 * rng.random()) / drops
+        s = np.maximum(t - at, 0)
+        f = 520 + 900 * rng.random()
+        x += (0.42 - 0.26 * k / drops) * np.sin(2 * np.pi * np.cumsum(f * (1 + 5.5 * s)) / RATE) * np.exp(-s / 0.020) * (1 - np.exp(-s / 0.001))
+    save(name, x, 0.8)
+
+
+splash("splash_01", 0.46, 2300, 6)
+splash("splash_02", 0.38, 1700, 4)
