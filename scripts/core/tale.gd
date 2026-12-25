@@ -100,7 +100,7 @@ static func mend(old: Variant) -> Dictionary:
 					if (k is float or k is int) and not b.did.has(int(k)):
 						b.did.append(int(k))
 		b.owed = clampi(int(old.get("owed", 0)), 0, 4)
-		b.won = clampi(int(old.get("won", 0)), 0, 4)
+		b.won = clampi(int(old.get("won", 0)), -b.owed, 4)  # below nothing: a storm's doll he has yet to take (`Roam.stay`)
 		var chest := index("chest")
 		if old.get("then") is Array and old.then.size() == 3 and old.then[2] is Array:
 			var m := clampi(int(old.then[0]), chest + 1, MISSIONS.size())
