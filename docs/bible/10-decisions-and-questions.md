@@ -21,7 +21,8 @@
 | Question | What the bible proposes |
 | --- | --- |
 | Is the story of the First Canopy right for Mitria? | [Chapter 1](01-story-and-lore.md) |
-| Is the first city called Parasol? | [Chapter 2](02-world.md) |
+| Is the first city called Parasol, and do its people and fields keep their names? | They are in the game under these names: [chapter 2](02-world.md) |
+| Are the six missions the right ones, in this order? | [Chapter 7](07-missions-and-growth.md) |
 | What is the forest element called? | Leaf |
 | How many glyphs at a time? | One |
 | How many shards make a class? | Five |

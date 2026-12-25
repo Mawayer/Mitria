@@ -8,8 +8,10 @@ Umbrellas that were forgotten. In the story they are the Unnamed ([chapter 1](01
 | **Spitter** | Keeps away and spits water in arcs | It fills up like a bag; a pink spot on the ground | **Built** |
 | **Whirler** | Big. Spins through everyone in a line | A pink lane, and it leans back first | **Built** |
 | **Gorogoro** | The thundercloud with the drum. Two halves, four kinds of attack: swipe, leap, drum and storm. His own thunder, sent back or caught, is what hurts him most | He lifts the mallet; pink, then rings to jump | **Built**, boss |
-| **Sower** | Plants seeds that burst a moment later. Comes with the Grove | Pink spots that grow | **Proposal** |
-| **Old Tatters** | A whirler so old that three others live in its cloth | It drops them as it tires | **Proposal**, end of the first missions |
+| **Sower** | Keeps away and throws three seeds that open a moment later. Lives in the Grove | Pink spots that grow | **Built**, a proposal by name |
+| **Old Tatters** | A whirler so old that three others live in its cloth | A wide pink lane, up to three in a row. Three others drop out when a third of its strength is gone, and again when two thirds are | **Built**, end of the first missions; a proposal by name |
+
+![Old Tatters.](img/tatters.jpg)
 
 ## Rules
 

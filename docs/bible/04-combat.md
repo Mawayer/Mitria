@@ -37,7 +37,7 @@ Hearts, not numbers: a small blow costs half a heart, a heavy one a whole one or
 | Key | What it does |
 | --- | --- |
 | `W A S D`, mouse | Move and look |
-| Left button, right button | Strike, guard (`F` and `Ctrl` guard too) |
+| Left button, right button | Strike, guard (`Ctrl` guards too) |
 | `Q` `E` `R` `C` | The skills; `Shift` is also `C` |
 | `Space` | Jump, jump again, glide |
 | `Tab` or wheel button | Keep looking at one foe |
