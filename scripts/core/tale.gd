@@ -84,7 +84,7 @@ static func mend(old: Variant) -> Dictionary:
 					if (k is float or k is int) and not b.did.has(int(k)):
 						b.did.append(int(k))
 		b.owed = clampi(int(old.get("owed", 0)), 0, 4)
-		b.won = clampi(int(old.get("won", 0)), 0, 4)
+		b.won = clampi(int(old.get("won", 0)), -b.owed, 4)  # below nothing: a storm's doll he has yet to take (`Roam.stay`)
 	return b
 
 

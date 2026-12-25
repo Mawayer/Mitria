@@ -447,6 +447,7 @@ func stay() -> void:
 		tale.book.owed = int(tale.book.owed) + 1
 		tale.book.won = int(tale.book.won) - 1  # it was the storm's, so it counts as the storm's
 		g._no_dolls()
+		G.write(G.SAVE, G.saved)
 	_dolls_in = 4.0
 	g.storm_to(G.world.calm)
 	Snd.music(G.world.song)

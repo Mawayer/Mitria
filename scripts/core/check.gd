@@ -1714,6 +1714,9 @@ func _won_rules() -> void:
 	await wait(2.5)
 	ok("a storm is won: the gate lets him out at once", left and G.world is City and g.state == "roam", "%s, %s" % [G.world.title, g.state])
 	ok("and the doll he did not take comes along", had > 0 and int(r.tale.book.owed) >= 1, "%d dolls lay there, %d owed" % [had, r.tale.book.owed])
+	var file: Variant = JSON.parse_string(G.written)
+	var again := Tale.mend(file.jobs.duelist.tale if file is Dictionary else null)
+	ok("even if he leaves the game right then", int(again.owed) == int(r.tale.book.owed) and int(again.won) == int(r.tale.book.won), "the file: %d owed, %d won; he: %d, %d" % [again.owed, again.won, r.tale.book.owed, r.tale.book.won])
 	g._no_dolls()
 	g.book().tale = Tale.fresh()
 	g.book().tale.m = 2
