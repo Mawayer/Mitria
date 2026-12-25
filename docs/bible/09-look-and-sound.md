@@ -41,8 +41,8 @@ The hit is the loudest part of an attack. A warning must be heard in a crowd. Re
 
 | Piece | Where | Like |
 | --- | --- | --- |
-| `city` | Title screen, the Umbrella Stand and Parasol | A market street: squeeze box, music box, plucked strings |
-| `meadow` | Puddle Meadow, waves 1–3 of a storm and Practice ground | Running through wet grass: whistle and marimba |
+| `city` | Title screen, the Umbrella Stand, Parasol and the Practice ground | A market street: squeeze box, music box, plucked strings |
+| `meadow` | Puddle Meadow and waves 1–3 of a storm | Running through wet grass: whistle and marimba |
 | `grove` | The Grove | A low pipe, a music box far off, drops |
 | `drummer` | Gorogoro | Great drums, running strings, horns |
 
