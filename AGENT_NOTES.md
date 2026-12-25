@@ -25,3 +25,6 @@ One short paragraph. Name files by path.
 
 ## Entries
 
+
+### [CLOSED] status | 2026-12-25 18:25 | claude/move-in | task move-in | id 20261225-182507-claude-move-in
+Started move-in: the umbrella game (Sunshower) is the root project of this repo now, named Mitria. Next: docs/bible, then claude/first-city.
