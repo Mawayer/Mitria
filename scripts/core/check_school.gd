@@ -368,7 +368,44 @@ func rules() -> void:
 	G.hud.press("play")
 	await c.wait(0.4)
 	c.ok("and never asked again", G.hud.open == "" and g.state == "roam")
+	await _left_early("guardian", "title")
+	await _left_early("duelist", "city")
 	_saves()
+	c.ok("every sound has a file", Snd.missing().is_empty(), str(Snd.missing()))
+
+
+## A trial fight left through the pause menu, with somebody he is not just now: that one has his own levels again, and
+## what he learns later is kept.
+func _left_early(id: String, way: String) -> void:
+	var g: Game = G.game
+	c.main.title()
+	await c.wait(0.2)
+	var other: bool = G.saved.job != id
+	G.hud.press("trials")
+	await c.wait(0.5)
+	s.look_at(id)
+	await c.wait(0.3)
+	G.hud.press("try")
+	await c.wait(1.2)
+	var tried: bool = s.trial == id
+	G.hud.menu()
+	await c.wait(0.1)
+	G.hud.press(way)
+	await c.wait(1.3)
+	c.ok("%s: a trial can be left through the menu (%s)" % [id, way], other and tried and not s.here() and g.state == ("title" if way == "title" else "roam"), g.state)
+	# later he plays that one, and a doll makes him better
+	c.main.title()
+	await c.wait(0.2)
+	G.hud.press("job:" + id)
+	G.hud.press("play")
+	if G.hud.open == "new":
+		G.hud.press("straight")
+	await c.wait(0.5)
+	var had := int(G.saved.jobs[id].levels.q)
+	g._take("q", G.hero.global_position)
+	var file: Variant = JSON.parse_string(G.written)
+	var now := int(file.jobs[id].levels.q) if file is Dictionary else 0
+	c.ok("%s: and what he learns after that is kept" % id, G.hero.id == id and G.hero.lv("q") == had + 1 and now == had + 1, "Q was %d; he has %d, the file has %d" % [had, G.hero.lv("q"), now])
 
 
 ## Saves from before there was a Stand.

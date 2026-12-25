@@ -163,6 +163,7 @@ func _clear() -> void:
 ## He goes to the title, or to Parasol: the class he has kept is his again.
 func leave() -> void:
 	_clear()
+	g.sweep_up()  # while he still is the one who tried: his own levels go back to him, not to the other
 	g.play_as(g.trio[G.saved.job])
 
 
