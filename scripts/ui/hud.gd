@@ -351,14 +351,15 @@ func _flash(at: Vector2, r: float, col: Color) -> void:
 	sheet.draw_colored_polygon([at + Vector2(0.35, -1.0) * r, at + Vector2(-0.62, 0.14) * r, at + Vector2(-0.05, 0.14) * r, at + Vector2(-0.35, 1.0) * r, at + Vector2(0.62, -0.20) * r, at + Vector2(0.08, -0.20) * r], col)
 
 
+var unsigned := {}            ## skills nobody has drawn a sign for: the check wants none
 ## The sign of a skill.
 func icon(k: String, job: String, at: Vector2, r: float, strong := 1.0) -> void:
 	var c := Color(PAPER, _show * strong)
 	var ink := Color(INK, 0.6 * _show)
 	match k + job.left(1):
-		"coverd", "coverg", "coverh": brolly(at + Vector2(0, r * 0.02), r * 0.56, c, ink)
+		"coverd", "coverg", "coverm": brolly(at + Vector2(0, r * 0.02), r * 0.56, c, ink)
 		"cutd", "cutg": brolly(at + Vector2(-r * 0.05, r * 0.02), r * 0.55, c, ink, true)
-		"cuth":
+		"cutm":
 			sheet.draw_circle(at, r * 0.20, c, true, -1, true)
 			for n in 4:
 				var d := Vector2.from_angle(PI * 0.5 * n)
@@ -397,26 +398,27 @@ func icon(k: String, job: String, at: Vector2, r: float, strong := 1.0) -> void:
 			brolly(at + Vector2(0, -r * 0.02), r * 0.68, c, ink)
 			sheet.draw_circle(at + Vector2(-0.34, 0.28) * r, r * 0.12, c, true, -1, true)
 			sheet.draw_line(at + Vector2(-0.34, 0.36) * r, at + Vector2(-0.34, 0.62) * r, c, r * 0.16, true)
-		"qh":
+		"qm":
 			for n in 6:
 				sheet.draw_circle(at + Vector2.from_angle(TAU * n / 6.0 + (_t * 0.4 if strong >= 1.0 else 0.0)) * r * 0.40, r * 0.24, c, true, -1, true)
 			sheet.draw_circle(at, r * 0.21, Color(Color("ffb648"), _show), true, -1, true)
-		"eh":
+		"em":
 			for p: Vector3 in [Vector3(-0.28, -0.12, 0.22), Vector3(0.04, -0.26, 0.28), Vector3(0.32, -0.12, 0.21), Vector3(0.0, -0.06, 0.22)]:
 				sheet.draw_circle(at + Vector2(p.x, p.y) * r, p.z * r, c, true, -1, true)
 			for n in 3:
 				_drop(at + Vector2(-0.30 + 0.30 * n, 0.42 + 0.08 * (n % 2)) * r, r * 0.09, c)
-		"rh":
+		"rm":
 			brolly(at + Vector2(0, r * 0.16), r * 0.60, c, Color(INK, 0.0))
 			for n: float in [-1.0, 1.0]:
 				sheet.draw_circle(at + Vector2(0.20 * n, -0.10) * r, r * 0.075, Color(INK, _show), true, -1, true)
 			_heart(at + Vector2(0.46, -0.46) * r, r * 0.20, Color(Color("ff8aa4"), _show * strong))
-		"ch":
+		"cm":
 			for n in 3:
 				var p := PackedVector2Array()
 				for j in 9:
 					p.append(at + Vector2(-0.58 + 0.13 * j + 0.10 * (n % 2), -0.34 + 0.34 * n + 0.09 * sin(j * 0.9 + n + _t * 2.0)) * r)
 				sheet.draw_polyline(p, c, r * 0.12, true)
+		_: unsigned[k + job] = true
 
 
 ## Who is about to strike from where he is not looking: a pink arrow on the edge, on that side.

@@ -1320,6 +1320,7 @@ func _class_keys(id: String) -> void:
 	_click(MOUSE_BUTTON_RIGHT, false)
 	await wait(0.2)
 	ok("%s: let go, it folds" % id, not h.guarding and h.act.is_empty())
+	ok("%s: every skill has its sign" % id, G.hud.unsigned.is_empty(), str(G.hud.unsigned.keys()))
 	h.ring = 100.0
 	for k: String in ["e", "r", "q"]:
 		await _tap({"q": KEY_Q, "e": KEY_E, "r": KEY_R}[k])
