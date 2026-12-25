@@ -8,7 +8,7 @@ const KINDS := {
 	"spitter": {"name": "Spitter", "look": "kid_teal", "size": 1.08, "hp": 44.0, "speed": 3.8, "near": 9.5, "rest": 1.7, "foot": Color("2d4f8a"), "iris": Color("1f6fd0")},
 	"whirler": {"name": "Whirler", "look": "kid_plum", "size": 2.0, "hp": 190.0, "speed": 3.4, "near": 7.0, "rest": 2.0, "foot": Color("4a2a78"), "iris": Color("e0901c")},
 	"sower": {"name": "Sower", "look": "kid_leaf", "size": 1.14, "hp": 50.0, "speed": 3.6, "near": 8.0, "rest": 2.1, "foot": Color("5a4a22"), "iris": Color("c0386a")},
-	"tatters": {"name": "Old Tatters", "look": "tatters", "size": 3.3, "hp": 640.0, "speed": 2.7, "near": 7.5, "rest": 2.4, "foot": Color("3a2a30"), "iris": Color("e8b030")},
+	"tatters": {"name": "Old Tatters", "look": "tatters", "size": 3.3, "hp": 900.0, "speed": 2.7, "near": 7.5, "rest": 2.0, "foot": Color("3a2a30"), "iris": Color("e8b030")},
 }
 const HOP := 0.52
 
@@ -55,7 +55,11 @@ var home := Vector3.ZERO      ## what it stays near
 var leash := 27.0             ## and how near
 var _stroll_to := Vector3.INF
 var _late := 0.0
+var plan := "leap"            ## what it is about to do: leap, spit, spin, sow
 var _shed_at := [0.72, 0.38]  ## Old Tatters: how tired it is when others drop out of its cloth
+var _brood: Array = []        ## and those: while one of them is here it keeps itself shut
+var _said_shut := -9.0
+var _dazed_at := -9.0         ## it does not let itself be stunned over and over
 
 
 static func call_down(what: String, at: Vector3, strength := 1.0) -> Foe:
@@ -63,6 +67,7 @@ static func call_down(what: String, at: Vector3, strength := 1.0) -> Foe:
 	f.kind = what
 	f.about = KINDS[what]
 	f.prey = G.hero
+	f.careful = true
 	G.game.add_child(f)
 	f._build()
 	f.max_hp = f.about.hp * strength
@@ -232,10 +237,23 @@ func step(delta: float) -> void:
 				_wind(d, dist)
 		"wind":
 			_winding(d)
+		"shut":
+			u.want = 0.03
+			u.spin = 0.0
+			pivot.rotation.z = sin(t * 13.0) * 0.05
+			_brood = _brood.filter(func(f: Variant) -> bool: return is_instance_valid(f) and f.alive)
+			if t > 1.2 and (_brood.is_empty() or t > 15.0):
+				pivot.rotation.z = 0.0
+				squash = 0.7
+				G.fx.wave(global_position, 6.0, Color("ffe0a0"), 0.5)
+				G.fx.petals(middle(), Color("c8a070"), 26, 8.0, 1.0)
+				Snd.play("paper_great", global_position, 0.0, 0.7)
+				wait = 0.5
+				go("roam")
 		"leap":
-			var k := clampf(t / 0.50, 0.0, 1.0)
+			var k := clampf(t / _leap_long(), 0.0, 1.0)
 			var p := from.lerp(to, k)
-			p.y = lerpf(from.y, G.world.ground(to.x, to.z), k) + sin(PI * k) * 2.3
+			p.y = lerpf(from.y, G.world.ground(to.x, to.z), k) + sin(PI * k) * (2.3 if kind != "tatters" else 5.2)
 			global_position = p
 			u.want = 0.85 if k > 0.45 else 0.25
 			if k >= 1.0:
@@ -258,11 +276,12 @@ func step(delta: float) -> void:
 		"sow":
 			u.want = 1.0 + 0.2 * sin(t * 26.0)
 			face(d)
-			if fired < 3 and t > fired * 0.22:
+			var many_ := 3 if kind != "tatters" else 9
+			if fired < many_ and t > fired * (0.22 if kind != "tatters" else 0.10):
 				squash = 0.25
 				_sow(h, fired)
 				fired += 1
-			if t > 0.95:
+			if t > (0.95 if kind != "tatters" else 1.3):
 				_rest()
 		"spin":
 			u.want = 1.05
@@ -393,15 +412,40 @@ func _wind(d: Vector3, dist: float) -> void:
 	pivot.position.y = 0.0
 	fired = 0
 	spins = 0
-	match kind:
-		"hopper":
+	plan = {"hopper": "leap", "spitter": "spit", "whirler": "spin", "sower": "sow", "tatters": plan}[kind]
+	if kind == "tatters":  # never the same twice: it runs, it shakes its cloth out, it comes down on him
+		var others := ["spin", "sow", "leap"]
+		others.erase(plan)
+		plan = "spin" if _fresh else (others[randi() % 2] as String)
+		_fresh = false
+	match plan:
+		"leap":
 			from = global_position
-			to = global_position + d.normalized() * clampf(dist - 0.8 + Vector2(prey.vel.x, prey.vel.z).length() * 0.12, 0.3, 7.0)
+			to = global_position + d.normalized() * clampf(dist - (0.8 if kind == "hopper" else 0.0) + Vector2(prey.vel.x, prey.vel.z).length() * 0.12, 0.3, 7.0 if kind == "hopper" else 13.0)
 			to = G.world.push_out(to, radius)
-			_mark = G.fx.mark(Fx.ROUND, to, 1.75, ink, 0.62 / G.game.haste + 0.50)
-		"whirler", "tatters":
+			if G.world.off_edge(to.x, to.z, -0.5):
+				to = from
+			_mark = G.fx.mark(Fx.ROUND, to, _leap_wide(), ink, _need() + _leap_long())
+		"spin":
 			_lane(d)
 	Snd.play("spirit_windup_0%d" % randi_range(1, 2), global_position, -8.0, 1.5 if not heavy else 1.0)
+
+
+var _fresh := true
+
+
+func _need() -> float:
+	if kind == "tatters":
+		return {"spin": 1.0, "sow": 0.85, "leap": 1.0}[plan] / G.game.haste
+	return {"leap": 0.62, "spit": 0.65, "spin": 0.90, "sow": 0.70}[plan] / G.game.haste
+
+
+func _leap_long() -> float:
+	return 0.50 if kind != "tatters" else 0.75
+
+
+func _leap_wide() -> float:
+	return 1.75 if kind != "tatters" else 4.0
 
 
 func _lane(d: Vector3) -> void:
@@ -411,12 +455,12 @@ func _lane(d: Vector3) -> void:
 
 
 func _winding(d: Vector3) -> void:
-	var need: float = {"hopper": 0.62, "spitter": 0.65, "whirler": 0.90, "sower": 0.70, "tatters": 1.0}[kind] / G.game.haste
+	var need := _need()
 	squash = lerpf(squash, 0.42, 0.2)
-	if rolls:
+	if plan == "spin":
 		u.want = 1.0
 		u.spin = 4.0 * clampf(t / need, 0.0, 1.0)
-	elif kind in ["spitter", "sower"]:
+	elif plan in ["spit", "sow"]:
 		u.want = 0.75
 		face(d)
 	else:
@@ -428,25 +472,31 @@ func _winding(d: Vector3) -> void:
 	pivot.position.x = 0.0
 	from = global_position
 	_hit_in = 0.0
-	go({"hopper": "leap", "spitter": "spit", "whirler": "spin", "tatters": "spin", "sower": "sow"}[kind])
-	if rolls:
+	go(plan)
+	if plan == "spin":
 		Snd.play("whirl", global_position, -2.0, 0.8)
 	else:
 		Snd.play("step_back_01", global_position, -6.0, 1.3)
 
 
 func _land_on() -> void:
-	G.fx.splash(global_position, 14, 4.5)
-	G.fx.wave(global_position, 1.9, Color(1.0, 0.98, 0.92), 0.3)
-	Snd.play("footstep_01", global_position, 0.0, 0.8)
+	var great := kind == "tatters"
+	G.fx.splash(global_position, 14 if not great else 30, 4.5 if not great else 9.0)
+	G.fx.wave(global_position, _leap_wide() + 0.15, Color(1.0, 0.98, 0.92), 0.3)
+	Snd.play("footstep_01", global_position, 0.0, 0.8 if not great else 0.5)
+	if great:
+		G.fx.quake(0.45)
+		G.fx.dust(global_position, 22, 3.0)
+		G.fx.petals(global_position + Vector3(0, 0.6, 0), Color("c8a070"), 24, 9.0, 1.4)
+		Snd.play("drum_slam", global_position, -4.0, 1.2)
 	for h: Actor in [G.hero] + G.game.pals:
-		if h.alive and flat_to(h.global_position).length() < 1.75 + h.radius * 0.5 and absf(h.global_position.y - global_position.y) < 1.2:
-			_touch(0.5, 6.0, h)
+		if h.alive and flat_to(h.global_position).length() < _leap_wide() + h.radius * 0.5 and absf(h.global_position.y - global_position.y) < 1.2:
+			_touch(0.5 if not great else 1.0, 6.0 if not great else 9.0, h)
 
 
 func _touch(hearts: float, knock: float, who: Actor = prey) -> void:
 	var d := flat_to(who.global_position)
-	who.hurt({"what": "spin" if heavy else "hop", "amount": hearts, "knock": (d.normalized() if d.length() > 0.1 else dir()) * knock, "lift": 3.0 if hearts >= 1.0 else 0.0, "by": self, "at": global_position})
+	who.hurt({"what": "spin" if plan == "spin" else "hop", "amount": hearts, "knock": (d.normalized() if d.length() > 0.1 else dir()) * knock, "lift": 3.0 if hearts >= 1.0 else 0.0, "by": self, "at": global_position})
 
 
 ## Who it goes for next.
@@ -471,7 +521,9 @@ func _spit(mouth: Vector3, aim: Vector3) -> void:
 ## A seed in the air. Where it comes down the pink grows, and then it opens.
 func _sow(h: Actor, k: int) -> void:
 	var spot := h.global_position + Vector3(h.vel.x, 0, h.vel.z) * (0.35 + 0.25 * k)
-	if k > 0:
+	if kind == "tatters" and k > 2:  # the rest falls in a ring round itself
+		spot = global_position + Vector3.RIGHT.rotated(Vector3.UP, yaw + TAU * k / 6.0) * 4.4
+	elif k > 0:
 		spot += Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(1.6, 3.0)
 	G.game.sow(global_position + Vector3(0, tall, 0), spot, 1.55, 1.15 / G.game.haste)
 	Snd.play("spit", global_position, -8.0, 1.5)
@@ -488,20 +540,28 @@ func _rest() -> void:
 
 ## Seconds until this one hurts someone standing at p (the check's own player and the film look at this).
 func danger(p: Vector3) -> float:
-	if state == "wind" and kind == "hopper" and Vector2(p.x - to.x, p.z - to.z).length() < 2.2:
-		return 0.62 / G.game.haste - t + 0.50
-	if state == "leap" and Vector2(p.x - to.x, p.z - to.z).length() < 2.2:
-		return 0.50 - t
-	if rolls and state in ["wind", "spin"]:
+	if state == "wind" and plan == "leap" and Vector2(p.x - to.x, p.z - to.z).length() < _leap_wide() + 0.45:
+		return _need() - t + _leap_long()
+	if state == "leap" and Vector2(p.x - to.x, p.z - to.z).length() < _leap_wide() + 0.45:
+		return _leap_long() - t
+	if plan == "spin" and state in ["wind", "spin"]:
 		var d := p - global_position
 		var along := d.dot(way)
 		if along > -1.0 and along < 12.5 and (d - way * along).length() < 1.3 * float(about.size):
-			return maxf((0.90 if kind == "whirler" else 1.0) / G.game.haste - t, 0.0) * (1.0 if state == "wind" else 0.0) + maxf(along - 1.6, 0.0) / 11.5
+			return maxf(_need() - t, 0.0) * (1.0 if state == "wind" else 0.0) + maxf(along - 1.6, 0.0) / 11.5
 	return INF
 
 
 func hurt(blow: Dictionary) -> float:
 	if not alive or state == "arrive" and global_position.y > G.world.ground(global_position.x, global_position.z) + 5.0:
+		return 0.0
+	if state == "shut" and float(blow.amount) < 9000.0:
+		squash = maxf(squash, 0.22)
+		if age - _said_shut > 1.3:
+			_said_shut = age
+			G.hud.number(middle() + Vector3(0, 1.6, 0), "SHUT TIGHT", Color("ffe0a0"), 1.0)
+			G.hud.say("It has pulled itself shut. The ones that fell out first")
+			Snd.play("block_02", global_position, -4.0, 0.7)
 		return 0.0
 	if tame in [1, 2]:
 		hp = max_hp + float(blow.amount)
@@ -519,13 +579,16 @@ func hurt(blow: Dictionary) -> float:
 	if kind == "tatters" and not _shed_at.is_empty() and hp < max_hp * float(_shed_at[0]):
 		_shed_at.pop_front()
 		_shed()
+		return by
 	var big: bool = blow.get("heavy", false)
 	var push: Vector3 = blow.get("knock", Vector3.ZERO)
 	shove += push * (0.35 if heavy else 1.0)
 	if blow.get("lift", 0.0) > 0.0 and not heavy:
 		vel.y = blow.lift
 		grounded = false
-	if blow.has("daze") and (blow.get("popped", false) or not heavy or state != "spin"):
+	var steady: bool = kind == "tatters" and age - _dazed_at < (7.0 if not blow.get("popped", false) else 3.0)
+	if blow.has("daze") and not steady and (blow.get("popped", false) or not heavy or state != "spin"):
+		_dazed_at = age
 		_stop()
 		wait = blow.daze * (1.3 if blow.get("popped", false) else 1.0)
 		go("dazed")
@@ -543,12 +606,18 @@ func _shed() -> void:
 	G.fx.petals(middle(), Color("c8a070"), 40, 9.0, 1.0)
 	G.fx.wave(global_position, 5.0, Color("ffe0a0"), 0.5)
 	Snd.play("paper_01", global_position, 2.0, 0.7)
+	if state == "leap":
+		global_position.y = G.world.ground(global_position.x, global_position.z)
+	_stop()
+	go("shut")
+	_brood.clear()
 	for k in 3:
 		var a := TAU * k / 3.0 + yaw
 		var f: Foe = G.game.add_foe(["hopper", "sower", "hopper"][k], global_position + Vector3(cos(a), 0, sin(a)) * 3.4)
 		f.global_position.y = global_position.y + 3.6
 		f.home = home
 		f.leash = leash
+		_brood.append(f)
 
 
 func _stop() -> void:
@@ -614,8 +683,8 @@ func _look(delta: float) -> void:
 		rock.rotation = Vector3(_tip.y, 0, -_tip.x)
 	var s := squash * sin(minf(squash * 9.0, PI * 0.5))
 	pivot.scale = Vector3(1.0 + s * 0.45, 1.0 - s * 0.45, 1.0 + s * 0.45)
-	if kind in ["spitter", "sower"]:
-		pivot.rotation.x = lerpf(pivot.rotation.x, -0.95 if state in ["spit", "sow"] else (-0.35 if state == "wind" else 0.0), 1.0 - exp(-9.0 * delta))
+	if kind in ["spitter", "sower", "tatters"]:
+		pivot.rotation.x = lerpf(pivot.rotation.x, -0.95 if state in ["spit", "sow"] else (-0.35 if state == "wind" and plan != "spin" else 0.0), 1.0 - exp(-9.0 * delta))
 	u.glow_want = 0.0 if soaked <= 0.0 else 0.42
 	u.colour = Color("4fa8ff") if soaked > 0.0 else u.about.cloth
 	if soaked > 0.0:

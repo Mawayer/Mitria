@@ -322,14 +322,14 @@ func _move(delta: float) -> void:
 		vel.y = 1.6 + GRAVITY * delta
 	carry(delta)
 	speed_now = Vector2(vel.x, vel.z).length()
-	if not grounded:
+	if global_position.y < World.VOID_Y:
+		_blown_back()
+	elif not grounded:
 		air_time += delta
 		if gliding and (not hold_jump or not act.is_empty()):
 			glide(false)
 		elif not gliding and hold_jump and vel.y < -1.0 and act.is_empty() and air_time > 0.25 and dash_t <= 0.0:
 			glide(true)
-		if global_position.y < World.VOID_Y:
-			_blown_back()
 	else:
 		_safe_in -= delta
 		if _safe_in <= 0.0:
@@ -446,8 +446,15 @@ func landed(speed: float) -> void:
 func _blown_back() -> void:
 	cancel()
 	glide(false)
+	if not G.world.safe(_safe, 1 if _safe.y > 5.0 else 0):  # it was another place he remembered
+		_safe = G.world.push_out(G.world.on_land(0.0, 15.0), radius)
 	global_position = _safe + Vector3(0, 9.0, 0)
 	vel = Vector3.ZERO
+	shove = Vector3.ZERO
+	dash_t = 0.0
+	lunge_t = 0.0
+	grounded = false
+	air_time = 0.0
 	jumps = 1
 	untouchable = 1.0
 	G.fx.petals(global_position, Color.WHITE, 20, 7.0)
@@ -562,6 +569,8 @@ func skill(k: String) -> bool:
 		return false
 	if job.again(k):  # pressed once more while it lasts
 		return true
+	if (k == "q" or cool[k] <= 0.0) and not job.may(k):
+		return refuse(k)
 	if k == "q":
 		if ring < 100.0:
 			return refuse("q")
@@ -701,6 +710,8 @@ func strike_one(m: Actor, strength: float, opts := {}) -> bool:
 	if opts.has("daze"):
 		blow["daze"] = opts.daze
 	var was_wet := m.soaked > 0.0
+	if m.hp <= blow.amount and job.spares(m, opts):
+		blow.amount = maxf(m.hp - 1.0, 0.01)
 	var done := m.hurt(blow)
 	if done <= 0.0:
 		return false
@@ -872,7 +883,10 @@ func rise(at: Vector3) -> void:
 	queued = ""
 	untouchable = 2.0
 	global_position = at
+	_safe = at
+	grounded = true
 	vel = Vector3.ZERO
+	shove = Vector3.ZERO
 	rig.current = ""
 	Snd.play("respawn", at)
 

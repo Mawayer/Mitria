@@ -48,6 +48,11 @@ func keeps(u: Umbrella) -> bool:
 	return u == h.right and not flying.is_empty() and flying[0].u == u
 
 
+## Whoever drips BLUE holds on for the RED cut that is coming: small ones used to be gone before the fifth.
+func spares(m: Actor, opts: Dictionary) -> bool:
+	return m.soaked > 0.0 and not opts.get("sun", false) and m is Foe
+
+
 func most_dashes() -> int:
 	return 3 if h.lv("c") >= 3 else 2
 

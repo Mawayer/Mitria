@@ -49,6 +49,7 @@ var t := 0.0
 var wave := 0
 var haste := 1.0
 var strength := 1.0
+var tough := 1.0              ## and how strong they are in the place he is in, when there is no storm
 var sunshine := 0.0           ## the great sunshower keeps the sky open for a while
 var drums := 0
 var drops: Array = []         ## [at, vel, size, by, mine, node, age]
@@ -148,6 +149,7 @@ func begin(n := 0) -> void:
 	to_place("meadow")
 	_alone()
 	var k := n - 1
+	tough = 1.0
 	set_ease()
 	G.hero.tally = {}
 	G.hero.ring = 0.0
@@ -171,7 +173,7 @@ func begin(n := 0) -> void:
 	else:
 		go("calm")
 		t = -1.2
-		G.banner.emit("Storm %d" % n if n > 1 else "Sunshower", STORMS[k % 3].line, Color("fff0c8"))
+		G.banner.emit("Storm %d" % n if n > 1 else "The first storm", STORMS[k % 3].line, Color("fff0c8"))
 	Snd.music("meadow")
 
 
@@ -181,7 +183,7 @@ func set_ease() -> void:
 	var ease_: Array = EASE.get(G.settings.storm, EASE.usual)
 	harm = ease_[0]
 	haste = minf(1.0 + 0.06 * k, 1.35) * float(ease_[1])
-	strength = minf(1.0 + 0.16 * k, 2.2) * float(ease_[2])
+	strength = minf(1.0 + 0.16 * k, 2.2) * float(ease_[2]) * tough
 
 
 ## Nothing left of the last storm.
@@ -290,6 +292,7 @@ func _one_less() -> void:
 	if state == "wave" and foes.size() <= 1 and not _more.is_empty():
 		_come_down(_more.pop_front())
 	elif state == "wave" and foes.is_empty():
+		_no_drops.call_deferred()  # it may have been one of them that beat the last one
 		go("clear")
 
 
@@ -331,6 +334,7 @@ func boss_fell() -> void:
 	_no_strikes()
 	for f: Actor in foes.duplicate():
 		f.hurt({"amount": 9999.0, "heavy": true})
+	_no_drops()
 	friend = boss
 	boss = null
 	go("won")
@@ -340,9 +344,20 @@ func boss_fell() -> void:
 	G.world.bloom(Vector3.ZERO, 44.0)
 	_judge()
 	book().storm = maxi(int(book().storm), number + 1)
-	roam.weathered()
+	_words_after = roam.weathered()
 	G.write(G.SAVE, G.saved)
 	Snd.play("awaken", G.hero.global_position, 2.0, 0.9)
+
+
+var _words_after: Array = []  ## what the mission says when the storm that ended it is over
+
+
+## What is still in the air is only rain now.
+func _no_drops() -> void:
+	for d: Array in drops:
+		G.fx.splash(d[0], 8, 3.0)
+		G.fx.drop(d[5])
+	drops.clear()
 
 
 ## Time runs slowly for a moment (real seconds).
@@ -724,7 +739,18 @@ func _flow(delta: float) -> void:
 			if t > 4.2 and t - delta <= 4.2 and not dolls_left().is_empty():
 				_offer()
 			if t > 5.5 and t - delta <= 5.5:
-				G.banner.emit("Rainbow", "He only wanted someone to ask him in", Color("ffe8b0"))
+				var said := _words_after if not _words_after.is_empty() else ["Rainbow", "He only wanted someone to ask him in"]
+				G.banner.emit(said[0], said[1], Color("ffe8b0"))
+			if t > 4.2 and not result.get("shown", true):
+				for a: Array in G.world.gates:
+					if G.hero.flat_to(a[0]).length() < 3.4 and absf(G.hero.global_position.y - a[0].y) < 3.0:
+						# he need not wait for the last page: the gate is open, and his doll waits for him
+						result.shown = true
+						roam.stay()
+						return
+			if not dolls.is_empty() and G.hero.flat_to(dolls[dolls.size() / 2][1]).length() > 16.0 and G.hero.grounded:
+				_no_dolls()
+				_offer()
 			if t > 8.5 and dolls.is_empty() and G.hud.open == "" and not result.get("shown", true):
 				result.shown = true
 				G.hud.open = "won"
@@ -778,9 +804,25 @@ func _offer() -> void:
 		middle = middle.normalized() * most
 	ahead = (middle - G.hero.global_position) * Vector3(1, 0, 1)
 	ahead = ahead.normalized() if ahead.length() > 1.0 else G.cam.ahead()
+	# the row that has the most room: straight ahead, or a little to one side
+	var room := -1.0
+	var from := ahead
+	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, PI]:
+		var way := from.rotated(Vector3.UP, turn)
+		var mid := G.hero.global_position + way * (7.0 if state != "roam" else 5.0)
+		if Vector2(mid.x, mid.z).length() > most + 1.0:
+			continue
+		var least := 9.0
+		for i in bag.size():
+			least = minf(least, _room(_place_in_row(mid, way, i, bag.size())))
+		if least > room + 0.3:
+			room = least
+			middle = mid
+			ahead = way
+		if room > 1.6:
+			break
 	for i in bag.size():
-		var off := i - (bag.size() - 1) * 0.5
-		var at := middle + ahead.cross(Vector3.UP) * off * 3.7 - ahead * absf(off) * 0.8
+		var at := _place_in_row(middle, ahead, i, bag.size())
 		at.y = G.world.ground(at.x, at.z)
 		at = G.world.push_out(at, 1.2)  # not inside a house or a tree
 		at.y = G.world.floor_at(at.x, G.hero.global_position.y, at.z, 1.5).x
@@ -788,6 +830,26 @@ func _offer() -> void:
 		dolls.append([node, at, bag[i], -0.12 * i])
 	if not bag.is_empty():
 		Snd.play("chime", G.hero.global_position, -8.0, 1.2)
+
+
+func _place_in_row(middle: Vector3, ahead: Vector3, i: int, n: int) -> Vector3:
+	var off := i - (n - 1) * 0.5
+	return middle + ahead.cross(Vector3.UP) * off * 3.7 - ahead * absf(off) * 0.8
+
+
+## How much free ground there is round this spot, for a doll: people, washing, houses, the edge.
+func _room(at: Vector3) -> float:
+	if G.world.off_edge(at.x, at.z, -2.5) or absf(G.world.ground(at.x, at.z) - G.hero.global_position.y) > 1.6:
+		return 0.0
+	var least := 9.0
+	for c: Array in G.world.rounds:
+		if c[4] > at.y:
+			least = minf(least, Vector2(at.x - c[0], at.z - c[1]).length() - c[2])
+	for f: Folk in G.world.folk:
+		least = minf(least, Vector2(at.x - f.position.x, at.z - f.position.z).length() - 1.6)
+	for t_: Array in roam.things:
+		least = minf(least, Vector2(at.x - t_[1].x, at.z - t_[1].z).length() - 1.0)
+	return least
 
 
 func _doll_of(id: String, k: String) -> ArrayMesh:
@@ -921,7 +983,7 @@ func _teach_begin(why: String) -> void:
 		if not G.saved.walked:
 			lesson = FIRST + lesson
 	step_ = 0
-	step_t = 0.0
+	step_t = -2.0 if why == "field" else 0.0  # first he may look where he is
 	step_done = -1.0
 	_felt = 0.0
 	if why != "steps":
@@ -935,6 +997,8 @@ var _away := 0.0
 func _teach(delta: float) -> void:
 	var h: Hero = G.hero
 	step_t += delta
+	if step_t < 0.0:
+		return
 	if step_done >= 0.0:
 		step_done += delta
 		if step_done > (1.1 if lesson_for != "steps" else 0.8) and (not h.busy() or h.act.name == "strike"):  # whoever goes on holding the button goes on too
@@ -1036,6 +1100,7 @@ func yard() -> void:
 	sweep_up()
 	to_place("meadow")
 	_alone()
+	tough = 1.0
 	set_ease()
 	var h: Hero = G.hero
 	h.tally = {}
