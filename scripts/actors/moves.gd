@@ -1,0 +1,517 @@
+class_name Moves
+## Every move of the twins, made by hand for umbrellas: key poses in time, and smooth curves through them.
+## A key gives what matters only: where each fist is and where its umbrella points, as angles, so a blade always
+## travels on an arc. az: 0 ahead, 90 to his left, -90 to his right, 180 behind him. el: up is plus.
+##   body  [t, turn, tilt, bank,  hips x y z,  hips yaw pitch roll,  chest yaw pitch roll]
+##   R, L  [t, fist az el, how far, blade az el, how open]
+##   both  [t, hold, gap]  the left hand joins the right one on its shaft, so far above it
+##   feet  [side, from, to, x, z, yaw, heel, lift]  a step, in his own space (ahead is -z)
+##   trail [side, from, to, inner, outer, colour]   what the edge paints
+## These are the Duelist's; g_ and m_ (scripts/jobs/) are the Guardian's and the Shrine Maiden's.
+
+static var R := _all()
+const ALONE := [[0, 0, 0]]
+const TWINS := {
+	# ---- ways to stand
+	"ready": {
+		"body": [[0, 0, 0, 0, 0.01, -0.045, 0.0, -14, 4, 0, -20, 6, 0]],
+		"R": [[0, -62, -52, 0.30, -128, -12, 0.0]],
+		"L": [[0, 12, -38, 0.27, 28, 2, 0.0]],
+		"stance": [["R", 0.12, 0.11, -28, 14], ["L", -0.11, -0.12, 6, 0]],
+	},
+	"carry": {   # running: both trail behind him like a tail
+		"body": [[0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 16, 0]],
+		"R": [[0, -118, -40, 0.31, -158, 4, 0.10]],
+		"L": [[0, 118, -40, 0.31, 158, 4, 0.10]],
+	},
+	"air": {
+		"body": [[0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 10, 0]],
+		"R": [[0, -92, -12, 0.32, -128, -14, 0.16]],
+		"L": [[0, 92, -12, 0.32, 128, -14, 0.16]],
+		"stance": [["R", 0.08, -0.05, 0, 30, 0.14], ["L", -0.08, 0.10, 0, 55, 0.08]],
+	},
+	"dash": {
+		"body": [[0, 0, 16, 0, 0, -0.08, 0, 10, 14, 0, 18, 24, 0]],
+		"R": [[0, -140, -22, 0.32, -168, 6, 0.22]],
+		"L": [[0, 128, -30, 0.32, 164, 2, 0.22]],
+		"stance": [["R", 0.07, -0.20, 0, 5, 0.07], ["L", -0.07, 0.26, 0, 70, 0.10]],
+	},
+	"guard": {
+		"body": [[0, 0, 0, 0, 0, -0.06, 0.02, -16, 5, 0, -24, 8, 0]],
+		"R": [[0, -98, -40, 0.30, -150, 8, 0.0]],
+		"L": [[0, -14, -8, 0.29, 4, 4, 1.0]],
+		"stance": [["R", 0.12, 0.14, -30, 16], ["L", -0.10, -0.12, 4, 0]],
+	},
+	"glide": {
+		"body": [[0, 0, 0, 0, 0, 0, 0, 0, 6, 0, -8, 8, 0]],
+		"R": [[0, -85, -40, 0.31, -140, -20, 0.0]],
+		"L": [[0, -30, 80, 0.33, 0, 80, 1.0]],
+		"stance": [["R", 0.07, 0.08, 0, 50, 0.10], ["L", -0.07, 0.17, 0, 65, 0.15]],
+	},
+	"parasol": {
+		"body": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0]],
+		"R": [[0, -75, -62, 0.32, -85, -72, 0.0]],
+		"L": [[0, 5, -28, 0.22, 168, 58, 1.0]],
+	},
+	"stand": {   # both down at his sides
+		"body": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0]],
+		"R": [[0, -75, -62, 0.32, -85, -72, 0.0]],
+		"L": [[0, 75, -62, 0.32, 85, -72, 0.0]],
+	},
+	# ---- the five cuts
+	"cut1": {   # Rain draws a rising line, low right to high left
+		"len": 0.46, "free": 0.31, "hit": 0.135,
+		"body": [
+			[0.000, 0, 0, 0, 0.03, -0.07, 0.04, -26, 8, 4, -46, 12, 6],
+			[0.075, 0, 0, 0, 0.04, -0.09, 0.05, -34, 10, 5, -66, 14, 8],
+			[0.135, 0, 4, 0, 0.00, -0.06, -0.03, 4, 8, 0, 2, 8, 0],
+			[0.200, 0, 5, 0, -0.03, -0.03, -0.06, 30, 4, -4, 52, 2, -8],
+			[0.460, 0, 2, 0, -0.02, -0.05, -0.03, 24, 4, -3, 44, 4, -6]],
+		"R": [
+			[0.000, -105, -45, 0.30, -150, -18, 0.0],
+			[0.075, -122, -42, 0.32, -172, -14, 0.0],
+			[0.112, -62, -34, 0.33, -98, -10, 0.05],
+			[0.140, 2, -4, 0.335, -8, 14, 0.08],
+			[0.170, 48, 22, 0.33, 74, 38, 0.05],
+			[0.215, 72, 36, 0.31, 116, 52, 0.0],
+			[0.460, 66, 28, 0.29, 124, 54, 0.0]],
+		"L": [
+			[0.000, 20, -20, 0.26, 34, 20, 0.0],
+			[0.085, 10, -14, 0.28, 24, 28, 0.0],
+			[0.200, 104, -14, 0.31, 140, 18, 0.0],
+			[0.460, 122, 14, 0.31, 164, 40, 0.0]],
+		"feet": [["R", 0.03, 0.15, 0.10, -0.20, -6, 0, 0.05], ["L", 0.07, 0.19, -0.12, 0.17, 32, 32, 0.02]],
+		"trail": [["R", 0.088, 0.200, 0.30, 1.38, "plain"]],
+	},
+	"cut2": {   # Sun answers, falling from high left to low right
+		"len": 0.46, "free": 0.31, "hit": 0.130,
+		"body": [
+			[0.000, 0, 0, 0, -0.03, -0.05, 0.02, 28, 4, -4, 56, 4, -6],
+			[0.065, 0, -2, 0, -0.04, -0.04, 0.04, 34, 2, -5, 70, 0, -10],
+			[0.130, 0, 4, 0, 0.00, -0.07, -0.03, -2, 10, 0, 0, 14, 2],
+			[0.200, 0, 7, 0, 0.03, -0.11, -0.06, -30, 14, 5, -52, 22, 10],
+			[0.460, 0, 4, 0, 0.02, -0.09, -0.03, -24, 10, 4, -46, 16, 8]],
+		"L": [
+			[0.000, 120, 26, 0.31, 158, 46, 0.0],
+			[0.065, 128, 38, 0.32, 178, 40, 0.0],
+			[0.104, 62, 30, 0.33, 98, 34, 0.05],
+			[0.132, 0, 4, 0.335, 10, 12, 0.08],
+			[0.162, -46, -26, 0.33, -72, -14, 0.05],
+			[0.210, -74, -40, 0.31, -122, -22, 0.0],
+			[0.460, -68, -42, 0.29, -128, -16, 0.0]],
+		"R": [
+			[0.000, 66, 34, 0.30, 116, 56, 0.0],
+			[0.070, 40, 52, 0.31, 60, 74, 0.0],
+			[0.140, -44, 40, 0.32, -76, 60, 0.0],
+			[0.220, -104, 14, 0.32, -142, 30, 0.0],
+			[0.460, -108, 6, 0.31, -148, 22, 0.0]],
+		"feet": [["L", 0.02, 0.14, -0.10, -0.21, 6, 0, 0.05], ["R", 0.07, 0.19, 0.12, 0.17, -32, 32, 0.02]],
+		"trail": [["L", 0.080, 0.196, 0.30, 1.38, "plain"]],
+	},
+	"cut3": {   # a whirl: the paper half open, both rims cut all round
+		"len": 0.60, "free": 0.45, "hit": 0.150, "again": 0.290, "whirls": true,
+		"body": [
+			[0.000, 0, 0, 0, 0.02, -0.08, 0.02, -26, 10, 4, -50, 16, 6],
+			[0.075, -34, 4, 6, 0.02, -0.12, 0.02, -26, 12, 4, -52, 16, 4],
+			[0.150, 50, 10, 4, 0.0, -0.02, 0, 0, 4, 0, -6, 4, 0],
+			[0.260, 220, 10, -3, 0.0, 0.05, 0, 0, 0, 0, 4, 0, 0],
+			[0.360, 338, 6, -2, 0.0, 0.0, 0, 4, 4, 0, 10, 4, 0],
+			[0.440, 374, 2, 0, 0.0, -0.09, 0, 10, 8, 0, 18, 10, 0],
+			[0.600, 360, 0, 0, 0.0, -0.08, 0, 6, 8, 0, 10, 10, 0]],
+		"R": [
+			[0.000, -100, -10, 0.31, -140, 8, 0.0],
+			[0.075, -112, -14, 0.31, -150, 2, 0.05],
+			[0.150, -86, -2, 0.335, -104, 0, 0.30],
+			[0.340, -86, 2, 0.335, -102, 4, 0.34],
+			[0.440, -96, -18, 0.31, -128, 6, 0.0],
+			[0.600, -106, -34, 0.29, -146, 6, 0.0]],
+		"L": [
+			[0.000, -60, -36, 0.28, -118, -14, 0.0],
+			[0.075, -40, -26, 0.28, -84, -4, 0.05],
+			[0.150, 80, -2, 0.33, 62, 0, 0.30],
+			[0.340, 86, 2, 0.335, 72, 4, 0.34],
+			[0.440, 96, -18, 0.31, 112, 6, 0.0],
+			[0.600, 106, -34, 0.29, 146, 6, 0.0]],
+		"feet": [["R", 0.05, 0.16, 0.06, 0.02, -10, 34, 0.02], ["L", 0.05, 0.16, -0.06, -0.02, 10, 34, 0.05]],
+		"trail": [["R", 0.095, 0.400, 0.42, 1.24, "plain"], ["L", 0.110, 0.400, 0.42, 1.24, "plain"]],
+	},
+	"cut4": {   # both tips go in together, and the paper bursts open in its face
+		"len": 0.58, "free": 0.42, "hit": 0.150, "again": 0.215,
+		"body": [
+			[0.000, 0, 0, 0, 0.0, -0.09, 0.03, 8, 8, 0, 14, 8, 0],
+			[0.085, 0, -6, 0, 0.0, -0.10, 0.08, 0, 2, 0, 0, -8, 0],
+			[0.145, 0, 12, 0, 0.0, -0.10, -0.08, 0, 14, 0, 0, 24, 0],
+			[0.220, 0, 13, 0, 0.0, -0.11, -0.10, 0, 15, 0, 0, 24, 0],
+			[0.300, 0, 7, 0, 0.0, -0.10, -0.06, 0, 12, 0, 0, 16, 0],
+			[0.580, 0, 2, 0, 0.0, -0.08, 0.0, 0, 8, 0, 0, 8, 0]],
+		"R": [
+			[0.000, -112, -36, 0.29, -60, 10, 0.0],
+			[0.085, -140, -30, 0.25, -6, 8, 0.0],
+			[0.140, -4, -6, 0.335, 1, 4, 0.0],
+			[0.220, -4, -4, 0.335, 1, 4, 1.0],
+			[0.330, -30, -14, 0.32, -14, 10, 1.0],
+			[0.450, -70, -24, 0.31, -60, 24, 0.0],
+			[0.580, -96, -10, 0.31, -120, 40, 0.0]],
+		"L": [
+			[0.000, 112, -36, 0.29, 60, 10, 0.0],
+			[0.085, 140, -30, 0.25, 6, 8, 0.0],
+			[0.140, 4, -6, 0.335, -1, 4, 0.0],
+			[0.220, 4, -4, 0.335, -1, 4, 1.0],
+			[0.330, 30, -14, 0.32, 14, 10, 1.0],
+			[0.450, 70, -24, 0.31, 60, 24, 0.0],
+			[0.580, 96, -10, 0.31, 120, 40, 0.0]],
+		"feet": [["R", 0.04, 0.15, 0.10, -0.22, -4, 0, 0.06], ["L", 0.08, 0.19, -0.11, 0.18, 24, 40, 0.02]],
+		"trail": [],
+	},
+	"cut5": {   # up, both over his shoulders, and down across each other; Sun bursts open where they meet
+		"len": 0.88, "free": 0.62, "hit": 0.285,
+		"body": [
+			[0.000, 0, 0, 0, 0.0, -0.12, 0.02, 0, 10, 0, 0, 12, 0],
+			[0.080, 0, 2, 0, 0.0, -0.15, 0.03, 0, 12, 0, 0, 10, 0],
+			[0.190, 0, -8, 0, 0.0, 0.20, 0.0, 0, -8, 0, 0, -18, 0],
+			[0.225, 0, -5, 0, 0.0, 0.17, -0.02, 0, -2, 0, 0, -10, 0],
+			[0.300, 0, 14, 0, 0.0, -0.14, -0.06, 0, 18, 0, 0, 34, 0],
+			[0.440, 0, 14, 0, 0.0, -0.17, -0.06, 0, 18, 0, 0, 34, 0],
+			[0.880, 0, 2, 0, 0.0, -0.08, 0.0, -6, 8, 0, -10, 8, 0]],
+		"R": [
+			[0.000, -96, -10, 0.31, -128, 30, 0.0],
+			[0.100, -100, 20, 0.32, -140, 46, 0.0],
+			[0.205, -104, 56, 0.33, -158, 44, 0.0],
+			[0.250, -62, 42, 0.335, -100, 46, 0.05],
+			[0.284, -10, 8, 0.335, -16, 20, 0.05],
+			[0.316, 38, -28, 0.33, 62, -14, 0.0],
+			[0.370, 58, -42, 0.31, 104, -24, 0.0],
+			[0.540, 48, -46, 0.30, 100, -20, 0.0],
+			[0.880, -50, -48, 0.30, -110, -10, 0.0]],
+		"L": [
+			[0.000, 96, -10, 0.31, 128, 30, 0.0],
+			[0.100, 100, 20, 0.32, 140, 46, 0.0],
+			[0.190, 104, 56, 0.33, 158, 44, 0.0],
+			[0.232, 62, 42, 0.335, 100, 46, 0.05],
+			[0.266, 10, 8, 0.335, 16, 20, 0.05],
+			[0.298, -36, -26, 0.33, -60, -14, 0.0],
+			[0.335, -44, -34, 0.31, -78, -12, 0.0],
+			[0.420, -14, -18, 0.32, -10, 18, 1.2],
+			[0.560, -12, -20, 0.32, -6, 20, 1.0],
+			[0.720, 10, -34, 0.28, 24, 14, 0.0],
+			[0.880, 12, -38, 0.27, 28, 4, 0.0]],
+		"feet": [["R", 0.09, 0.27, 0.13, 0.10, -20, 10, 0.20], ["L", 0.09, 0.28, -0.13, -0.16, 12, 0, 0.20]],
+		"trail": [["L", 0.208, 0.330, 0.26, 1.40, "sun"], ["R", 0.224, 0.356, 0.26, 1.40, "sun"]],
+	},
+	# ---- the arts
+	"throw": {   # E: Rain leaves his hand, spinning
+		"len": 0.48, "free": 0.32, "hit": 0.155,
+		"body": [
+			[0.000, 0, 0, 0, 0.02, -0.07, 0.03, -28, 6, 2, -48, 6, 4],
+			[0.080, 0, -2, 0, 0.03, -0.09, 0.05, -36, 6, 4, -72, 4, 8],
+			[0.155, 0, 6, 0, 0.00, -0.07, -0.05, 10, 10, 0, 16, 14, -2],
+			[0.230, 0, 6, 0, -0.02, -0.08, -0.06, 26, 10, -2, 54, 16, -6],
+			[0.480, 0, 2, 0, -0.01, -0.06, -0.02, 14, 6, -1, 26, 8, -3]],
+		"R": [
+			[0.000, -118, 0, 0.31, -150, 16, 0.0],
+			[0.080, -134, 8, 0.32, -178, 20, 0.0],
+			[0.130, -56, 4, 0.335, -96, 12, 0.3],
+			[0.155, -4, 2, 0.335, -34, 8, 0.6],
+			[0.230, 58, -6, 0.32, 60, 4, 0.9],
+			[0.480, 20, -36, 0.30, 10, -10, 0.0]],
+		"L": [
+			[0.000, 34, -14, 0.28, 30, 24, 0.0],
+			[0.085, 6, -6, 0.32, 12, 20, 0.0],
+			[0.230, 108, -26, 0.31, 146, 6, 0.0],
+			[0.480, 80, -40, 0.29, 120, -4, 0.0]],
+		"feet": [["L", 0.03, 0.15, -0.10, -0.21, 6, 0, 0.05], ["R", 0.08, 0.20, 0.12, 0.17, -30, 34, 0.02]],
+	},
+	"blade": {   # let go of the guard: Sun folds and flicks the water off, a rising backhand
+		"len": 0.46, "free": 0.28, "hit": 0.125,
+		"body": [
+			[0.000, 0, 0, 0, 0.02, -0.08, 0.02, -26, 8, 2, -46, 12, 6],
+			[0.060, 0, 0, 0, 0.03, -0.10, 0.03, -32, 10, 3, -60, 16, 8],
+			[0.125, 0, 4, 0, 0.0, -0.06, -0.03, 4, 6, 0, 6, 6, 0],
+			[0.200, 0, 4, 0, -0.02, -0.03, -0.05, 26, 2, -3, 46, -4, -8],
+			[0.460, 0, 1, 0, -0.01, -0.05, -0.02, 16, 4, -2, 30, 2, -4]],
+		"L": [
+			[0.000, -36, -26, 0.29, -56, -4, 0.45],
+			[0.060, -66, -40, 0.31, -126, -14, 0.0],
+			[0.100, -26, -22, 0.33, -58, -2, 0.0],
+			[0.128, 14, 4, 0.335, 14, 18, 0.0],
+			[0.158, 56, 24, 0.33, 86, 36, 0.0],
+			[0.205, 84, 34, 0.32, 132, 48, 0.0],
+			[0.460, 80, 24, 0.30, 138, 46, 0.0]],
+		"R": [
+			[0.000, -104, -34, 0.30, -146, 10, 0.0],
+			[0.200, -120, -30, 0.31, -160, 12, 0.0],
+			[0.460, -108, -38, 0.30, -148, 4, 0.0]],
+		"feet": [["L", 0.03, 0.15, -0.11, -0.20, 6, 0, 0.04], ["R", 0.08, 0.20, 0.12, 0.16, -30, 32, 0.02]],
+		"trail": [["L", 0.074, 0.190, 0.30, 1.34, "rain"]],
+	},
+	"spin": {   # Q: both open, he is a top; the last turn throws the water off
+		"len": 1.66, "free": 1.48, "whirls": true,
+		"body": [
+			[0.00, 0, 0, 0, 0, -0.10, 0, 0, 8, 0, 0, 10, 0],
+			[0.10, -36, 2, 0, 0, -0.14, 0, -10, 10, 0, -26, 14, 0],
+			[0.36, 210, 9, 5, 0, 0.02, 0, 0, 2, 0, 6, 2, 0],
+			[0.75, 730, 8, -6, 0, 0.05, 0, 0, 0, 0, 6, 0, 0],
+			[1.12, 1240, 9, 5, 0, 0.02, 0, 0, 2, 0, 6, 2, 0],
+			[1.34, 1440, 0, 0, 0, -0.13, 0, 0, 6, 0, 0, 2, 0],
+			[1.66, 1440, 0, 0, 0, -0.08, 0, 0, 6, 0, 0, 6, 0]],
+		"R": [
+			[0.00, -100, -20, 0.30, -130, 10, 0.0],
+			[0.10, -110, -24, 0.29, -140, 10, 0.1],
+			[0.30, -88, 6, 0.335, -94, 12, 1.0],
+			[1.18, -88, 6, 0.335, -94, 12, 1.0],
+			[1.27, -40, -20, 0.30, -30, 20, 0.35],
+			[1.36, -72, 26, 0.335, -62, 34, 1.3],
+			[1.66, -80, 0, 0.32, -84, 22, 0.9]],
+		"L": [
+			[0.00, 60, -30, 0.29, 100, 0, 0.0],
+			[0.10, 40, -24, 0.28, 60, 0, 0.1],
+			[0.30, 88, 6, 0.335, 82, 12, 1.0],
+			[1.18, 88, 6, 0.335, 82, 12, 1.0],
+			[1.27, 40, -20, 0.30, 30, 20, 0.35],
+			[1.36, 72, 26, 0.335, 62, 34, 1.3],
+			[1.66, 80, 0, 0.32, 84, 22, 0.9]],
+		"feet": [["R", 0.04, 0.16, 0.06, 0.02, -8, 36, 0.02], ["L", 0.04, 0.16, -0.07, 0.04, 8, 60, 0.12], ["R", 1.20, 1.34, 0.15, 0.03, -22, 0, 0.0], ["L", 1.20, 1.34, -0.15, -0.03, 22, 0, 0.0]],
+		"trail": [["R", 0.26, 1.20, 0.52, 1.16, "rain"], ["L", 0.26, 1.20, 0.52, 1.16, "rain"]],
+	},
+	"shower": {   # R: up through the rain, turning, and both roofs open under the sky
+		"len": 1.9, "free": 1.6, "whirls": true,
+		"body": [
+			[0.00, 0, 0, 0, 0, -0.16, 0, 0, 14, 0, 0, 24, 0],
+			[0.10, -20, 0, 0, 0, -0.14, 0, 0, 12, 0, -20, 20, 0],
+			[0.58, 690, 0, 0, 0, 0.02, 0, 0, 0, 0, 0, 4, 0],
+			[0.70, 720, -4, 0, 0, 0.04, 0, 0, -6, 0, 0, -18, 0],
+			[1.90, 720, 0, 0, 0, 0.0, 0, 0, 0, 0, 0, -4, 0]],
+		"R": [
+			[0.00, -60, -50, 0.29, -110, -10, 0.0],
+			[0.14, -76, -30, 0.31, -120, 0, 0.0],
+			[0.52, -40, 66, 0.33, -40, 78, 0.0],
+			[0.62, -58, 58, 0.335, -70, 50, 1.35],
+			[1.50, -62, 52, 0.335, -72, 48, 1.0],
+			[1.90, -80, 10, 0.32, -100, 30, 0.2]],
+		"L": [
+			[0.00, 60, -50, 0.29, 110, -10, 0.0],
+			[0.14, 76, -30, 0.31, 120, 0, 0.0],
+			[0.52, 40, 66, 0.33, 40, 78, 0.0],
+			[0.62, 58, 58, 0.335, 70, 50, 1.35],
+			[1.50, 62, 52, 0.335, 72, 48, 1.0],
+			[1.90, 80, 10, 0.32, 100, 30, 0.2]],
+		"feet": [["R", 0.04, 0.22, 0.06, 0.02, 0, 55, 0.05], ["L", 0.04, 0.22, -0.06, 0.08, 0, 65, 0.13]],
+		"trail": [["R", 0.16, 0.56, 0.35, 1.2, "rain"], ["L", 0.16, 0.56, 0.35, 1.2, "sun"]],
+	},
+	"plunge": {   # from the air: both tips together, a drill
+		"len": 3.0,
+		"body": [
+			[0.00, 0, 0, 0, 0, 0.02, 0, 0, 10, 0, 0, 4, 0],
+			[0.09, 0, 10, 0, 0, 0.0, 0, 0, 26, 0, 0, 30, 0]],
+		"R": [
+			[0.00, -30, 40, 0.32, -20, 60, 0.0],
+			[0.09, 26, -42, 0.32, 6, -66, 0.0]],
+		"L": [
+			[0.00, 30, 40, 0.32, 20, 60, 0.0],
+			[0.09, -26, -42, 0.32, -6, -66, 0.0]],
+		"stance": [["R", 0.07, 0.10, 0, 60, 0.20], ["L", -0.07, 0.20, 0, 75, 0.13]],
+	},
+	"land": {   # and Sun opens like a flower over him
+		"len": 0.52, "free": 0.24,
+		"body": [
+			[0.00, 0, 6, 0, 0, -0.20, -0.02, -10, 24, 0, -16, 42, 0],
+			[0.16, 0, 5, 0, 0, -0.19, -0.02, -10, 22, 0, -16, 38, 0],
+			[0.52, 0, 0, 0, 0.01, -0.06, 0.0, -14, 6, 0, -20, 8, 0]],
+		"R": [
+			[0.00, -6, -56, 0.33, -20, -30, 0.0],
+			[0.16, -10, -56, 0.33, -30, -26, 0.0],
+			[0.52, -60, -50, 0.30, -120, -10, 0.0]],
+		"L": [
+			[0.00, 70, 30, 0.33, 110, 62, 1.25],
+			[0.20, 74, 30, 0.33, 116, 60, 1.0],
+			[0.52, 20, -34, 0.28, 34, 6, 0.0]],
+		"feet": [["R", 0.0, 0.06, 0.13, 0.14, -24, 38, 0.0], ["L", 0.0, 0.06, -0.12, -0.13, 8, 0, 0.0]],
+	},
+}
+
+static var _tracks := {}
+
+
+static func _all() -> Dictionary:
+	var out := TWINS.duplicate()
+	out.merge(GuardianMoves.ALL)
+	out.merge(MaidenMoves.ALL)
+	return out
+
+
+## Whose umbrella paints: how high its paper ends, and how large he carries it.
+static func _reach(id: String, right: bool) -> float:
+	for job: String in Skills.JOBS:
+		var a: Dictionary = Skills.JOBS[job]
+		if a.pre != "" and id.begins_with(a.pre):
+			return (float(Umbrella.KINDS[a.right].top) + 0.42) * float(a.size)
+	return float(Umbrella.KINDS["rain" if right else "sun"].top) + 0.42
+
+
+## The pose of a move at a moment, into `out`.
+static func pose(id: String, t: float, out: PackedFloat32Array) -> PackedFloat32Array:
+	if not _tracks.has(id):
+		_tracks[id] = _prepare(R[id])
+	var k: Dictionary = _tracks[id]
+	out.resize(Puppet.SIZE)
+	var b := _at(k.body, t)
+	for i in 12:
+		out[i] = b[i]
+	# he looks where he fights, whatever the chest does
+	out[Puppet.NYAW] = b[9] * 0.28
+	out[Puppet.NPITCH] = b[10] * 0.35 - 2.0
+	out[Puppet.NROLL] = b[11] * 0.30
+	for side in 2:
+		var h := _at(k.L if side else k.R, t)
+		var o := Puppet.LX if side else Puppet.RX
+		var fist := Puppet.way(h[0], h[1]) * h[2]
+		var blade := Puppet.way(h[3], h[4])
+		out[o] = fist.x
+		out[o + 1] = fist.y
+		out[o + 2] = fist.z
+		out[o + 3] = blade.x
+		out[o + 4] = blade.y
+		out[o + 5] = blade.z
+		out[o + 6] = h[5]
+	var both := _at(k.both, t)
+	out[Puppet.HOLD] = both[0]
+	out[Puppet.GAP] = both[1]
+	return out
+
+
+static func _prepare(m: Dictionary) -> Dictionary:
+	var k := {}
+	for id: String in ["body", "R", "L"]:
+		k[id] = _curve(m[id])
+	k["both"] = _curve(m.get("both", ALONE))
+	return k
+
+
+## Smooth through every key and never past one: a key that is a turning point is where the move comes to rest.
+static func _curve(keys: Array) -> Dictionary:
+	var n := keys.size()
+	var w: int = keys[0].size() - 1
+	var times := PackedFloat32Array()
+	var v := PackedFloat32Array()
+	var m := PackedFloat32Array()
+	for key: Array in keys:
+		times.append(key[0])
+		for c in w:
+			v.append(key[c + 1])
+	m.resize(n * w)
+	for i in range(1, n - 1):
+		var h0 := times[i] - times[i - 1]
+		var h1 := times[i + 1] - times[i]
+		for c in w:
+			var d0 := (v[i * w + c] - v[(i - 1) * w + c]) / h0
+			var d1 := (v[(i + 1) * w + c] - v[i * w + c]) / h1
+			if d0 * d1 > 0.0:
+				var a := 2.0 * h1 + h0
+				var b := h1 + 2.0 * h0
+				m[i * w + c] = (a + b) / (a / d0 + b / d1)
+	return {"t": times, "v": v, "m": m, "w": w}
+
+
+static func _at(k: Dictionary, t: float) -> PackedFloat32Array:
+	var times: PackedFloat32Array = k.t
+	var v: PackedFloat32Array = k.v
+	var w: int = k.w
+	var n := times.size()
+	if n == 1 or t <= times[0]:
+		return v.slice(0, w)
+	if t >= times[n - 1]:
+		return v.slice((n - 1) * w)
+	var i := 0
+	while t > times[i + 1]:
+		i += 1
+	var h := times[i + 1] - times[i]
+	var x := (t - times[i]) / h
+	var x2 := x * x
+	var x3 := x2 * x
+	var a := 2.0 * x3 - 3.0 * x2 + 1.0
+	var b := (x3 - 2.0 * x2 + x) * h
+	var c := 1.0 - a
+	var d := (x3 - x2) * h
+	var m: PackedFloat32Array = k.m
+	var out := PackedFloat32Array()
+	out.resize(w)
+	var o := i * w
+	for j in w:
+		out[j] = v[o + j] * a + m[o + j] * b + v[o + w + j] * c + m[o + w + j] * d
+	return out
+
+
+# ---------------------------------------------------------------- what the edge paints
+static var _painted := {}
+
+
+## The path of each cut as a sheet of light: along it the time (UV.x), across it from the grip to past the tip (UV.y).
+static func paint(id: String, puppet: Puppet) -> Array:
+	if _painted.has(id):
+		return _painted[id]
+	var out := []
+	var p := pose(id, 0.0, PackedFloat32Array())
+	for tr: Array in R[id].get("trail", []):
+		var from: float = tr[1]
+		var to: float = tr[2]
+		var turns := absf(_at(_tracks[id].body, to)[0] - _at(_tracks[id].body, from)[0])
+		var n := clampi(ceili(turns / 5.0), 40, 300)  # a turning body needs more, or the ring gets corners
+		var rows := 8
+		var v := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var uv2 := PackedVector2Array()
+		var idx := PackedInt32Array()
+		var arc := 0.0
+		var o := 0 if tr[0] == "R" else 2
+		var whole_ := _reach(id, tr[0] == "R")
+		var at: Array[Vector3] = []
+		var way_: Array[Vector3] = []
+		var whole := 0.0
+		for i in n + 1:
+			pose(id, lerpf(from, to, float(i) / n), p)
+			var b := puppet.blades(p)
+			at.append(b[o])
+			way_.append(b[o + 1])
+			if i > 0:
+				whole += way_[i - 1].angle_to(way_[i])
+		# Paper is a slice of a dome: it lies along the steel, and past the tip it curls over (the shader does it, and
+		# bends it further where the eye would see only its edge). TANGENT is the way it curls, UV2.y how much.
+		var face := []
+		var sum := Vector3.ZERO
+		for i in n + 1:
+			var c := way_[maxi(i - 2, 0)].cross(way_[mini(i + 2, n)])
+			face.append(c.normalized() if c.length() > 0.0005 else (face[-1] if i > 0 else Vector3.ZERO))
+			sum += face[-1]
+		var curl := (-1.0 if sum.dot(Vector3(0, 0.8, 0.6)) > 0.0 else 1.0) * smoothstep(0.5, 1.2, whole)
+		var tt := PackedFloat32Array()
+		for i in n + 1:
+			var k := float(i) / n
+			if i > 0:
+				arc += way_[i - 1].angle_to(way_[i])
+			for r in rows + 1:
+				var y := float(r) / rows
+				var s: float = whole_ * lerpf(tr[3], tr[4], y)
+				var over: float = clampf((s - whole_ * 0.51) / (whole_ * tr[4] - whole_ * 0.51), 0.0, 1.0)
+				v.append(at[i] + way_[i] * s)
+				tt.append_array([face[i].x, face[i].y, face[i].z, 1.0])
+				nn.append(way_[i])
+				uv.append(Vector2(k, y))
+				uv2.append(Vector2(arc, curl * pow(over, 1.6)))
+		for i in n:
+			for r in rows:
+				var q := i * (rows + 1) + r
+				idx.append_array([q, q + 1, q + rows + 1, q + 1, q + rows + 2, q + rows + 1])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = nn
+		arr[Mesh.ARRAY_TANGENT] = tt
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		arr[Mesh.ARRAY_TEX_UV2] = uv2
+		arr[Mesh.ARRAY_INDEX] = idx
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.append([mesh, from, to, tr[5], tr[0]])
+	_painted[id] = out
+	return out
