@@ -34,3 +34,6 @@ Ready for review: PR 1 (claude/move-in to main), PR 2 (docs/bible) and PR 3 (cla
 
 ### [CLOSED] status | 2026-12-25 20:36 | claude/playtest-fixes | task playtest-fixes | id 20261225-203607-claude-playtest-fixes
 Started playtest-fixes: the 18 points of the playtest report, stacked on claude/first-city (PR 3). After it: claude/tutorial, stacked on this one.
+
+### [CLOSED] status | 2026-12-25 21:37 | claude/playtest-fixes | task playtest-fixes | id 20261225-213701-claude-playtest-fixes
+PR 4 (https://github.com/Mawayer/Mitria/pull/4) is ready for review: the 18 playtest issues, base claude/first-city. Full autotest passed (428 checks). It needs a review by another session.
