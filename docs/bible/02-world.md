@@ -4,7 +4,7 @@ Mitria is a sky full of isles. You walk on them, and travel between them by sky 
 
 ## The first city and its fields
 
-**Built:** a small isle for the first lessons, the first city, two fields next to it and seven missions, for all three classes. The names, and what stands where, are still a **Proposal**: the user has not chosen them yet.
+**Built:** a small isle for the first lessons, the first city, two fields next to it and seven missions, for all three classes. The user approved the names. What stands where is still a **Proposal**.
 
 ![Coming ashore in Parasol, with the great umbrella at the end of the street.](img/parasol.jpg)
 
@@ -30,7 +30,7 @@ Mitria is a sky full of isles. You walk on them, and travel between them by sky 
 | **The Great Umbrella** | Stands in the middle of the square, as wide as the square itself. Everyone in the city is under it at least once a day |
 | **Haru's Landing** | The quay on the south side, where the umbrella sky boats tie up. Haru rows you here from the Umbrella Stand |
 | **The market** | Five decorative stalls lining the street from the quay: Daikichi's buns, cloth, lanterns, folded umbrellas and fruit (no buying or selling yet) |
-| **Shrine Hill** | Up the stone steps past two red gates and stone lanterns to the Shrine Keeper's open hall and bell |
+| **Shrine Hill** | Up the stone steps past two red gates and stone lanterns to Tsumugi's open hall and bell |
 | **Yuzu's drying green** | Washing lines. Something is usually missing from the lines |
 | **Ren's yard** | Half a boat |
 | **Two gates** | West gate to Puddle Meadow, where Issei watches the sky; east gate to the Grove, where Sachi mends her nets |

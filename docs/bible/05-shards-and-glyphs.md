@@ -6,7 +6,7 @@
 - A **dungeon's end chest** drops **shards** (each with a % chance toward a class) and **glyphs**. **Each dungeon leans towards its own classes and glyphs.**
 - **Quests can give glyph-only chests.**
 - **Drops stay simple for now.**
-- **Glyphs** have four elements: **Rain**, **Thunder**, **Sun**, and a **forest** element (name **Open**: **Leaf** or **Wood**).
+- **Glyphs** have four elements: **Rain**, **Thunder**, **Sun**, and **Leaf**, the forest element.
 - **Any class can use any element, each class in its own way.**
 - Glyphs are taught **later than the first lessons**: from a quest chest in the first field, with a short lesson of its own.
 
@@ -16,7 +16,7 @@
 
 A glyph is a scrap of the First Canopy with one word on it. You sew it into your umbrella. **One at a time** (**Built** today; **Open** whether more slots come later), changed only while roaming when nobody is after you (`G`, or Pause → Glyphs). Selecting a sewn glyph again takes it out. Each class keeps the glyphs it found.
 
-The forest element's name is **Open**: **Leaf** or **Wood** (code currently uses `leaf` as a placeholder in the locked fourth slot).
+The forest element is **Leaf**. Its slot is on the glyph page, locked until the glyph is made (**Planned**).
 
 A glyph doesn't add raw stats. It changes what your class already does:
 
@@ -25,7 +25,7 @@ A glyph doesn't add raw stats. It changes what your class already does:
 | **Rain** | **Built** | A rainbow leaves a puddle that soaks whoever steps in it | Each blow the dome takes sends a wave out and pushes them back | Her lights leave drops that mend whoever walks through |
 | **Thunder** | **Proposal** | A rainbow leaps on to the next one near | Thunder comes out with every second blow instead of the third | Friends spark: every few blows of theirs one small bolt falls |
 | **Sun** | **Proposal** | After a dash through a blow, two cuts are red | A POP dazzles everyone in front of him | Mending also makes the next light burn hotter |
-| **Forest (Leaf / Wood)** | **Proposal** | Whoever he dashes through is held by roots for a moment | Standing still grows bark: the next blow costs nothing | Friends stay a third longer, and leave a flower that mends |
+| **Leaf** | **Proposal** | Whoever he dashes through is held by roots for a moment | Standing still grows bark: the next blow costs nothing | Friends stay a third longer, and leave a flower that mends |
 
 ![The glyph page with Rain sewn in.](img/glyphs.jpg)
 
@@ -43,7 +43,7 @@ The weapon shows the sewn glyph: drops run off its cloth (**Built** for Rain); s
 
 **Planned:** dungeon end chests drop class shards, each with a % chance toward a class, leaning toward that dungeon's own classes.
 
-**Proposal:** each shard belongs to one class, and **five shards** of a class wake its umbrella, unlocking that class at level I like the first three (**Open:** fixed count vs per-shard % unlock chance).
+**Planned:** each shard rolls which class it is, by %. **Five shards** of one class wake its umbrella and unlock that class, at level I like the first three.
 
 ## The chest
 

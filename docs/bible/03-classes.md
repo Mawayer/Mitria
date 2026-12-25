@@ -2,7 +2,7 @@
 
 ## Three types
 
-**Built** for the three basic classes (shown on the shrine cards and trial banners); **Planned** for all later classes and group play. Every class is one of three types. The type says what a group can count on you for; how you do it is the class's own business.
+**Built** for the three basic classes (shown on the shrine cards and trial banners); **Planned** for all later classes. Group play is **Open**: no co-op yet. Every class is one of three types. The type says what a group can count on you for; how you do it is the class's own business.
 
 | Type | Counts on you to | Basic class |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ A lantern staff. From afar, and never alone. 5 hearts. She was called the Healer
 | **R** Come Along | A tired spirit changes sides. If none is tired, a sprout comes up | Two friends, and their light burns longer | Their blows mend you | Three friends. One will take a blow meant for you |
 | **C** Drift | Float away, out of everyone's reach | Twice in a row | Those you leave behind fall asleep | It mends half a heart |
 
-**Open:** when there is more than one player, her mending has to reach the others too.
+**Open:** there is no co-op yet. If more than one player ever plays together, her mending has to reach the others too.
 
 ## Later classes come from shards
 

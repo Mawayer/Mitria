@@ -32,19 +32,19 @@ When you take an umbrella you become that class, and Old Haru rows you to Paraso
 
 ## Missions
 
-**Built:** seven missions in sequence, kept separately for each class. Who asks for what, and the wording, are built as a **Proposal** (the Shrine Keeper's new name is **Open**).
+**Built:** seven missions in sequence, kept separately for each class. The user approved them. The shrine keeper's new name, Tsumugi, is **Planned**: the game still says Shiori.
 
 ![Old Haru on the quay in Parasol.](img/talk.jpg)
 
 | Mission | Who asks | What you do | It ends with |
 | --- | --- | --- | --- |
 | **The Boat's In** | Old Haru | Check his ledger (your name is already there), then find the one who teaches your class | The next mission |
-| **What the Umbrella Is For** | Ren, Issei or the Shrine Keeper | Three rainbows, three thunderclaps or three new friends, in Puddle Meadow. The goal line says how, key by key | A doll |
+| **What the Umbrella Is For** | Ren, Issei or Tsumugi | Three rainbows, three thunderclaps or three new friends, in Puddle Meadow. The goal line says how, key by key | A doll |
 | **The Chest That Bounced** | Daikichi | His flour fell off the boat into Puddle Meadow. Chase three spirits off the chest and open it. Inside is a **glyph**: Rain (no flour). Then its short lesson: press `G` to sew it in, and trigger it three times in the meadow | The Rain glyph |
 | **Flying Washing** | Yuzu | Bring back five sheets from Puddle Meadow (two are up on roofs) and return to Yuzu | A doll |
 | **The Drummer** | Issei | Strike the Drum Stone in Puddle Meadow and see the storm through | The storm's own dolls |
 | **Lamps for the Grove** | Sachi | Clear off whoever sits round the five lamps in the Grove, then walk up to each (lighting a lamp also mends two hearts and brightens the wood) | A doll |
-| **Old Tatters** | The Shrine Keeper | Knock the storm out of the oldest of the Unnamed in the Grove, and tell the Shrine Keeper the name it says | A doll |
+| **Old Tatters** | Tsumugi | Knock the storm out of the oldest of the Unnamed in the Grove, and tell Tsumugi the name it says | A doll |
 
 Rules (**Built**):
 

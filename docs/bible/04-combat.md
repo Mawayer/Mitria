@@ -18,7 +18,7 @@
 
 | | |
 | --- | --- |
-| **Guard** | Hold it. The umbrella takes blows from the front (all sides for Guardian), pushes you back slightly and fills Q a little. Guard does not break (**Open:** whether heavy blows should break it later) |
+| **Guard** | Hold it. The umbrella takes blows from the front (all sides for Guardian), pushes you back slightly and fills Q a little. Guard does not break |
 | **POP** | Open guard within 0.3 s before a blow lands (after keeping it closed for at least 0.6 s). Time slows, Q fills, Spitter drops fly back, nearby foes stumble, and each class gets its own perk |
 | **Dash** | Nothing hurts on the way |
 | **Jump** | Over rings that roll along the ground. Jump again in the air, then hold `Space` (or the guard button) to glide |
@@ -35,7 +35,7 @@ At no hearts:
 ## Hitting
 
 - A row of blows is held, not clicked. Each class's last blow is the one that matters. Attacks automatically aim toward the nearest foe in front, or hold onto one target with `Tab` / middle button.
-- Whoever is hit shows it: they squash and tip, and **damage numbers** fly off each hit (white normally, larger gold on crits and rainbows), alongside a hit counter (`in a row` from 5 hits up) and floating words (`POP!`, `RAINBOW!`, `THUNDERCLAP!`, `SLIPPED`, `FRIEND!`). **Open:** whether flying damage numbers stay or are turned off.
+- Whoever is hit shows it: they squash and tip, and **damage numbers** fly off each hit (white normally, larger gold on crits and rainbows), alongside a hit counter (`in a row` from 5 hits up) and floating words (`POP!`, `RAINBOW!`, `THUNDERCLAP!`, `SLIPPED`, `FRIEND!`). The numbers stay; a switch to turn them off is **Planned** for later.
 - Light blows give a quick blade-bite pause on the hero and a slight camera nudge; heavy blows and crits freeze the target as well, shake the view and push the camera harder.
 - Wherever an umbrella opens, the meadow comes into flower. It does not change damage or defense, though blooming at least half of Puddle Meadow counts as one of the five storm goals ([chapter 7](07-missions-and-growth.md)).
 
@@ -55,7 +55,7 @@ At no hearts:
 
 ## Three ways to have a storm
 
-The **Storms are** setting changes how forgiving fights are, without changing what any skill does:
+The **Storms are** setting changes how forgiving fights are, without changing what any skill does. Fierce foes are faster and tougher, but their hits don't hurt more:
 
 | Mode | Blow cost (hearts) | Spirit speed | Spirit HP |
 | --- | --- | --- | --- |
