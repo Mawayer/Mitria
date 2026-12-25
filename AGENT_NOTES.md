@@ -43,3 +43,6 @@ Working on claude/tutorial (on top of claude/playtest-fixes): the Umbrella Stand
 
 ### [CLOSED] status | 2026-12-25 21:55 | claude/tutorial | task tutorial | id 20261225-215515-claude-tutorial
 The tutorial, the choice of a class and the first glyph are ready for review: branch claude/tutorial, PR into claude/playtest-fixes (stacked on PR 4). Full autotest passed (544 checks in 13 passes). It needs a review by another session. Not done yet: a film of the tutorial.
+
+### [CLOSED] status | 2026-12-25 23:28 | claude/tutorial | task tutorial | id 20261225-232826-claude-tutorial
+PR 5 (https://github.com/Mawayer/Mitria/pull/5): the tutorial film is recorded and sent to the user, and the frame rate was measured again on the last commit (stand 78, trial 77, city 73). No code changed since the full autotest. Still needs a review by another session.
