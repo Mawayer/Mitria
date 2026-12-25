@@ -11,7 +11,7 @@ colliding. `CLAUDE.md` points here; `docs/WORKFLOW.md` has the exact commands.
 - Play: `run_mitria.bat`. Options go after `--` (see `README.md`).
 - **Tests:** `tools/run_autotest.ps1`. It plays every move, every skill level, a whole storm and the real keys, and exits 0 only if every check passes. `tools/quick_check.ps1` runs only the part without a window.
 - **One Godot at a time** on this PC. `run_autotest.ps1`, `play.ps1` and `run_mitria.bat` take a shared lock and wait their turn. Run Godot directly only through `tools/godot.ps1`, never the `.exe`.
-- **Speed:** the game must stay smooth on the user's PC (Intel UHD graphics, 1600x900). After adding places, models or crowds, run `run_mitria.bat -- --bench` and put the numbers in the PR. No figure on screen should need more than about 5,000 triangles.
+- **Speed:** the game must stay smooth on the user's PC (Intel UHD graphics, 1600x900). After adding places, models or crowds, run `run_mitria.bat -- --bench` and put the numbers in the PR. A new figure should need no more than about 5,000 triangles.
 - **Colours mean one thing each** in play: blue soaks, red bursts, yellow is thunder, green is a friend, and pink on the ground is where it is about to hurt. Nothing else uses pink on the ground.
 
 ## Who writes where
