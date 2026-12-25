@@ -44,7 +44,7 @@ func _off_trail(p: Vector2) -> float:
 	for t: Array in TRAILS:
 		var along: Vector2 = t[1] - t[0]
 		var k := clampf((p - (t[0] as Vector2)).dot(along) / along.length_squared(), 0.0, 1.0)
-		d = minf(d, p.distance_to((t[0] as Vector2) + along * k) - 2.2)
+		d = minf(d, p.distance_to((t[0] as Vector2) + along * k) - 3.9)
 	return d
 
 
@@ -176,7 +176,7 @@ func _caps() -> void:
 		var r := sqrt(_rng.randf()) * 41.0
 		var p := Vector2(cos(a), sin(a)) * r
 		var off := _off_trail(p)
-		if spots.size() < 110 and off > 0.1 and off < 2.6:
+		if spots.size() < 110 and off > -1.9 and off < 1.6:
 			spots.append([Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.9)), on_land(p.x, p.y))])
 	many(c.mesh(mats.prop), spots)
 
@@ -189,7 +189,7 @@ func _under() -> void:
 		var r := sqrt(_rng.randf()) * 42.0
 		var p := Vector2(cos(a), sin(a)) * r
 		var at := on_land(p.x, p.y)
-		if bush[0].size() + bush[1].size() < 70 and _off_trail(p) > 0.8 and _free(at, 0.9):
+		if bush[0].size() + bush[1].size() < 70 and _off_trail(p) > -0.6 and _free(at, 0.9):
 			bush[k % 2].append([Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.5, 1.0)), at)])
 	for k in 2:
 		many(pieces["Bush%d" % k], bush[k])

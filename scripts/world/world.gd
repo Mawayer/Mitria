@@ -703,7 +703,7 @@ func _flowers() -> void:
 			tries += 1
 			if tries > 4000:
 				break
-		elif _out(at.x, at.z, r, a) < -2.0:
+		elif _out(at.x, at.z, r, a) < -2.0 and not folk.any(func(f: Folk) -> bool: return f.position.distance_to(at) < 1.7):
 			spots.append([Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.0, 1.75)), at), Color(_rng.randf(), _rng.randf_range(0.02, 0.60), kind, 0)])
 	var node := many(c.mesh(_mat("flower", "flower", _land_textures())), spots, true)
 	node.custom_aabb = AABB(Vector3(-50, -5, -50), Vector3(100, 20, 100))

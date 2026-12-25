@@ -96,6 +96,7 @@ class Glass extends Control:
 		if hud._show > 0.01 and G.hero != null and hud.font != null:
 			hud.sheet = self
 			hud._hearts()
+			hud._shade()
 			hud._skills()
 			hud.sheet = hud
 
@@ -182,6 +183,24 @@ func text(at: Vector2, s: String, px: float, col: Color, align := 0, outline := 
 		sheet.draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, n, int(outline * _s), Color(ink, ink.a * col.a))
 	sheet.draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, n, col)
 	return w
+
+
+## The same, with the words that are colours in their colour: BLUE, RED, THUNDER.
+func rich(at: Vector2, s: String, px: float, col: Color) -> void:
+	var x := at.x
+	for w: String in s.split(" "):
+		var c: Color = TINTS.get(w.trim_suffix(",").trim_suffix(".").trim_suffix(":"), col)
+		x += text(Vector2(x, at.y), w + " ", px, Color(c, col.a))
+const TINTS := {"BLUE": Color("74bcff"), "RED": Color("ff8070"), "THUNDER": Color("ffd84a"), "THUNDER.": Color("ffd84a"), "RAINBOW": Color("ffd0f0"), "FRIEND": Color("8fe08a")}
+
+
+## A little dark under the names of the skills, whatever lies behind them.
+func _shade() -> void:
+	var x := size.x - 690 * _s
+	var y := size.y - 74 * _s
+	var n := Color(INK, 0.0)
+	var d := Color(INK, 0.62 * _show)
+	sheet.draw_polygon([Vector2(x, size.y), Vector2(x + 90 * _s, y), Vector2(size.x, y), Vector2(size.x, size.y), Vector2(x + 90 * _s, size.y)], [n, n, n, d, d])
 
 
 func _edges() -> void:
@@ -560,7 +579,10 @@ func _people() -> void:
 		if p.x < -999.0:
 			continue
 		var a := (1.0 - smoothstep(7.0, 9.0, d)) * _show
-		if a > 0.01:
+		if r.near.get("who") == f:
+			_key_line(Vector2(clampf(p.x, 190 * _s, size.x - 190 * _s), maxf(p.y - 12 * _s, 150 * _s)), r.near.line)
+			p.y -= 42 * _s
+		elif a > 0.01:
 			text(p, f.about.name, 22, Color(PAPER, a), 1, 7)
 			p.y -= 26 * _s
 		if wanted:
@@ -576,13 +598,17 @@ func _people() -> void:
 			var p := _on_glass(r.aim + Vector3(0, 3.6, 0))
 			if p.x > -999.0:
 				text(p, "%s  %d m" % [r.aim_name, far], 20, Color(1, 0.95, 0.78, _show), 1, 7)
-	if not r.near.is_empty() and r.going.is_empty():
-		var line: String = r.near.line
-		var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(24 * _s)).x
-		var o := Vector2(size.x * 0.5 - (w + 52 * _s) * 0.5, size.y * 0.70)
-		_slab(Rect2(o + Vector2(-26, -27) * _s, Vector2(w + 104 * _s, 54 * _s)), Color(INK, 0.80 * _show))
-		key_sign(o + Vector2(18, 0) * _s, "F", 24)
-		text(o + Vector2(52, 9) * _s, line, 24, Color(PAPER, _show))
+	if r.near.has("line") and not r.near.has("who") and r.going.is_empty():
+		_key_line(Vector2(size.x * 0.5, size.y * 0.76), r.near.line)
+
+
+## What the F key does here.
+func _key_line(at: Vector2, line: String) -> void:
+	var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(23 * _s)).x
+	var o := at - Vector2(w * 0.5 + 26 * _s, 0)
+	_slab(Rect2(o + Vector2(-24, -25) * _s, Vector2(w + 100 * _s, 50 * _s)), Color(INK, 0.86 * _show))
+	key_sign(o + Vector2(18, 0) * _s, "F", 22)
+	text(o + Vector2(50, 9) * _s, line, 23, Color(PAPER, _show))
 
 
 ## One line at the edge of the picture: what is next. There is no book to open.
@@ -604,7 +630,7 @@ func _goal() -> void:
 	_slab(Rect2(o + Vector2(-22, -26) * _s, Vector2(wide + 96 * _s, (84.0 if via else 62.0) * _s)), Color(INK.lerp(Color("7a5410"), new_ * (0.5 + 0.5 * sin(_t * 5.0))), 0.68 * _show))
 	brolly(o + Vector2(12, 8) * _s, 19 * _s, Color(Roam.GOLD, _show), Color(INK, 0.7 * _show))
 	text(o + Vector2(46, 0) * _s, head, 18, Color(Roam.GOLD, _show))
-	text(o + Vector2(46, 25) * _s, line, 21, Color(PAPER, _show))
+	rich(o + Vector2(46, 25) * _s, line, 21, Color(PAPER, _show))
 	if via:
 		text(o + Vector2(46, 48) * _s, via, 18, Color(PAPER, 0.75 * _show))
 
@@ -623,7 +649,7 @@ func _talk() -> void:
 	var left: int = int(_said.t * 42.0)
 	var lines := _wrap(_said.line, 28, 930.0)
 	for i in lines.size():
-		text(o + Vector2(64, 68 + 38 * i) * _s, String(lines[i]).left(maxi(left, 0)), 28, Color(PAPER, a))
+		rich(o + Vector2(64, 68 + 38 * i) * _s, String(lines[i]).left(maxi(left, 0)), 28, Color(PAPER, a))
 		left -= String(lines[i]).length() + 1
 	if left >= 0:
 		var c := o + Vector2(w - 150 * _s, 148 * _s)
@@ -748,7 +774,7 @@ func _lesson(g: Game) -> void:
 	sheet.draw_set_transform(Vector2(x + key * 0.5, y), 0.0, Vector2.ONE * (1.0 + (0.10 * sin(_t * 5.0) if not done else 0.0)))
 	key_sign(Vector2.ZERO, l[0], 26.0)
 	sheet.draw_set_transform(Vector2.ZERO)
-	text(Vector2(x + key + 24 * _s, y + 10 * _s), l[1] if not done else "Yes!", px, Color(PAPER, _show))
+	rich(Vector2(x + key + 24 * _s, y + 10 * _s), l[1] if not done else "Yes!", px, Color(PAPER, _show))
 	for k in g.lesson.size():
 		var at := Vector2(size.x * 0.5 + (k - (g.lesson.size() - 1) * 0.5) * 24 * _s, y + 62 * _s)
 		sheet.draw_circle(at, 8 * _s, Color(PAPER, 0.9 * _show), true, -1, true)
@@ -783,6 +809,8 @@ func _big_words() -> void:
 	var k: float = _banner.t
 	var a := smoothstep(0.0, 0.35, k) * (1.0 - smoothstep(3.4, 4.2, k))
 	var y := size.y * (0.22 if G.game.state != "lesson" else 0.36)
+	if G.game.state == "roam":
+		y = size.y * 0.17
 	var push := (1.0 - smoothstep(0.0, 0.4, k)) * 40.0 * _s
 	text(Vector2(size.x * 0.5 - push, y), _banner.a, 66, Color(_banner.c, a), 1, 14)
 	text(Vector2(size.x * 0.5 + push, y + 42 * _s), _banner.b, 25, Color(PAPER, a), 1, 8)

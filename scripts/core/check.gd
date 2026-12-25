@@ -31,7 +31,10 @@ func run(m: Node) -> void:
 		for id: String in String(G.args.shots).split(","):
 			await call("_shot_" + id)
 	if G.args.has("film"):
-		await _film()
+		if G.args.get("only", "") == "tour":
+			await _tour()
+		else:
+			await _film()
 	if G.args.get("check", "") == "rules":
 		await _rules()
 	elif G.args.get("check", "") == "people":
@@ -848,6 +851,9 @@ func _body_rules() -> void:
 	var isle: Vector3 = G.world.sleepers[0][0]
 	var hearts := h.max_hp
 	var pad: Array = G.world.pads[0]
+	for p: Array in G.world.pads:  # the great roof nearest to it
+		if p[1] > 3.0 and (p[0] - isle).length() < (pad[0] - isle).length():
+			pad = p
 	h.global_position = pad[0] + Vector3(0, 1.2, 0)
 	h.grounded = false
 	h.auto.hold = true
@@ -1839,6 +1845,108 @@ func _film() -> void:
 			pilot(get_process_delta_time())
 		g.sweep_up()
 	page.queue_free()
+
+
+## Ashore, a word with Haru, through the gate, a pack, the wood, a lamp, Old Tatters.   --film --only=tour
+func _tour() -> void:
+	var g: Game = G.game
+	var r: Roam = g.roam
+	for id: String in Skills.ORDER:
+		g.choose(id)
+		g.book().taught = true
+		for k: String in Skills.KEYS:
+			g.book().levels[k] = 3
+	G.saved.walked = true
+	g.choose("duelist")
+	g.book().tale = Tale.fresh()
+	main.title()
+	await wait(3.0)
+	G.hud.press("play")
+	var h: Hero = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	await wait(1.6)
+	await _stroll_to(_folk("haru").global_position + _folk("haru").dir() * 2.0, 6.0)
+	await wait(0.4)
+	r.use()
+	await wait(2.3)
+	r.use()
+	await wait(2.6)
+	r.pack_up()
+	h.global_position = G.world.on_land(3, 21)
+	h.auto = {"want": Vector3.ZERO}
+	h.face(Vector3(-0.3, 0, -1), true)
+	G.cam.behind(h)
+	await _stroll_to(Vector3(-3.5, 0, 9), 4.0)
+	g.book().tale = {"m": 1, "s": 0, "did": [], "owed": 0, "won": 0}
+	var gate: Array = G.world.gates[0]
+	h.global_position = gate[0] - gate[1] * 7.0
+	h.face(gate[1], true)
+	G.cam.behind(h)
+	await _stroll_to(gate[0] + gate[1] * 2.0, 3.0)
+	await wait(0.8)
+	h.auto = {"want": Vector3.ZERO}
+	await wait(1.0)
+	await _brawl("duelist", "meadow", Vector3(-7, 0, 8), 8.0)
+	await _brawl("guardian", "meadow", Vector3(6, 0, 2), 7.0)
+	g.book().tale = {"m": 4, "s": 1, "did": [], "owed": 0, "won": 1}
+	g.choose("maiden")
+	g._alone()
+	g.book().tale = {"m": 4, "s": 1, "did": [], "owed": 0, "won": 1}
+	h = G.hero
+	r.arrive("grove", Vector3(-34, 0, 1), Vector3.RIGHT)
+	h.auto = {"want": Vector3.ZERO}
+	await _stroll_to(Vector3(-28.5, 0, 2.6), 3.2)
+	await _brawl("maiden", "", Vector3.INF, 8.0)
+	for p: Dictionary in r.packs:
+		if p.k == 0:
+			for f: Foe in p.foes:
+				if f.alive:
+					f.hurt({"amount": 9999.0, "heavy": true})
+	h.auto = {"want": Vector3.ZERO}
+	await wait(0.5)
+	h.global_position = G.world.on_land(-25.5, 4.2)
+	h.face(Vector3.RIGHT, true)
+	G.cam.behind(h)
+	await _stroll_to(Vector3(-22.4, 0, 4.8), 3.0)
+	await wait(3.4)
+	g.choose("duelist")
+	g._alone()
+	g.book().tale = {"m": 5, "s": 1, "did": [], "owed": 0, "won": 1}
+	h = G.hero
+	await _brawl("duelist", "grove", Vector3(6.5, 0, -17), 15.0)
+	h.auto = {"want": Vector3.ZERO}
+
+
+func _stroll_to(at: Vector3, most: float) -> void:
+	var h: Hero = G.hero
+	var place: String = G.world.id
+	var t := 0.0
+	while t < most and G.world.id == place and h.flat_to(at).length() > 0.5:
+		h.auto.want = h.flat_to(at).normalized()
+		G.cam.yaw = lerp_angle(G.cam.yaw, atan2(-h.auto.want.x, -h.auto.want.z), 1.0 - exp(-1.6 * get_process_delta_time()))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	h.auto.want = Vector3.ZERO
+
+
+func _brawl(id: String, place: String, at: Vector3, long: float) -> void:
+	var g: Game = G.game
+	if place != "":
+		var tale: Dictionary = g.book().tale
+		g.choose(id)
+		g._alone()
+		g.book().tale = tale
+		g.roam.arrive(place, at, (-at * Vector3(1, 0, 1)).normalized() if place == "meadow" else Vector3(1, 0, -0.3).normalized())
+	var h: Hero = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	h.ring = 70.0
+	await wait(0.4)
+	var t := 0.0
+	while t < long:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		h.hp = maxf(h.hp, 2.5)
+		pilot(get_process_delta_time())
 
 
 ## A storm from the first drop to the rainbow.

@@ -157,7 +157,7 @@ func _iris() -> ArrayMesh:
 func _leg() -> ArrayMesh:
 	var l := Clay.new()
 	var col: Color = about.foot
-	l.tube([Vector3(0, 0.10, 0), Vector3(0, -0.12, 0.01), Vector3(0, -0.36, 0)], [0.062, 0.050, 0.048], col.lightened(0.12), col, 7)
+	l.tube([Vector3(0, 0.52 if rolls else 0.32, 0), Vector3(0, 0.10, 0), Vector3(0, -0.12, 0.01), Vector3(0, -0.36, 0)], [0.050, 0.062, 0.050, 0.048], col.lightened(0.12), col, 7)
 	l.ball(Vector3(0, -0.385, 0.05), Vector3(0.085, 0.055, 0.135), col.darkened(0.2))
 	l.box(Transform3D(Basis.IDENTITY, Vector3(0, -0.435, 0.05)), Vector3(0.15, 0.03, 0.28), Color("e8c88a"))
 	return l.mesh(Clay.prop_mat())
