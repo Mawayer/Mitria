@@ -36,7 +36,7 @@ Four skills, no more. Each has four levels, and level I is plain on purpose. How
 
 Two umbrellas: red **Sun** and blue **Rain**. Quick, close, never still. 5 hearts.
 
-**The rule: RED on BLUE bursts into a RAINBOW.** Blue soaks; red bursts whatever is soaked. The fifth cut and the dive are red.
+**The rule: RED on BLUE bursts into a RAINBOW.** Blue soaks; red bursts whatever is soaked. The fifth cut and the dive are red. Whoever is soaked holds on until something red comes, so small ones do not fall before the rainbow.
 
 | Skill | I | II | III | IV |
 | --- | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ One great silver dome. Slow, broad, hard to move. 7 hearts.
 
 A lantern staff. From afar, and never alone. 5 hearts. She was called the Healer before; that is now the name of the type.
 
-**The rule: FRIENDS fight beside you while their light burns.** Tired spirits change sides. Her fourth light flowers and mends.
+**The rule: FRIENDS fight beside you while their light burns.** Tired spirits change sides: at less than half their strength their bar turns green and shows the key. Her fourth light flowers and mends.
 
 | Skill | I | II | III | IV |
 | --- | --- | --- | --- | --- |

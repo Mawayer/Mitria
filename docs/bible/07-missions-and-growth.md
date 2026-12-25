@@ -9,7 +9,7 @@
 | Mission | Who asks | What you do | It ends with |
 | --- | --- | --- | --- |
 | **The Boat's In** | Old Haru | Sign the ledger, find the one who teaches your class | The next one |
-| **What the Umbrella Is For** | Ren, Issei or Shiori | Three rainbows, three thunderclaps or three new friends, in Puddle Meadow | A doll |
+| **What the Umbrella Is For** | Ren, Issei or Shiori | Three rainbows, three thunderclaps or three new friends, in Puddle Meadow. The goal line says how, key by key | A doll |
 | **Flying Washing** | Yuzu | Bring back five sheets from the meadow. Two are up on roofs | A doll |
 | **The Drummer** | Issei | Strike the Drum Stone, and see the storm through | The storm's own dolls |
 | **Lamps for the Grove** | Sachi | Clear off whoever sits round the five lamps, then walk up to each | A doll |
@@ -21,6 +21,8 @@ Rules:
 - The one you should talk to has a gold umbrella over the head. Everyone else has a line anyway.
 - You always see where to go: a gold light stands there, and a gold arrow at the edge of the screen points to it. Never pink.
 - A mission is done when it is done; the way back to its giver is short or skipped.
+- What the mission needs is always there: spirits come back sooner while they are being counted, and the Shrine Maiden's R waits until somebody is tired enough.
+- After a won storm you can leave by the gate at once. A doll you did not take comes along.
 - What a mission has counted so far is kept when you leave. After the last one, the city stays open and the storms go on.
 
 ## Growing

@@ -43,6 +43,8 @@ func run(m: Node) -> void:
 		await _stalls()
 	elif G.args.get("check", "") == "tale":
 		await _tale()
+	elif G.args.get("check", "") == "taught":
+		await _taught()
 	elif G.args.get("check", "") == "keys":
 		await _keys()
 	elif G.args.has("check"):
@@ -878,6 +880,8 @@ func _body_rules() -> void:
 	h.grounded = false
 	await wait(3.0)
 	ok("off the island, the wind brings him back", h.grounded and h.hp == h.max_hp and h.global_position.y > -2.0, str(h.global_position.snapped(Vector3.ONE * 0.1)))
+	await _edge_rules()
+	h = fresh()
 	# both buttons held: a cut and a cover take turns, and not every block is a POP
 	h = fresh()
 	f = g.add_foe("hopper", Vector3(0, 0, 12))
@@ -1031,6 +1035,50 @@ func _body_rules() -> void:
 	G.hud.press("rise")
 	await wait(0.3)
 	ok("and he gets up", h.alive and h.hp == h.max_hp and g.state == "calm" and G.hud.open == "")
+
+
+## Walking, not falling, over every edge, and jumping on the way: he must come back to firm ground each time.
+func _edge_rules() -> void:
+	var g: Game = G.game
+	var place: World = G.world
+	for id: String in g.places:
+		var lost := []
+		var starts := []
+		g.to_place(id)
+		for k in 9:
+			var a := TAU * k / 9.0 + 0.2
+			var r := 50.0
+			while G.world._out(cos(a) * r, sin(a) * r, r, a) > -1.6 and r > 6.0:
+				r -= 0.4
+			starts.append([Vector3(cos(a) * r, 0, sin(a) * r), Vector3(cos(a), 0, sin(a))])
+		if id == "city":  # the quay: both sides and its end
+			starts.append_array([[Vector3(3.2, 0, 48), Vector3.RIGHT], [Vector3(-3.2, 0, 44), Vector3.LEFT], [Vector3(0, 0, 54), Vector3.BACK]])
+		for n in starts.size():
+			var s: Array = starts[n]
+			var h := G.hero
+			g.go("idle")
+			h.rise(G.world.push_out(G.world.on_land(s[0].x, s[0].z), h.radius))
+			h.auto = {"want": s[1], "hold": n % 3 == 2}
+			var deep := 0.0
+			var t := 0.0
+			var back := 0.0
+			while t < 9.0 and back < 0.8:
+				await get_tree().process_frame
+				var d := minf(get_process_delta_time(), 0.05)
+				t += d
+				deep = minf(deep, h.global_position.y)
+				if t > 1.0 and h.global_position.y < -1.2:
+					h.auto.press = ["jump"]  # what everybody does when the ground goes
+				if t > 2.6:
+					h.auto.want = Vector3.ZERO
+					h.auto.hold = false
+				back = back + d if t > 2.6 and h.grounded and not G.world.off_edge(h.global_position.x, h.global_position.z) else 0.0
+			var on_roof: bool = G.world.floor_at(h.global_position.x, 90.0, h.global_position.z).y >= 2.0  # it throws him up for ever
+			if back < 0.8 and not on_roof:
+				lost.append("%s from %s at %s" % [id, s[0].round(), h.global_position.round()])
+		ok("%s: whoever walks over the edge stands on it again" % id, lost.is_empty(), "%d ways, lost: %s" % [starts.size(), lost])
+	g.to_place(place.id)
+	G.hero.auto = {"want": Vector3.ZERO}
 
 
 ## Five that stand still, all round him or in front.
@@ -1551,7 +1599,7 @@ func _tale() -> void:
 	await _through("city")
 	await _speak("shiori")
 	await _through("grove")
-	ok("the lamps still burn, and somebody sits in the lair", (G.world as Grove).lit() == 5 and r.packs.size() == 1 and r.packs[0].k == 9)
+	ok("the lamps still burn, and somebody sits in the lair", (G.world as Grove).lit() == 5 and r.packs.size() == 4 and r.packs[0].k == 9)
 	var fell := [0]
 	await _fight(func() -> bool:
 		fell[0] = maxi(fell[0], g.foes.size())
@@ -1570,6 +1618,174 @@ func _tale() -> void:
 	ok("the next time he starts in the square", G.world.id == "city" and h.global_position.z < 30.0 and g.state == "roam")
 	reached = true
 var _lasted := 0.0
+
+
+## The first mission of each class, played by somebody who knows only what the teacher and the goal line say, and Old
+## Tatters against the clock. Nothing is refilled and nobody is set down beside anybody.
+func _taught() -> void:
+	var g: Game = G.game
+	var r: Roam = g.roam
+	for id: String in Skills.ORDER:
+		if G.args.has("job") and G.args.job != id:
+			continue
+		g.choose(id)
+		G.saved.walked = true
+		G.saved.jobs[id] = Skills.fresh()
+		g.book().taught = true
+		g.book().tale.m = 1
+		var h: Hero = G.hero
+		h.level = g.book().levels
+		r.arrive("meadow", Vector3(1.5, 0, 25.0), Vector3.FORWARD)
+		ok("%s: he stands clear of the gate" % id, h.flat_to(G.world.gates[0][0]).length() > 6.5)
+		var t := 0.0
+		var empty := 0.0
+		var longest := 0.0
+		while r.tale.is_at("count") and t < 150.0:
+			await get_tree().process_frame
+			var d := get_process_delta_time()
+			t += d
+			empty = 0.0 if r.packs.any(func(p: Dictionary) -> bool: return p.there or p.new) else empty + d
+			longest = maxf(longest, empty)
+			_as_taught(d)
+			if not h.alive:
+				h.auto = {"want": Vector3.ZERO}
+		h.auto = {"want": Vector3.ZERO}
+		ok("%s: his first mission works the way it is taught" % id, int(r.tale.book.m) == 2 and t < 110.0, "%.0f s, meadow empty for %.0f s at most" % [t, longest])
+		ok("%s: there is always somebody to practise on" % id, longest < 9.0)
+		# Old Tatters, with the skills of somebody who has done all that comes before
+		for k: String in Skills.KEYS:
+			h.level[k] = 3 if k in ["q", "e"] else 2
+		g.book().tale.m = 5
+		g.book().tale.s = 1
+		g.book().tale.did = []
+		r.arrive("grove", Vector3(8, 0, -19), Vector3.RIGHT)
+		ok("%s: the wood is not empty once the lamps burn" % id, r.packs.size() == 4 and r.pets.size() == 5)
+		var did := {}
+		t = 0.0
+		var down := 0
+		while r.tale.is_at("beat") and t < 160.0:
+			await get_tree().process_frame
+			for f: Actor in g.foes:
+				if f is Foe and f.kind == "tatters":
+					did[f.state] = true
+			if not r.packs.any(func(p: Dictionary) -> bool: return p.k == 9 and p.awake):
+				h.auto = {"want": h.flat_to(Vector3(Grove.LAIR.x, 0, Grove.LAIR.y)).normalized()}
+				continue
+			t += get_process_delta_time()
+			if h.hp <= 0.6:
+				down += 1
+				h.hp = h.max_hp
+			pilot(get_process_delta_time())
+		h.auto = {"want": Vector3.ZERO}
+		ok("%s: Old Tatters takes a while" % id, r.tale.who() == "shiori" and t > 25.0 and t < 90.0, "%.0f s, %d times down to the last half heart" % [t, down])
+		ok("%s: and knows more than one thing" % id, int(did.has("spin")) + int(did.has("leap")) + int(did.has("sow")) >= 2 and did.has("shut"), str(did.keys()))
+	if not G.args.has("job"):
+		await _won_rules()
+	# the setting for storms keeps what the place says
+	r.arrive("meadow", Vector3(1.5, 0, 25.0), Vector3.FORWARD)
+	var was := g.strength
+	for k in 3:
+		G.hud.press("storm")
+	ok("once round the storm setting changes nothing", is_equal_approx(g.strength, was) and is_equal_approx(was, G.world.tough), "%.2f, %.2f" % [was, g.strength])
+	reached = true
+
+
+## After a won storm: he can leave by the gate at once, and keeps his doll. And washing on a roof is got from the roof.
+func _won_rules() -> void:
+	var g: Game = G.game
+	var r: Roam = g.roam
+	g.choose("duelist")
+	var h: Hero = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	G.saved.jobs.duelist = Skills.fresh()
+	h.level = g.book().levels
+	g.book().taught = true
+	g.book().tale = Tale.fresh()
+	g.book().tale.m = 3
+	g.book().tale.s = 1
+	g.begin()
+	await wait(0.3)
+	g.boss_fell()
+	await wait(4.6)
+	var had := g.dolls.size()
+	h.global_position = G.world.gates[0][0] - G.world.gates[0][1] * 0.2
+	await wait(0.2)
+	var left := not r.going.is_empty()
+	await wait(2.5)
+	ok("a storm is won: the gate lets him out at once", left and G.world is City and g.state == "roam", "%s, %s" % [G.world.title, g.state])
+	ok("and the doll he did not take comes along", had > 0 and int(r.tale.book.owed) >= 1, "%d dolls lay there, %d owed" % [had, r.tale.book.owed])
+	var file: Variant = JSON.parse_string(G.written)
+	var again := Tale.mend(file.jobs.duelist.tale if file is Dictionary else null)
+	ok("even if he leaves the game right then", int(again.owed) == int(r.tale.book.owed) and int(again.won) == int(r.tale.book.won), "the file: %d owed, %d won; he: %d, %d" % [again.owed, again.won, r.tale.book.owed, r.tale.book.won])
+	g._no_dolls()
+	g.book().tale = Tale.fresh()
+	g.book().tale.m = 2
+	g.book().tale.s = 1
+	r.arrive("meadow", Vector3(1.5, 0, 25.0), Vector3.FORWARD)
+	await wait(0.3)
+	var high := r.things.filter(func(t: Array) -> bool: return t[1].y > G.world.ground(t[1].x, t[1].z) + 0.8)
+	var many := r.things.size()
+	var below := 0
+	for t: Array in high.duplicate():
+		h.global_position = G.world.on_land(t[1].x, t[1].z)
+		r._touch_things(0.1)
+		below += many - r.things.size()
+		many = r.things.size()
+	ok("washing on a roof is not picked up from under it", high.size() == 2 and below == 0, "%d on roofs, %d taken from below" % [high.size(), below])
+	for t: Array in high:
+		h.global_position = t[1] + Vector3(0, 0.1, 0)
+		r._touch_things(0.1)
+	ok("but from on top of it", r.things.size() == many - high.size())
+	# and the row of dolls stands on free ground wherever he is given one
+	g._no_dolls()
+	var tight := []
+	r.arrive("city", Roam.SQUARE, Vector3.FORWARD)
+	for who: String in Folk.ALL:
+		var f := _folk(who)
+		h.global_position = G.world.push_out(f.global_position + f.dir() * 2.3, h.radius)
+		h.face(f.dir(), true)
+		g._offer()
+		for d: Array in g.dolls:
+			if g._room(d[1]) < 0.7:
+				tight.append(who)
+		g._no_dolls()
+	ok("dolls stand clear of people, houses and washing", tight.is_empty(), str(tight))
+
+
+## Walks to whoever is nearest and does what the goal line says, no more.
+func _as_taught(_delta: float) -> void:
+	var h: Hero = G.hero
+	var r: Roam = G.game.roam
+	h.auto = {"want": Vector3.ZERO}
+	var near: Actor
+	for f: Actor in G.game.foes:
+		if f.alive and (near == null or h.flat_to(f.global_position).length() < h.flat_to(near.global_position).length()):
+			near = f
+	var to := h.flat_to(near.global_position if near else (r.aim if r.aim != Vector3.INF else Vector3.ZERO))
+	var far := to.length() - (near.radius if near else 0.0)
+	h.auto.aim = to.normalized()
+	G.cam.yaw = lerp_angle(G.cam.yaw, atan2(-to.x, -to.z), 0.08)
+	if near == null or far > {"duelist": 7.5, "guardian": 2.8, "maiden": 9.0}[h.id]:
+		h.auto.want = to.normalized() if far > 1.0 else Vector3.ZERO
+		return
+	match h.id:
+		"duelist":
+			if h.cool.e <= 0.0 and (h.job as Duelist).flying.is_empty() and near.soaked <= 0.0:
+				h.auto.press = ["e"]
+			else:
+				h.auto.both = true
+				h.auto.want = to.normalized() if far > 2.4 else Vector3.ZERO
+		"guardian":
+			var full: bool = (h.job as Guardian).thunder > 0
+			h.auto.both = full
+			h.auto.guard = not full
+		"maiden":
+			if h.cool.r <= 0.0 and G.game.foes.any(func(f: Actor) -> bool: return (h.job as ShrineMaiden).tired(f) and h.flat_to(f.global_position).length() < 12.0):
+				h.auto.press = ["r"]
+			elif h.cool.r > 0.0 and G.game.foes.any(func(f: Actor) -> bool: return (h.job as ShrineMaiden).tired(f)):
+				h.auto.guard = true  # she can see that this one is tired, and waits for her R
+			else:
+				h.auto.both = true
 
 
 ## He is set down three metres off and walks the rest.
@@ -1711,6 +1927,97 @@ func _shot_roam() -> void:
 	for k in 3:
 		await wait(1.1)
 		await snap("roam_tatters%d" % k)
+
+
+## What a playtest found in the way: gates on arriving, talk, roofs and trees before the camera, the tired one's bar.
+func _shot_ways() -> void:
+	var g: Game = G.game
+	var r: Roam = g.roam
+	for id: String in ["guardian", "duelist"]:
+		g.choose(id)
+		G.saved.walked = true
+		g.book().taught = true
+		g.book().tale = Tale.fresh()
+		var h: Hero = G.hero
+		h.auto = {"want": Vector3.ZERO}
+		G.hud.open = ""
+		r.arrive("city", Roam.SQUARE, Vector3.FORWARD)
+		for who: String in Folk.ALL:
+			var f := _folk(who)
+			h.global_position = f.global_position + f.dir() * 2.3
+			await wait(0.4)
+			r.use()
+			await wait(1.5)
+			await snap("ways_%s_%s" % [id, who])
+			while r.talking:
+				r.use()
+			await wait(0.2)
+	var h: Hero = G.hero
+	g.book().tale.m = 1
+	for to: Array in [["meadow", "city"], ["grove", "city"], ["city", "meadow"], ["city", "grove"]]:
+		G.world.visible = false
+		G.world = g.places[to[1]]
+		r.going = {"to": to[0], "t": 0.45, "there": false, "back": false}
+		await wait(1.6)
+		await snap("ways_gate_%s_%s" % to)
+	r.arrive("meadow", Vector3(6, 0, -10), Vector3(-0.1, 0, 1))
+	await wait(0.6)
+	for spot: Array in [[6, -10, 3.0], [27, -29, 0.4], [32, -22, 2.6], [-30, 20, 1.0], [36, 5, -1.6], [-22, -30, 2.0], [-29, 23, 4.0]]:
+		h.global_position = G.world.push_out(G.world.on_land(spot[0], spot[1]), 0.5)
+		G.cam.yaw = spot[2]
+		G.cam.pitch = -0.12
+		h.face(G.cam.ahead(), true)
+		await wait(0.9)
+		await snap("ways_cam_%d_%d" % [spot[0], spot[1]])
+	g.choose("maiden")
+	g.book().tale.m = 1
+	g.book().taught = true
+	h = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	r.arrive("meadow", Vector3(-10, 0, 9), Vector3(-0.3, 0, -1))
+	await wait(1.2)
+	for f: Actor in g.foes:
+		f.hp = f.max_hp * 0.3
+	h.untouchable = 9.0
+	await wait(0.8)
+	await snap("ways_tired")
+	h.auto.press = ["r"]
+	await wait(0.6)
+	h.auto.press = ["r"]
+	await wait(0.3)
+	await snap("ways_friend")
+	g.choose("duelist")
+	g.book().tale.m = 5
+	g.book().tale.s = 1
+	h = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	r.arrive("grove", Vector3(8, 0, -19), Vector3.RIGHT)
+	await wait(1.0)
+	var old: Foe = r.packs[0].foes[0]
+	r._wake(r.packs[0])
+	for n: Array in [["sow", 1.2], ["leap", 0.9], ["leap", 1.45]]:
+		h.untouchable = 9.0
+		old._stop()
+		old.go("roam")
+		old._wind(old.flat_to(h.global_position), 6.0)
+		old._stop()
+		old.plan = n[0]
+		old._wind(old.flat_to(h.global_position), 6.0)
+		while old.plan != n[0]:
+			old._stop()
+			old._wind(old.flat_to(h.global_position), 6.0)
+		old.go("wind")
+		await wait(n[1])
+		await snap("ways_old_%s_%d" % [n[0], int(n[1] * 10)])
+	old.hurt({"amount": old.max_hp * 0.4})
+	await wait(1.0)
+	h.strike_one(old, 1.0)
+	await wait(0.3)
+	await snap("ways_old_shut")
+	await wait(0.3)
+	r.arrive("grove", Vector3(-12, 0, 8), Vector3(0.6, 0, 0.8))
+	await wait(1.6)
+	await snap("ways_grove_after")
 
 
 func _class_keys(id: String) -> void:

@@ -39,8 +39,7 @@ func _place() -> void:
 	for a: Array in [[33.5, -25.0, 0, 1.0], [38.0, 6.0, 1, 0.95], [27.0, 27.5, 2, 1.0], [-24.0, 32.0, 0, 0.9], [-38.0, -21.0, 1, 1.05], [2.0, 40.0, 1, 0.8], [-5.0, -38.0, 2, 0.85], [-40.5, 6.0, 2, 0.7]]:
 		var at := on_land(a[0], a[1])
 		var t := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * float(a[3])), at)
-		show_mesh(pieces["SakuraT%d" % a[2]], t)
-		show_mesh(pieces["SakuraL%d" % a[2]], t)
+		_tree(a[2], t)
 		rounds.append([at.x, at.z, 0.45, at.y - 1.0, at.y + 5.0])
 		_shades.append([at.x, at.z, 3.6 * a[3], 5.0 * a[3]])
 	# the hedge: bushes and stones behind the ring

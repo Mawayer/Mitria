@@ -126,9 +126,10 @@ made in code.
 | `--check=rules` | Each move and every level of every skill against what it promises. `--part=body`, `duelist`, `guardian` or `maiden` runs one part |
 | `--check=keys` | The same through real key presses and mouse clicks; needs a window. `--part=lesson`, `menu`, `roam` or a class |
 | `--check=tale` | Plays every mission from the quay to the end. `--job=maiden` chooses the class |
+| `--check=taught` | Plays each class's first mission knowing only what the goal line says, times Old Tatters, and leaves by the gate after a won storm |
 | `--check=people` | Five kinds of player play a storm: `--who=masher,both,turtle,new,good`, `--ease=gentle`. Shows what hit them |
 | `--check` | A simple pilot plays a whole storm (`--storm=3` for a later one). `--check=idle` stands still and must lose. `--job=maiden --level=4` choose the class and its levels, here and above |
 | `--check=stalls` | The drummer on a machine that chokes: pauses of up to two seconds thrown in |
 | `--bench` | Frame rate in the meadow, in a wave and against the drummer. `--only=city,grove,pack` measures the city and the Grove |
-| `--shots=title,trio,skills --out=<folder>` | Pictures of set scenes (`city`, `folk`, `grove`, `roam`, `new_foes` for the places); `--shots=moves` puts the moves on sheets (above) |
+| `--shots=title,trio,skills --out=<folder>` | Pictures of set scenes (`city`, `folk`, `grove`, `roam`, `new_foes`, `ways` for the places); `--shots=moves` puts the moves on sheets (above) |
 | `--film` | All three classes, their skills and a fight each (`--only=guardian`) |

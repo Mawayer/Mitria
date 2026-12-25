@@ -29,6 +29,16 @@ func use(_k: String) -> void:
 	pass
 
 
+## False: this skill has nothing to do just now, and says so itself. It costs him nothing.
+func may(_k: String) -> bool:
+	return true
+
+
+## True: this blow would beat it, but it holds on a little, so that he can do with it what his class is about.
+func spares(_m: Actor, _opts: Dictionary) -> bool:
+	return false
+
+
 ## The key once more while its skill lasts. True: that was all.
 func again(_k: String) -> bool:
 	return false

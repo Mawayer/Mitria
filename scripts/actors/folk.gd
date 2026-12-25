@@ -8,7 +8,7 @@ const NECK := 0.95
 ## solids: what they work with, [x, z, wide, deep]; free: nothing is in front of them, so they can turn round
 const ALL := {
 	"haru": {"name": "Old Haru", "what": "Ferryman and smith", "tall": 1.12, "free": false, "work": "hammer", "solids": [[0, 0.455, 0.42, 0.42], [-0.66, 0.3, 0.42, 0.42], [0.72, -0.08, 0.7, 0.2], [0.6, 0.44, 0.34, 0.3]], "col": Color("ff9a5a")},
-	"daikichi": {"name": "Daikichi", "what": "Buns, soup, opinions", "tall": 1.22, "free": false, "work": "arrange", "solids": [[0, 0.53, 1.5, 0.5]], "col": Color("ffb93a")},
+	"daikichi": {"name": "Daikichi", "what": "Buns, soup, opinions", "tall": 1.22, "free": false, "side": -1.0, "work": "arrange", "solids": [[0, 0.53, 1.5, 0.5]], "col": Color("ffb93a")},
 	"sachi": {"name": "Sachi", "what": "Mends nets, knows the Grove", "tall": 1.16, "free": true, "work": "mend_net", "solids": [[0, -0.42, 1.5, 0.15], [-0.62, -0.02, 0.4, 0.4]], "col": Color("6ad0b8")},
 	"ren": {"name": "Ren", "what": "Boat carpenter, teaches the Duelists", "tall": 1.30, "free": false, "work": "mallet", "solids": [[0.2, 0.54, 1.5, 0.42], [-0.8, -0.25, 0.3, 0.95]], "col": Color("ff6a4a")},
 	"yuzu": {"name": "Yuzu", "what": "The laundry", "tall": 0.96, "free": true, "work": "laundry", "solids": [[-0.78, -0.4, 0.15, 0.15], [0.78, -0.4, 0.15, 0.15]], "col": Color("ffd84a")},

@@ -108,9 +108,14 @@ func read(path: String) -> Variant:
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 
+var written := ""             ## a check writes no file: what the kept game would hold now
+
+
 ## Written beside the old file first, so a crash never leaves half a file.
 func write(path: String, what: Variant) -> void:
 	if automated:
+		if path == SAVE:
+			written = JSON.stringify(what)
 		return
 	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if f == null:

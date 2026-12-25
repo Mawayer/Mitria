@@ -8,6 +8,8 @@ const LAMPS := [Vector2(-20, 5), Vector2(-13, -20), Vector2(-4, 21), Vector2(13,
 const LAIR := Vector2(17, -20)
 const TRAILS := [[WAY_IN, Vector2(-20, 5)], [Vector2(-20, 5), Vector2(-13, -20)], [Vector2(-20, 5), Vector2(-4, 21)], [Vector2(-4, 21), Vector2(13, 8)], [Vector2(13, 8), Vector2(31, 9)], [Vector2(-13, -20), Vector2(17, -20)], [Vector2(13, 8), Vector2(17, -20)], [Vector2(-20, 5), Vector2(13, 8)]]
 const GLOW := Color("ffe08a")
+## who lives on the trails once the lamps burn
+const LATER := [[-16.5, -8.0, ["hopper", "sower", "spitter"]], [5.0, 17.0, ["sower", "hopper", "hopper", "spitter"]], [15.5, -5.5, ["whirler", "sower", "hopper"]]]
 
 var lamps: Array = []         ## [where, the umbrella over it, its light, lit, how far open]
 
@@ -130,6 +132,7 @@ func _cedars() -> void:
 		var k := _rng.randi() % 4 if r > 20.0 else _rng.randi() % 3
 		spots[k].append([Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(size, size * _rng.randf_range(0.95, 1.15), size)), at)])
 		rounds.append([at.x, at.z, 0.46 * size, at.y - 1.0, at.y + 5.0])
+		crowns.append([at.x, at.z, 2.5 * size, at.y + 1.9 * size, at.y + 13.0 * size])
 		_shades.append([at.x, at.z, 2.7 * size, 4.6 * size, 0.38])
 	for k in 4:
 		many(kinds[k], spots[k])
@@ -305,6 +308,7 @@ func _lair() -> void:
 	var t := Transform3D(Basis(Vector3.UP, 0.6).scaled(Vector3.ONE * 1.0), at)
 	show_mesh(pieces.GreatT, t)
 	show_mesh(pieces.GreatL, t)
+	_crown(pieces.GreatL, t)
 	rounds.append([at.x, at.z, 1.9, at.y - 1.0, at.y + 9.0])
 	_shades.append([at.x, at.z, 9.0, 8.0, 0.40])
 	at = on_land(11.0, -26.5)

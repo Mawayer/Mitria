@@ -191,12 +191,12 @@ func rich(at: Vector2, s: String, px: float, col: Color) -> void:
 	for w: String in s.split(" "):
 		var c: Color = TINTS.get(w.trim_suffix(",").trim_suffix(".").trim_suffix(":"), col)
 		x += text(Vector2(x, at.y), w + " ", px, Color(c, col.a))
-const TINTS := {"BLUE": Color("74bcff"), "RED": Color("ff8070"), "THUNDER": Color("ffd84a"), "THUNDER.": Color("ffd84a"), "RAINBOW": Color("ffd0f0"), "FRIEND": Color("8fe08a")}
+const TINTS := {"BLUE": Color("74bcff"), "RED": Color("ff8070"), "THUNDER": Color("ffd84a"), "THUNDER.": Color("ffd84a"), "RAINBOW": Color("ffd0f0"), "FRIEND": Color("8fe08a"), "GREEN": Color("8fe08a")}
 
 
 ## A little dark under the names of the skills, whatever lies behind them.
 func _shade() -> void:
-	var x := size.x - 690 * _s
+	var x := size.x - 720 * _s
 	var y := size.y - 74 * _s
 	var n := Color(INK, 0.0)
 	var d := Color(INK, 0.62 * _show)
@@ -383,9 +383,9 @@ func _skills() -> void:
 		if k == "c":
 			ring = float(h.dashes) / h.job.most_dashes()
 			wait = wait if h.dashes == 0 else 0.0
-		_round(Vector2(x - (284 + 92 * i) * _s, small), 33 * _s, a[k].col, k.to_upper(), a[k].name, ring, wait, func(at: Vector2, r: float) -> void: icon(k, h.id, at, r), h.job.lasts(k) > 0.0, k, h.lv(k))
+		_round(Vector2(x - (286 + 104 * i) * _s, small), 33 * _s, a[k].col, k.to_upper(), a[k].name, ring, wait, func(at: Vector2, r: float) -> void: icon(k, h.id, at, r), h.job.lasts(k) > 0.0, k, h.lv(k))
 	var full := h.ring >= 100.0
-	_round(Vector2(x - 578 * _s, y), 42 * _s * (1.0 + (0.05 * sin(_t * 7.0) if full else 0.0)), a.q.col, "Q", a.q.name, h.ring / 100.0, 0.0, func(at: Vector2, r: float) -> void: icon("q", h.id, at, r * 0.92, 1.0 if full else 0.6), full, "q", h.lv("q"))
+	_round(Vector2(x - 606 * _s, y), 42 * _s * (1.0 + (0.05 * sin(_t * 7.0) if full else 0.0)), a.q.col, "Q", a.q.name, h.ring / 100.0, 0.0, func(at: Vector2, r: float) -> void: icon("q", h.id, at, r * 0.92, 1.0 if full else 0.6), full, "q", h.lv("q"))
 
 
 func _flash(at: Vector2, r: float, col: Color) -> void:
@@ -486,6 +486,8 @@ func _arrow(at: Vector3, col: Color, r: float) -> Vector2:
 	var a := angle_difference(G.cam.yaw, atan2(-d.x, -d.z))
 	var out := Vector2(-sin(a), -cos(a))
 	var p := size * 0.5 + Vector2(out.x * size.x * 0.40, out.y * size.y * 0.36)
+	if p.y > size.y - 290 * _s and (p.x > size.x - 740 * _s or p.x < 460 * _s):
+		p.y = size.y - 290 * _s  # over his skills and his hearts, not on them
 	var side := Vector2(-out.y, out.x)
 	sheet.draw_colored_polygon([p + out * r * 1.25, p + side * r * 1.15 - out * r * 0.55, p - out * r * 0.15, p - side * r * 1.15 - out * r * 0.55], Color(PAPER, 0.95 * _show))
 	sheet.draw_colored_polygon([p + out * r * 0.98, p + side * r * 0.84 - out * r * 0.36, p - out * r * 0.06, p - side * r * 0.84 - out * r * 0.36], Color(col, _show))
@@ -714,17 +716,29 @@ func _words_in_the_air() -> void:
 
 func _foe_bars() -> void:
 	_giant()
+	var maiden: bool = G.hero.id == "maiden"
 	for f: Actor in G.game.foes:
 		if f is Boss or f is Foe and f.kind == "tatters" or not f.alive or f.hp >= f.max_hp:
 			continue
 		var p := _on_glass(f.global_position + Vector3(0, f.tall + 0.45, 0))
 		if p.x < -999.0:
 			continue
+		# tired enough to come along with her: a green bar, and the key that asks
+		var asks: bool = maiden and (G.hero.job as ShrineMaiden).tired(f)
 		var w := (54.0 if not f.heavy else 96.0) * _s
-		var r := Rect2(p - Vector2(w * 0.5, 0), Vector2(w, 6 * _s))
-		sheet.draw_rect(r.grow(2 * _s), Color(PAPER, 0.85 * _show))
+		var r := Rect2(p - Vector2(w * 0.5, 0), Vector2(w, (9 if asks else 6) * _s))
+		sheet.draw_rect(r.grow((3 if asks else 2) * _s), Color(PAPER, 0.85 * _show))
 		sheet.draw_rect(r, Color(INK, 0.85 * _show))
-		sheet.draw_rect(Rect2(r.position, Vector2(w * f.hp / f.max_hp, r.size.y)), Color(BLUE if f.soaked > 0.0 else RED, _show))
+		sheet.draw_rect(Rect2(r.position, Vector2(w * f.hp / f.max_hp, r.size.y)), Color(Color("4fc257") if asks else (BLUE if f.soaked > 0.0 else RED), _show))
+		if asks:
+			var ready_: bool = G.hero.cool.r <= 0.0
+			var q := p - Vector2(0, (24 + (4.0 * absf(sin(_t * 5.0)) if ready_ else 0.0)) * _s)
+			var had := _show
+			_show *= 1.0 if ready_ else 0.45
+			key_sign(q - Vector2(13, 0) * _s, "R", 19 if ready_ else 16)
+			_heart(q + Vector2(15, 0) * _s, 13.0 * _s, Color(PAPER, _show))
+			_heart(q + Vector2(15, 0) * _s, 10.0 * _s, Color(Color("4fc257"), _show))
+			_show = had
 	var t_: Actor = G.hero.locked if is_instance_valid(G.hero.locked) else null
 	if t_ and t_.alive:
 		var p := _on_glass(t_.middle())
@@ -736,12 +750,16 @@ func _hints() -> void:
 	var g: Game = G.game
 	var h: Hero = G.hero
 	if g.state == "lesson" and g.step_ < g.lesson.size():
-		_lesson(g)
+		if g.step_t >= 0.0:
+			_lesson(g)
 	elif g.state == "yard":
 		if g.t > 4.4:
 			_note("1 2 3 4: the level of all four skills. Esc: another class, or leave", 46 * _s, 20)
 	elif not g.dolls.is_empty():
 		_note("Make one of your skills better. Walk into its doll", size.y * 0.20, 27)
+		var doll: Vector3 = g.dolls[g.dolls.size() / 2][1]
+		if not g.dolls.any(func(c: Array) -> bool: return G.cam.sees(c[1] + Vector3(0, 1, 0))):
+			_arrow(doll, Roam.GOLD, 24.0 * _s)
 		if g.state == "choose" and g.t > 6.0 and G.world.sleepers.size() > 0 and fposmod(g.t, 14.0) > 7.0:
 			_note("An umbrella sleeps in each light beyond the edge. Off a roof, hold Space and glide there", size.y - 196 * _s, 21)
 	if _line_t < 3.6:
@@ -915,7 +933,7 @@ func _skill_page() -> void:
 			var lines := _wrap(a[k].levels[n], 18, 222.0)
 			for j in lines.size():
 				text(box.position + Vector2(28 if j == 0 or lines.size() < 3 else 24, 57 + 23 * j) * _s, lines[j], 18, PAPER if has else Color(PAPER, 0.60))
-	text(o + Vector2(372, 172 + 138 * 4 + 14) * _s, "After every wave, and after the drummer, you choose one skill to make better. It stays.", 19, Color("ffe9b8"))
+	text(o + Vector2(372, 172 + 138 * 4 + 14) * _s, "Missions make one skill better. So does every wave of a storm, and the drummer after it. You choose, and it stays.", 19, Color("ffe9b8"))
 	_button("back", "Back", o + Vector2(0, 172 + 138 * 4 - 14) * _s, 220)
 	_show = 0.0
 

@@ -9,7 +9,7 @@ const TEACHER := {"duelist": "ren", "guardian": "issei", "maiden": "shiori"}
 const MISSIONS := [
 	{"id": "boat", "name": "The Boat's In", "steps": [
 		{"do": "talk", "who": "haru", "goal": "Tell Old Haru who you are"},
-		{"do": "talk", "who": "teacher", "goal": "Find %s"}]},
+		{"do": "talk", "who": "teacher", "goal": "Find %s: "}]},
 	{"id": "umbrella", "name": "What the Umbrella Is For", "doll": true, "steps": [
 		{"do": "count", "where": "meadow", "n": 5, "goal": ""}]},
 	{"id": "washing", "name": "Flying Washing", "doll": true, "steps": [
@@ -28,9 +28,9 @@ const MISSIONS := [
 		{"do": "talk", "who": "shiori", "goal": "Tell Shiori what it said"}]},
 ]
 const COUNTS := {
-	"duelist": ["rainbow", 3, "Make rainbows: BLUE first, then RED"],
-	"guardian": ["thunder", 3, "Block a blow, then let the THUNDER out"],
-	"maiden": ["asked", 3, "Tire a spirit out, then R: ask it along"],
+	"duelist": ["rainbow", 3, "E makes them BLUE. Then cut on: the fifth cut is RED. Or jump and dive"],
+	"guardian": ["thunder", 3, "Block a blow, then strike three times: the third lets the THUNDER out"],
+	"maiden": ["asked", 3, "Your lights tire a spirit out. When its bar is GREEN, R asks it along"],
 }
 const SAID := {
 	"boat.0": ["Another one with an umbrella. Boat's in, then.", "Name? ... Hm. It is in the ledger already. In my hand, too. I don't remember writing it.", {
@@ -41,7 +41,7 @@ const SAID := {
 		"duelist": ["You're the two umbrellas! Hold this plank. No, the other end.", "Rain soaks them, Sun bursts them. BLUE first, then RED. That is all there is to it, and it takes a lifetime.", "West gate, into the puddles. Make three rainbows and we'll call it a lesson."],
 		"guardian": ["You carry that dome like a door. Good.", "Let them hit it. It keeps every blow, and your third swing gives it all back: THUNDER.", "The meadow is behind me. Three thunderclaps. I'll hear them from here."],
 		"maiden": ["You brought the lantern. Good. They come to a light.", "They aren't wicked. Somebody forgot them, that's all. When one is tired, ask it along.", "Puddle Meadow, through the west gate. Make three friends. Take your time."]},
-	"washing.0": ["Did you see it? Five good sheets! FIVE!", "The wind took the lot over the west gate. One is on a roof out there. It is WAVING at me.", "You can jump on roofs. Everything's an umbrella, so everything bounces. Please?"],
+	"washing.0": ["Did you see it? Five good sheets! FIVE!", "The wind took the lot over the west gate. Two are up on roofs out there. They are WAVING at me.", "You can jump on roofs. Everything's an umbrella, so everything bounces. Please?"],
 	"washing.2": ["My sheets! All five! And only one of them has a footprint on it.", "Take a doll off the line. It makes the weather behave. Well. It makes YOU behave better in it."],
 	"drummer.0": ["Listen. ... That is not thunder. That is a drum.", "There is a stone in the meadow with a bolt painted on it. Strike it and he comes. Gorogoro.", "Small ones first, three lots of them. Then him. He only wants to be let in. He is very large about it."],
 	"lamps.0": ["You're the one who sent the drummer home. Then a dark wood won't bother you, love.", "There are five lamps in the Grove. My mother lit them, and hers before. They went out, and now there are things sitting round them.", "East gate. Clear them off and walk up to the lamp. It knows an umbrella when it sees one."],
@@ -84,7 +84,7 @@ static func mend(old: Variant) -> Dictionary:
 					if (k is float or k is int) and not b.did.has(int(k)):
 						b.did.append(int(k))
 		b.owed = clampi(int(old.get("owed", 0)), 0, 4)
-		b.won = clampi(int(old.get("won", 0)), 0, 4)
+		b.won = clampi(int(old.get("won", 0)), -b.owed, 4)  # below nothing: a storm's doll he has yet to take (`Roam.stay`)
 	return b
 
 
@@ -127,7 +127,10 @@ func goal() -> String:
 	if is_at("count"):
 		return COUNTS[job()][2]
 	var g: String = step().get("goal", "")
-	return g % Folk.ALL[who()].name + ", " + String(Folk.ALL[who()].what).to_lower() if g.contains("%s") else g
+	if g.contains("%s"):
+		var what: String = Folk.ALL[who()].what
+		return g % Folk.ALL[who()].name + what.left(1).to_lower() + what.substr(1)
+	return g
 
 
 ## What this one says now.

@@ -9,6 +9,7 @@ const GOLD := Color("ffd25a")
 ## the washing: [x, z]. Two of them hang on roofs, which floor_at finds by itself
 const SHEETS := [Vector2(-12.0, 9.5), Vector2(21.5, -12.5), Vector2(4.5, -8.0), Vector2(0.5, -25.5), Vector2(-18.0, -8.0)]
 const NEAR := 2.7             ## how close he must be to talk
+const CLEAR := 8.4            ## how far from the gate he comes out
 
 var g: Game
 var tale := Tale.new()
@@ -64,18 +65,17 @@ func arrive(id: String, at: Vector3, way: Vector3) -> void:
 	h.tally = {}
 	h.rise(G.world.on_land(at.x, at.z))
 	h.face(way, true)
-	h._safe = h.global_position
 	G.cam.fixed = {}
 	G.cam.behind(h)
 	G.cam.pitch = -0.10
 	g.number = 1
+	g.tough = G.world.tough
 	g.set_ease()
-	g.strength *= G.world.tough
 	g.sunshine = 0.0
 	g.storm_to(G.world.calm)
 	g.go("roam")
 	Snd.music(G.world.song)
-	G.banner.emit(G.world.title, G.world.line, Color("fff0c8"))
+	G.banner.emit(G.world.title, "The five lamps burn, and the wood is itself again" if G.world is Grove and _lit(0) and _lit(4) else G.world.line, Color("fff0c8"))
 	_down = 0.0
 	_dolls_in = 3.0
 	fresh_goal = 0.0
@@ -103,14 +103,26 @@ func fill() -> void:
 			continue
 		var p: Array = G.world.packs[k]
 		packs.append(_pack(Vector3(p[0], 0, p[1]), p[2], k))
+	if G.world is Grove and int(tale.book.m) > 4:
+		# the lamps are free, but it is still a wild wood; and small ones come to sit in the light
+		for k in Grove.LATER.size():
+			var p: Array = Grove.LATER[k]
+			packs.append(_pack(Vector3(p[0], 0, p[1]), p[2], 5 + k))
+		for l: Vector2 in Grove.LAMPS:
+			_pet(["hopper", "sower"][int(absf(l.x)) % 2], l + Vector2(1.8, 1.4), 0.72, 4.0)
 	_things()
 	if G.world is City:
 		for p: Vector2 in [Vector2(-9.5, 9.0), Vector2(12.5, -8.0), Vector2(-27.0, 10.0)]:
-			var f := Foe.wait_at("hopper", G.world.on_land(p.x, p.y), 1.0, G.world.on_land(p.x, p.y), 9.0)
-			f.tame = 1
-			f.scale = Vector3.ONE * 0.8
-			pets.append(f)
+			_pet("hopper", p, 0.8, 9.0)
 	_look_in = 0.0
+
+
+## A small one that lives here and wants nothing.
+func _pet(kind: String, p: Vector2, size: float, leash: float) -> void:
+	var f := Foe.wait_at(kind, G.world.on_land(p.x, p.y), 1.0, G.world.on_land(p.x, p.y), leash)
+	f.tame = 1
+	f.scale = Vector3.ONE * size
+	pets.append(f)
 
 
 func _pack(at: Vector3, kinds: Array, k: int) -> Dictionary:
@@ -210,7 +222,7 @@ func _travel(delta: float) -> void:
 		var way := Vector3.FORWARD
 		for a: Array in g.places[to].gates:
 			if a[2] == (from if to == "city" else "city"):
-				spot = a[0] - a[1] * 3.6
+				spot = a[0] - a[1] * CLEAR  # the gate stays behind the camera, not in front of it
 				way = -a[1]
 		going.there = true
 		arrive(to, spot, way)
@@ -230,6 +242,7 @@ func fell() -> void:
 # ---------------------------------------------------------------- packs
 func _packs(delta: float) -> void:
 	var h: Hero = G.hero
+	var needed := tale.is_at("count")  # his first mission needs somebody to practise on, always
 	for p: Dictionary in packs.duplicate():
 		var was: int = p.foes.size()
 		p.foes = p.foes.filter(func(f: Variant) -> bool: return is_instance_valid(f) and f.alive)
@@ -239,12 +252,14 @@ func _packs(delta: float) -> void:
 				p.there = false
 				p.awake = false
 				p.new = false
-				p.back = 35.0
+				p.back = 7.0 if needed else 30.0
 				if was > 0:
 					_beaten(p)
 			elif p.back < 900.0:
 				p.back -= delta
-				if p.back <= 0.0 and far < 36.0 and (p.new or far > 14.0):
+				if needed:
+					p.back = minf(p.back, 7.0)
+				if p.back <= 0.0 and far < 36.0 and (p.new or far > (9.0 if needed else 14.0)):
 					_settle(p)
 			continue
 		if p.awake:
@@ -298,6 +313,7 @@ func _calm(p: Dictionary) -> void:
 		if is_instance_valid(f) and f.alive:
 			f.idle = true
 			f.hp = f.max_hp
+			f._shed_at = [0.72, 0.38]
 			f._stop()
 			f.go("roam")
 			f._stroll_to = p.at
@@ -345,7 +361,8 @@ func _things() -> void:
 func _touch_things(_delta: float) -> void:
 	var h: Hero = G.hero
 	for t: Array in things:
-		if h.flat_to(t[1]).length() < 1.5 and absf(h.global_position.y - t[1].y) < 2.6:
+		var up: bool = t[1].y > G.world.ground(t[1].x, t[1].z) + 0.8  # on a roof: he has to come up to it
+		if h.flat_to(t[1]).length() < 1.5 and h.global_position.y > t[1].y - (0.7 if up else 2.6) and h.global_position.y < t[1].y + 2.6:
 			things.erase(t)
 			t[0].queue_free()
 			G.fx.drop(t[3])
@@ -411,19 +428,27 @@ func on() -> void:
 	_things()
 
 
-## A storm seen through.
-func weathered() -> void:
+## A storm seen through. Returns what to say about it.
+func weathered() -> Array:
 	tale.book = g.book().tale
 	if tale.is_at("storm"):
-		tale.on()
+		fresh_goal = 0.0
+		return Tale.DONE.get(tale.on().get("id", ""), [])
+	return []
 
 
 ## After a storm he stays where he is.
 func stay() -> void:
 	g.go("roam")
 	g.number = 1
+	g.tough = G.world.tough
 	g.set_ease()
-	g.strength *= G.world.tough
+	if not g.dolls.is_empty():  # the drummer's doll comes along: he can take it later
+		tale.book.owed = int(tale.book.owed) + 1
+		tale.book.won = int(tale.book.won) - 1  # it was the storm's, so it counts as the storm's
+		g._no_dolls()
+		G.write(G.SAVE, G.saved)
+	_dolls_in = 4.0
 	g.storm_to(G.world.calm)
 	Snd.music(G.world.song)
 	fresh_goal = 0.0
@@ -502,7 +527,14 @@ func _where_to() -> Vector3:
 	match s.do:
 		"find": spots = things.map(func(t: Array) -> Vector3: return t[1])
 		"light": spots = (G.world as Grove).lamps.filter(func(l: Array) -> bool: return not l[3]).map(func(l: Array) -> Vector3: return l[0])
-		"count": spots = packs.filter(func(p: Dictionary) -> bool: return p.there or p.new).map(func(p: Dictionary) -> Vector3: return p.at)
+		"count":
+			spots = packs.filter(func(p: Dictionary) -> bool: return p.there or p.new).map(func(p: Dictionary) -> Vector3: return p.at)
+			if spots.is_empty() and not packs.is_empty():  # nobody just now: where they come back first
+				var first: Dictionary = packs[0]
+				for p: Dictionary in packs:
+					if p.back < first.back:
+						first = p
+				spots = [first.at]
 	var best := Vector3.INF
 	for p: Vector3 in spots:
 		if best == Vector3.INF or G.hero.flat_to(p).length() < G.hero.flat_to(best).length():
@@ -549,6 +581,7 @@ func _talk(f: Folk) -> void:
 	h.steer = false
 	h.face(h.flat_to(f.global_position))
 	talking = f
+	_talk_side = Folk.ALL[talking.id].get("side", 1.0)
 	lines = tale.words(f.id)
 	at_line = 0
 	line_t = 0.0
@@ -566,15 +599,26 @@ func _talk_on(delta: float) -> void:
 	var d := (b - a) * Vector3(1, 0, 1)
 	d = d.normalized() if d.length() > 0.1 else talking.dir()
 	var side := d.cross(Vector3.UP)
-	# over his shoulder, on whichever side is freer
-	var at := a + Vector3(0, talking.tall() * 0.72, 0)
-	var eye := b + d * 1.7 + side * 1.55 + Vector3(0, 1.65, 0)
-	if G.world.sight(at, eye) < 1.0 and G.world.sight(at, b + d * 1.7 - side * 1.55 + Vector3(0, 1.65, 0)) >= 1.0:
-		eye = b + d * 1.7 - side * 1.55 + Vector3(0, 1.65, 0)
+	# both of them from the side, a little nearer to his: so nobody's hat is in front of the one who talks
+	var middle := (a + b) * 0.5
+	var at := a.lerp(b, 0.36) + Vector3(0, talking.tall() * 0.62, 0)
+	var eye := Vector3.ZERO
+	var best := -1.0
+	for s: float in [_talk_side, -_talk_side]:
+		var try_ := middle + d * 1.35 + side * s * 2.9 + Vector3(0, 1.45, 0)
+		var free: float = G.world.sight(at, try_)
+		if free > best + 0.05:
+			best = free
+			eye = try_
+			_talk_side = s
+	eye = at.lerp(eye, best)
 	eye.y = maxf(eye.y, G.world.ground(eye.x, eye.z) + 0.6)
-	var goal := Transform3D(Basis.looking_at(at - side * 0.25 - eye), eye)
+	var goal := Transform3D(Basis.looking_at(at - Vector3(0, 0.30, 0) - eye), eye)
 	_eye = _eye.interpolate_with(goal, 1.0 - exp(-7.0 * delta))
 	G.cam.fixed = {"eye": _eye.origin, "at": _eye.origin - _eye.basis.z * 5.0, "fov": 47.0}
+
+
+var _talk_side := 1.0
 
 
 func _say_on() -> void:

@@ -20,6 +20,7 @@ func begin() -> void:
 
 func clean() -> void:
 	super()
+	_spared.clear()
 	for l: Dictionary in lights:
 		G.fx.drop(l.node)
 	lights.clear()
@@ -318,20 +319,51 @@ func _rain(delta: float) -> void:
 			snd("bloom_02", 0.0, 1.0, at)
 
 
+const REACH := 13.0           ## how far she can be heard
+const TIRED := 0.45
+
+
+## Is this one tired enough to come along?
+func tired(m: Actor) -> bool:
+	return m is Foe and m.alive and (m as Foe).tame in [0, 3] and (m as Foe).kind != "tatters" and m.hp <= m.max_hp * TIRED and (m as Foe).state != "arrive"
+
+
+func _nearest_tired() -> Foe:
+	for m: Actor in near(h.global_position, REACH):
+		if tired(m):
+			return m
+	return null
+
+
+func _on_her_mission() -> bool:
+	return G.game.state == "roam" and G.game.roam.tale.is_at("count")
+
+
+## While she learns it, R waits for somebody who can come along: a sprout would not be what Shiori asked for.
+func may(k: String) -> bool:
+	if k == "r" and _on_her_mission() and _nearest_tired() == null:
+		G.hud.say("Nobody near is tired yet. Your lights first, until a bar turns GREEN")
+		return false
+	return true
+
+
+## And then her own lights leave the tired one standing for a moment.
+func spares(m: Actor, opts: Dictionary) -> bool:
+	if not _on_her_mission() or opts.get("turn", false) or not m is Foe or (m as Foe).kind == "tatters":
+		return false
+	if not _spared.has(m):
+		_spared[m] = h.age
+	return h.age - float(_spared[m]) < 6.0
+var _spared := {}
+
+
 ## R: come along.
 func _come_along() -> void:
 	h.face(h.aim, true)
 	var ask := func() -> void:
-		var tired: Foe = null
-		var least := 13.0
-		for m: Actor in near(h.global_position, 13.0):
-			if m is Foe and (m as Foe).tame in [0, 3] and (m as Foe).kind != "tatters" and m.hp <= m.max_hp * 0.45 and (m as Foe).state != "arrive":
-				var l := h.flat_to(m.global_position).length()
-				if l < least:
-					least = l
-					tired = m
-		if tired:
-			turn(tired)
+		var who := _nearest_tired()
+		if who:
+			turn(who)
 		else:
 			befriend("hopper", h.global_position + h.dir().rotated(Vector3.UP, 0.5) * 1.7)
 	var m: Dictionary = Moves.R.m_call
