@@ -46,3 +46,6 @@ The tutorial, the choice of a class and the first glyph are ready for review: br
 
 ### [CLOSED] status | 2026-12-25 23:28 | claude/tutorial | task tutorial | id 20261225-232826-claude-tutorial
 PR 5 (https://github.com/Mawayer/Mitria/pull/5): the tutorial film is recorded and sent to the user, and the frame rate was measured again on the last commit (stand 78, trial 77, city 73). No code changed since the full autotest. Still needs a review by another session.
+
+### [CLOSED] status | 2026-12-26 00:05 | fix/review-pr5 | task review-fixes | id 20261226-000503-fix-review-pr5
+The review findings on PR 4 and PR 5 are fixed and pushed (PR 4 now ac93955, PR 5 now 5f220a6): the untaken doll is saved, a trial left through the menu gives the class its own levels back, and the two splash sounds exist. Full autotest passed on both (429 and 551 checks). PR 5 needs the reviewer to confirm. Made in Mitria-wt/review-fixes; the folder Mitria-wt/tutorial is untouched and so still at e9a685d. docs/bible was not changed.
