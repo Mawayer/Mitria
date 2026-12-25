@@ -6,7 +6,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec3 cloth : source_color = vec3(0.86, 0.17, 0.12);
 uniform vec3 cloth2 : source_color = vec3(0.60, 0.08, 0.10);
 uniform vec3 mark : source_color = vec3(1.0, 0.80, 0.45);
-uniform int pattern = 0;    // 0 plain, 1 flowers, 2 rays, 3 waves, 4 plates of metal, 5 patches
+uniform int pattern = 0;    // 0 plain, 1 flowers, 2 rays, 3 waves, 4 plates of metal, 5 patches, 6 plain and mended twice
 uniform float eye_size = 0.0;
 uniform vec3 iris : source_color = vec3(0.75, 0.08, 0.06);
 uniform float thins = 0.0;  // thins out before the camera (the great ones)
@@ -84,6 +84,14 @@ void fragment() {
 			float seam = min(fract(y), 1.0 - fract(y));
 			base = mix(base, vec3(1.0, 0.95, 0.82), step(0.03, seam) * step(seam, 0.055) * step(0.45, fract(f * 9.0)) * 0.85);
 			base = mix(base, base * 0.6, smoothstep(0.03, 0.0, seam));
+		} else if (pattern == 6) { // a beginner's: every other gore a shade darker, and two patches sewn on
+			float gore = floor(q.x);
+			base = mix(base, cloth2, 0.22 * mod(gore, 2.0));
+			vec2 c = gore == 1.0 ? vec2((f - 0.52) * q.y * 3.4, (q.y - 0.66) * 3.2) : gore == 5.0 || gore == 4.0 ? vec2((f - 0.45) * q.y * 3.4, (q.y - 0.78) * 4.0) : vec2(9.0);
+			float e = max(abs(c.x), abs(c.y));
+			base = mix(base, gore == 1.0 ? mark : vec3(0.86, 0.45, 0.30), step(e, 0.62));
+			base = mix(base, vec3(1.0, 0.97, 0.88), step(0.50, e) * step(e, 0.56) * step(0.45, fract((c.x + c.y) * 5.0)));
+			base = mix(base, cloth2, smoothstep(0.80, 0.93, q.y) * 0.55);
 		}
 		base = mix(base, cloth2 * 0.72, smoothstep(0.035, 0.015, near * (0.25 + q.y)) * 0.85);
 		base = mix(base, cloth2 * 0.85, smoothstep(0.955, 0.975, q.y));

@@ -25,6 +25,7 @@ var job: Job
 var level := {"q": 1, "e": 1, "r": 1, "c": 1}
 var left: Umbrella            ## what each hand holds; the left one only for the Duelist
 var right: Umbrella
+var glyph := Glyphs.new()     ## what the word sewn into his umbrella does
 var cover: Umbrella           ## the one that opens to block and to glide
 var want := Vector3.ZERO      ## where to go, 0 to 1
 var aim := Vector3.FORWARD    ## where to strike
@@ -89,7 +90,7 @@ var _g_was := false
 func begin(what := "duelist") -> void:
 	id = what
 	about = Skills.JOBS[what]
-	level = G.saved.jobs[what].levels
+	level = G.saved.jobs[what].levels if G.saved.jobs.has(what) else {"q": 1, "e": 1, "r": 1, "c": 1}
 	tall = about.tall
 	radius = about.radius
 	rig = Rig.make("hero", tall, Color.WHITE, what)
@@ -105,8 +106,9 @@ func begin(what := "duelist") -> void:
 		u.top_level = true
 		_drawn[u] = 0.0
 	puppet = Puppet.new(rig)
-	job = {"duelist": Duelist, "guardian": Guardian, "maiden": ShrineMaiden}[what].new()
+	job = {"novice": Novice, "duelist": Duelist, "guardian": Guardian, "maiden": ShrineMaiden}[what].new()
 	job.h = self
+	glyph.h = self
 	job.begin()
 	arm(false)
 	rig.grip(false)
@@ -128,6 +130,7 @@ func lv(k: String) -> int:
 ## A new storm, or up again after a fall: nothing of before is left.
 func clean() -> void:
 	job.clean()
+	glyph.clean()
 	cool = {"e": 0.0, "r": 0.0, "c": 0.0}
 	dashes = job.most_dashes()
 	chain = 0
@@ -164,13 +167,14 @@ func step(delta: float) -> void:
 	if dashes < job.most_dashes() and cool.c <= 0.0:
 		dashes += 1
 		cool.c = wait_for("c") if dashes < job.most_dashes() else 0.0
-	if G.game.state in ["wave", "boss"] or G.game.state == "roam" and G.game.awake() > 0:
+	if G.game.state in ["wave", "boss"] or G.game.state in ["roam", "school"] and G.game.awake() > 0:
 		charge(delta * 1.4)
 	_read()
 	_aim()
 	_act(delta)
 	_move(delta)
 	job.step(delta)
+	glyph.step(delta)
 	_rainbows()
 	if guarding:
 		_petal -= delta
@@ -563,6 +567,8 @@ func leap_at(most_far := 4.8, short := 1.45, least := 0.10) -> void:
 
 
 func skill(k: String) -> bool:
+	if not about.has(k):  # the Novice has only one
+		return false
 	if busy() and act.name != "strike":
 		if act.name != "plunge":
 			queued = k
@@ -598,7 +604,7 @@ func refuse(k: String) -> bool:
 
 
 func wait_for(k: String) -> float:
-	return minf(job.waits[k], 1.2) if G.game.state in ["yard", "lesson"] else float(job.waits[k])
+	return minf(job.waits[k], 1.2 if G.game.safe() else (4.0 if G.game.state == "school" else 99.0))
 
 
 func count(what: String) -> void:
@@ -764,6 +770,7 @@ func _burst(at: Vector3, foot: Vector3) -> void:
 		G.fx.burst(at, c, 5, 12.0, 0.17, 0.5, 0.5, 8.0)
 	G.fx.wave(foot, far * 1.2, Color("fff0b8"), 0.5)
 	G.world.bloom(foot, 5.0)
+	glyph.burst(foot)
 	G.fx.quake(0.28)
 	Snd.play("small_bell_0%d" % randi_range(1, 3), at, 2.0, 1.25)
 	Snd.play("mend", at, -4.0, 1.5)
@@ -807,7 +814,7 @@ func hurt(blow: Dictionary) -> float:
 	if not job.stands:
 		cancel()
 	blow = blow.duplicate()
-	blow.amount = 0.0 if G.game.state in ["lesson", "yard"] else float(blow.amount) * G.game.harm
+	blow.amount = 0.0 if G.game.safe() else float(blow.amount) * G.game.harm
 	G.game.blows.append([blow.get("what", ""), minf(blow.amount, hp), G.cam.sees(blow.get("at", global_position) + Vector3(0, 1, 0))])
 	hp = maxf(hp - float(blow.amount), 0.0)
 	untouchable = 0.75
@@ -863,7 +870,7 @@ func _pop(blow: Dictionary, from: Vector3) -> void:
 	G.world.bloom(global_position, 4.5)
 	G.fx.quake(0.35)
 	G.game.bend(0.25, 0.35)
-	G.hud.number(middle() + Vector3(0, 0.9, 0), "POP!", Color("ffe08a"), 1.5, true)
+	G.hud.number(middle() + Vector3(0, 1.7, 0), "POP!", Color("ffe08a"), 1.5, true)
 	Snd.play("guard_break", global_position, 0.0, 1.35)
 	var by: Variant = blow.get("by")
 	for m: Actor in G.game.foes.duplicate():
@@ -925,7 +932,7 @@ func _body(delta: float) -> void:
 		what = "air"
 		legs = "float"
 	elif show_off:
-		what = "parasol" if G.hero == self else "stand"
+		what = "parasol" if G.hero == self or G.game.school.card == id else "stand"
 		legs = "clip"
 		half = 0.09
 	elif armed:

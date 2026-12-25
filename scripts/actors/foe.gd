@@ -8,7 +8,8 @@ const KINDS := {
 	"spitter": {"name": "Spitter", "look": "kid_teal", "size": 1.08, "hp": 44.0, "speed": 3.8, "near": 9.5, "rest": 1.7, "foot": Color("2d4f8a"), "iris": Color("1f6fd0")},
 	"whirler": {"name": "Whirler", "look": "kid_plum", "size": 2.0, "hp": 190.0, "speed": 3.4, "near": 7.0, "rest": 2.0, "foot": Color("4a2a78"), "iris": Color("e0901c")},
 	"sower": {"name": "Sower", "look": "kid_leaf", "size": 1.14, "hp": 50.0, "speed": 3.6, "near": 8.0, "rest": 2.1, "foot": Color("5a4a22"), "iris": Color("c0386a")},
-	"tatters": {"name": "Old Tatters", "look": "tatters", "size": 3.3, "hp": 900.0, "speed": 2.7, "near": 7.5, "rest": 2.0, "foot": Color("3a2a30"), "iris": Color("e8b030")},
+	"straw": {"name": "Straw Man", "look": "straw", "size": 1.22, "hp": 46.0, "speed": 0.0, "near": 3.0, "rest": 2.0, "foot": Color("9a7434"), "iris": Color("6a5030")},
+	"tatters": {"name": "Old Tatters", "look": "tatters", "size": 3.3, "hp": 1040.0, "speed": 2.7, "near": 7.5, "rest": 2.0, "foot": Color("3a2a30"), "iris": Color("e8b030")},
 }
 const HOP := 0.52
 
@@ -43,7 +44,7 @@ var _blink := 1.0
 var _thinned := 0.0
 var _between := 0.0
 var _unseen := 0.0            ## out of his view for so long: they wait a while before they jump at his back
-var tame := 0                 ## the lesson: 1 dozes, 2 only jumps, and neither can be beaten; 3 the yard: it can be tired out
+var tame := 0                 ## the lesson: 1 dozes, 2 only jumps, and neither can be beaten; 3 the yard: it can be tired out; 4 straw: it stands there until it falls
 var prey: Actor               ## who it is after: the hero, or a friend of his who is nearer
 var ink := Fx.DANGER          ## the colour of its warnings
 var slowed := 0.0             ## seconds
@@ -344,7 +345,7 @@ func step(delta: float) -> void:
 
 
 func _roam(delta: float, d: Vector3, dist: float) -> void:
-	if tame in [1, 3]:
+	if tame in [1, 3, 4]:
 		pivot.position.y = 0.0
 		return
 	var near: float = about.near
@@ -489,7 +490,7 @@ func _land_on() -> void:
 		G.fx.dust(global_position, 22, 3.0)
 		G.fx.petals(global_position + Vector3(0, 0.6, 0), Color("c8a070"), 24, 9.0, 1.4)
 		Snd.play("drum_slam", global_position, -4.0, 1.2)
-	for h: Actor in [G.hero] + G.game.pals:
+	for h: Actor in G.game.ours():
 		if h.alive and flat_to(h.global_position).length() < _leap_wide() + h.radius * 0.5 and absf(h.global_position.y - global_position.y) < 1.2:
 			_touch(0.5 if not great else 1.0, 6.0 if not great else 9.0, h)
 
@@ -501,6 +502,8 @@ func _touch(hearts: float, knock: float, who: Actor = prey) -> void:
 
 ## Who it goes for next.
 func whom() -> Actor:
+	if is_instance_valid(G.game.ward) and age - touched > 4.0 and tame == 0:
+		return G.game.ward  # they are after the little one, until somebody hits them
 	var best: Actor = G.hero
 	var far := flat_to(G.hero.global_position).length() if G.hero.alive else 60.0
 	for f: Actor in G.game.pals:
@@ -587,7 +590,8 @@ func hurt(blow: Dictionary) -> float:
 		vel.y = blow.lift
 		grounded = false
 	var steady: bool = kind == "tatters" and age - _dazed_at < (7.0 if not blow.get("popped", false) else 3.0)
-	if blow.has("daze") and not steady and (blow.get("popped", false) or not heavy or state != "spin"):
+	var set_: bool = state == "spin" or kind == "tatters" and state == "wind"  # only a POP stops what it has begun
+	if blow.has("daze") and not steady and (blow.get("popped", false) or not heavy or not set_):
 		_dazed_at = age
 		_stop()
 		wait = blow.daze * (1.3 if blow.get("popped", false) else 1.0)

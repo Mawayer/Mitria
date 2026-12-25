@@ -41,7 +41,8 @@ Hearts, not numbers: a small blow costs half a heart, a heavy one a whole one or
 | `Q` `E` `R` `C` | The skills; `Shift` is also `C` |
 | `Space` | Jump, jump again, glide |
 | `Tab` or wheel button | Keep looking at one foe |
-| `F` or `Enter` | Talk, use, go on |
+| `F` or `Enter` | Talk, open, use, go on |
+| `G` | The glyphs, once you have found one |
 | `Esc` | Pause |
 
 ## Three ways to have a storm

@@ -16,11 +16,17 @@ people's oldest friends, and some of them have gone wild. Godot 4.8, GDScript, m
 meadow comes into flower.
 
 **Parasol** is the first city, under the last great umbrella. Its gates lead to **Puddle Meadow** and **the Grove**,
-where packs of umbrella spirits mind their own business until you come close. Six missions lead from the quay to Old
+where packs of umbrella spirits mind their own business until you come close. Seven missions lead from the quay to Old
 Tatters, who has been waiting in the Grove for a very long time. They are kept for each class by itself.
 
 The Drum Stone in the meadow calls the storm, and so does the title page. One storm is three waves of umbrella spirits, then Gorogoro, the thundercloud with the drum. There are three storms,
 then they come round again darker, quicker and stronger.
+
+## The start
+
+Everybody starts on **the Umbrella Stand** as a Novice with one plain umbrella: about ten minutes of first lessons, then a
+short fight with each of the three classes, as often as you like. You take one umbrella and Old Haru rows you to Parasol.
+Later characters can skip it, all of it or only the lessons. "Lessons and trial fights" on the title page leads back.
 
 ## The three classes
 
@@ -48,7 +54,8 @@ skill is ready quickly, nothing can be lost, and the keys 1 to 4 set the level.
 **Colours mean one thing each.** Blue soaks, red bursts what is soaked, yellow is thunder, green is a friend, pale is a
 plain hit, and pink on the ground is where it is about to hurt.
 
-The first start with each class begins with a short lesson. Enter skips it. Progress is kept in `user://mitria.json`; what was kept when the game was called Sunshower comes along by itself.
+The first time a class comes to the meadow, a short lesson shows what its trial fight has not. Enter skips it. The third mission
+is a chest with the first **glyph** in it: Rain, a word to sew into the umbrella (G), that does something else for each class. Progress is kept in `user://mitria.json`; what was kept when the game was called Sunshower comes along by itself.
 
 ## Keys
 
@@ -60,7 +67,8 @@ The first start with each class begins with a short lesson. Enter skips it. Prog
 | Q, E, R | The three skills |
 | C or Shift | The dash |
 | Space | Jump, jump again, hold to glide. Every umbrella roof throws you up |
-| F | Talk to somebody, strike the Drum Stone. F, Space or a click go on in a talk |
+| G | The glyphs, once you have found one |
+| F | Talk to somebody, open a chest, strike the Drum Stone. F, Space or a click go on in a talk |
 | Esc | Pause, skills, keys, settings, back to Parasol |
 
 Three isles float beyond the edge. On each an umbrella is asleep: the fork, the pike and the wand. Waking one gives a
@@ -73,6 +81,8 @@ heart for good. They are ideas for later classes and cannot be fought with yet.
 | `scripts/actors/umbrella.gd`, `shaders/canopy.gdshaderinc` | Every umbrella: one shape that folds by a number. A new weapon starts as a line in `KINDS` |
 | `scripts/jobs/skills.gd` | The three classes as one table: names, words, colours, hearts and the four levels of every skill |
 | `scripts/jobs/duelist.gd`, `guardian.gd`, `shrine_maiden.gd` | What each skill does at each level. `job.gd` is what they share |
+| `scripts/jobs/novice.gd`, `novice_moves.gd` | The beginner: three blows and the Gust |
+| `scripts/jobs/glyphs.gd` | What a glyph does for each class, and which are found and sewn in |
 | `scripts/actors/hero.gd` | What all three do alike: walk, jump, glide, guard, hit and be hit |
 | `scripts/actors/moves.gd`, `scripts/jobs/*_moves.gd` | The moves as key poses, and the paint the edges leave (below) |
 | `scripts/actors/clothes.gd`, `rig.gd` | One body, three heroes: dyed clothes, a hat, plates, buns and a bow |
@@ -81,9 +91,10 @@ heart for good. They are ideas for later classes and cannot be fought with yet.
 | `shaders/trail.gdshader` | The paint: a ribbed, scalloped slice of umbrella paper |
 | `scripts/actors/foe.gd`, `boss.gd` | The spirits and the drummer |
 | `scripts/world/world.gd` | What every place shares: the land, flowers, roofs that throw you up, gates. Made in code when the game starts |
-| `scripts/world/city.gd`, `meadow.gd`, `grove.gd` | The three places: how high they are, what stands on them, who lives there |
+| `scripts/world/stand.gd`, `city.gd`, `meadow.gd`, `grove.gd` | The four places: how high they are, what stands on them, who lives there |
 | `scripts/world/skies.gd` | The sky, clouds and rain over all of them |
 | `scripts/core/roam.gd` | Walking about: gates, talk, packs, what missions leave lying about, where to go next |
+| `scripts/core/school.gd` | The first lessons (`STEPS`), the trial fights (`TRIALS`) and taking an umbrella |
 | `scripts/core/tale.gd` | The missions as one table, and everything the townspeople say |
 | `scripts/actors/folk.gd` | The seven townspeople |
 | `scripts/core/game.gd` | The storm: lessons (`LESSONS`), waves (`STORMS`), dolls, boss, practice, winning and losing |
@@ -123,13 +134,14 @@ made in code.
 
 | Option | What it does |
 |---|---|
-| `--check=rules` | Each move and every level of every skill against what it promises. `--part=body`, `duelist`, `guardian` or `maiden` runs one part |
-| `--check=keys` | The same through real key presses and mouse clicks; needs a window. `--part=lesson`, `menu`, `roam` or a class |
+| `--check=rules` | Each move and every level of every skill against what it promises. `--part=body`, `duelist`, `guardian`, `maiden` or `glyph` runs one part |
+| `--check=keys` | The same through real key presses and mouse clicks; needs a window. `--part=lesson`, `menu`, `roam`, `school` or a class |
+| `--check=school` | A beginner does every first lesson the way its line says, wins the three trials, takes an umbrella, skips it all the next time. `--check=paced --reads=3` measures how long it is for somebody who reads |
 | `--check=tale` | Plays every mission from the quay to the end. `--job=maiden` chooses the class |
-| `--check=taught` | Plays each class's first mission knowing only what the goal line says, times Old Tatters, and leaves by the gate after a won storm |
+| `--check=taught` | Plays each class's first mission and the glyph's lesson knowing only what the line says, times Old Tatters, and leaves by the gate after a won storm |
 | `--check=people` | Five kinds of player play a storm: `--who=masher,both,turtle,new,good`, `--ease=gentle`. Shows what hit them |
 | `--check` | A simple pilot plays a whole storm (`--storm=3` for a later one). `--check=idle` stands still and must lose. `--job=maiden --level=4` choose the class and its levels, here and above |
 | `--check=stalls` | The drummer on a machine that chokes: pauses of up to two seconds thrown in |
-| `--bench` | Frame rate in the meadow, in a wave and against the drummer. `--only=city,grove,pack` measures the city and the Grove |
-| `--shots=title,trio,skills --out=<folder>` | Pictures of set scenes (`city`, `folk`, `grove`, `roam`, `new_foes`, `ways` for the places); `--shots=moves` puts the moves on sheets (above) |
-| `--film` | All three classes, their skills and a fight each (`--only=guardian`) |
+| `--bench` | Frame rate in the meadow, in a wave and against the drummer. `--only=city,grove,pack,stand,trial` measures the other places |
+| `--shots=title,trio,skills --out=<folder>` | Pictures of set scenes (`stand`, `card`, `school`, `glyph` for the start; `city`, `folk`, `grove`, `roam`, `new_foes`, `ways` for the places); `--shots=moves` puts the moves on sheets (above) |
+| `--film` | All three classes, their skills and a fight each (`--only=guardian`). `--only=school` is the tutorial, `--only=tour` the city and the fields |

@@ -49,6 +49,7 @@ var rainbow_want := 0.25
 var rain := 0.35
 var bolt := 0.0
 var ground_paint := "ground"
+var blossoms := 2600          ## how many flowers grow on it
 var _rng := RandomNumberGenerator.new()
 var _bloom := PackedByteArray()
 var _soft := PackedFloat32Array()
@@ -762,7 +763,7 @@ func _flowers() -> void:
 		c.idx.append_array([c.point(Vector3(cos(a), 0, sin(a)) * 0.035 + Vector3(0, 0.292, 0), Vector3.UP, gold), c.point(Vector3(cos(a + PI / 3), 0, sin(a + PI / 3)) * 0.035 + Vector3(0, 0.292, 0), Vector3.UP, gold), c.point(Vector3(0, 0.305, 0), Vector3.UP, gold)])
 	var spots := []
 	var tries := 0
-	while spots.size() < 2600:
+	while spots.size() < blossoms:
 		var a := _rng.randf() * TAU
 		var r := sqrt(_rng.randf()) * 43.0
 		var at := on_land(cos(a) * r, sin(a) * r)

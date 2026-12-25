@@ -8,6 +8,7 @@ const QUAY := Vector3(0, 0, 51)
 const GOLD := Color("ffd25a")
 ## the washing: [x, z]. Two of them hang on roofs, which floor_at finds by itself
 const SHEETS := [Vector2(-12.0, 9.5), Vector2(21.5, -12.5), Vector2(4.5, -8.0), Vector2(0.5, -25.5), Vector2(-18.0, -8.0)]
+const CHEST := Vector2(1.0, -3.5)  ## where Daikichi's came down, in the meadow
 const NEAR := 2.7             ## how close he must be to talk
 const CLEAR := 8.4            ## how far from the gate he comes out
 
@@ -15,6 +16,7 @@ var g: Game
 var tale := Tale.new()
 var packs: Array = []         ## {at, kinds, foes, there, awake, back, k}
 var things: Array = []        ## the washing: [node, where, which, its light]
+var chest: Chest
 var talking: Folk
 var lines: Array = []
 var at_line := 0
@@ -42,8 +44,7 @@ func begin() -> void:
 	var new_: bool = int(tale.book.m) == 0 and int(tale.book.s) == 0
 	going = {}
 	arrive("city", QUAY if new_ else SQUARE, Vector3.FORWARD)
-	if new_ and not G.saved.walked:
-		g._teach_begin("steps")
+
 
 
 ## Back to Parasol, from wherever he is.
@@ -98,12 +99,14 @@ func fill() -> void:
 				grove.light(k, true)
 		if tale.is_at("beat"):
 			packs.append(_pack(Vector3(Grove.LAIR.x, 0, Grove.LAIR.y), ["tatters"], 9))
+	if G.world is Meadow and tale.is_at("chest"):
+		packs.append(_pack(Vector3(CHEST.x, 0, CHEST.y), ["hopper", "spitter", "hopper"], 8))
 	for k in G.world.packs.size():
 		if G.world is Grove and _lit(k):
 			continue
 		var p: Array = G.world.packs[k]
 		packs.append(_pack(Vector3(p[0], 0, p[1]), p[2], k))
-	if G.world is Grove and int(tale.book.m) > 4:
+	if G.world is Grove and tale.past("lamps"):
 		# the lamps are free, but it is still a wild wood; and small ones come to sit in the light
 		for k in Grove.LATER.size():
 			var p: Array = Grove.LATER[k]
@@ -130,7 +133,7 @@ func _pack(at: Vector3, kinds: Array, k: int) -> Dictionary:
 
 
 func _lit(k: int) -> bool:
-	return int(tale.book.m) > 4 or tale.is_at("light") and (tale.book.did as Array).has(k)
+	return tale.past("lamps") or tale.is_at("light") and (tale.book.did as Array).has(k)
 
 
 ## Nothing of this place stays when he leaves it.
@@ -140,6 +143,7 @@ func pack_up() -> void:
 		t[0].queue_free()
 		G.fx.drop(t[3])
 	things.clear()
+	_no_chest()
 	for f: Foe in pets:
 		f.queue_free()
 	pets.clear()
@@ -171,6 +175,8 @@ func tick(delta: float) -> void:
 	_packs(delta)
 	_touch_things(delta)
 	_count()
+	if tale.is_at("sew") and g.book().glyph != "":
+		on()
 	_dolls(delta)
 	_look_in -= delta
 	if _look_in <= 0.0:
@@ -242,7 +248,7 @@ func fell() -> void:
 # ---------------------------------------------------------------- packs
 func _packs(delta: float) -> void:
 	var h: Hero = G.hero
-	var needed := tale.is_at("count")  # his first mission needs somebody to practise on, always
+	var needed := tale.counted() != ""  # his first mission and the glyph's need somebody to practise on, always
 	for p: Dictionary in packs.duplicate():
 		var was: int = p.foes.size()
 		p.foes = p.foes.filter(func(f: Variant) -> bool: return is_instance_valid(f) and f.alive)
@@ -332,6 +338,10 @@ func _beaten(p: Dictionary) -> void:
 			f.hurt({"amount": 9999.0, "heavy": true})
 		on()
 		G.hud.say("\"Aki?\" it says. Only that. Then it goes up, very slowly")
+	elif p.k == 8:
+		p.back = 999.0
+		_look_in = 0.0
+		G.hud.say("They have gone up. Now the chest")
 	elif G.world is Grove and tale.is_at("light"):
 		p.back = 120.0
 
@@ -343,6 +353,12 @@ func _things() -> void:
 		t[0].queue_free()
 		G.fx.drop(t[3])
 	things.clear()
+	# the chest stands there while its mission lasts, and stays open when he has been at it
+	if G.world is Meadow and tale.mission().get("id", "") == "chest" and int(tale.book.s) > 0:
+		if chest == null:
+			var at: Vector3 = G.world.on_land(CHEST.x, CHEST.y)
+			chest = Chest.put(at, 0.35, not tale.is_at("chest"))
+			G.world.rounds.append([at.x, at.z, 0.85, at.y - 1.0, at.y + 0.95])
 	if not (tale.is_at("find") and G.world.id == tale.step().where):
 		return
 	for k in SHEETS.size():
@@ -356,6 +372,33 @@ func _things() -> void:
 		var node: MeshInstance3D = G.world.show_mesh(c.mesh(World.paint.prop), Transform3D(Basis(Vector3.UP, k * 1.3), at))
 		G.world.show_mesh(City.cloth(1.15, 1.25, [Color("fffaf2"), World.RED[0], Color("cfe6f6"), World.PINK[0], Color("fffaf2")][k], [World.BLUE[0], Color("fffaf2"), World.TEAL[0], Color("fffaf2"), World.GOLD[0]][k]), Transform3D(Basis.IDENTITY, Vector3(0, 1.68, 0.03)), node)
 		things.append([node, at, k, G.fx.beam(at, 0.45, 9.0, GOLD, 0.0, 0.5)])
+
+
+func _no_chest() -> void:
+	if chest == null:
+		return
+	chest.queue_free()
+	chest = null
+	for i in range(G.world.rounds.size() - 1, -1, -1):
+		var r: Array = G.world.rounds[i]
+		if r[0] == CHEST.x and r[1] == CHEST.y:
+			G.world.rounds.remove_at(i)
+
+
+## Those who sit on the chest have gone up.
+func chest_free() -> bool:
+	return chest != null and chest.shut and not packs.any(func(p: Dictionary) -> bool: return p.k == 8 and (p.there or p.new))
+
+
+func _open_chest() -> void:
+	chest.open_up()
+	Glyphs.find(chest.word)
+	G.hero.face(G.hero.flat_to(chest.global_position))
+	G.fx.beam(chest.global_position, 0.9, 26.0, Glyphs.ALL[chest.word].col, 2.4, 0.9)
+	G.fx.petals(chest.global_position + Vector3(0, 0.8, 0), Color("fffdf4"), 26, 5.0)  # it was a flour chest once
+	Snd.play("awaken", chest.global_position, -2.0, 1.25)
+	near = {}
+	on()
 
 
 func _touch_things(_delta: float) -> void:
@@ -401,12 +444,12 @@ func _one(k: int, at: Vector3) -> void:
 
 ## Rainbows, thunderclaps or new friends: whatever his class is about.
 func _count() -> void:
-	if not tale.is_at("count") or G.world.id == "city":
+	if tale.counted() == "" or G.world.id == "city":
 		return
-	var now := int(G.hero.tally.get(Tale.COUNTS[G.hero.id][0], 0))
+	var now := int(G.hero.tally.get(tale.counted(), 0))
 	if now < _seen:
 		_seen = now
-	while _seen < now and tale.is_at("count"):
+	while _seen < now and tale.counted() != "":
 		_seen += 1
 		_one(tale.have(), G.hero.global_position)
 
@@ -418,7 +461,7 @@ func on() -> void:
 	fresh_goal = 0.0
 	_look_in = 0.0
 	_dolls_in = 3.2
-	_seen = int(G.hero.tally.get(Tale.COUNTS[G.hero.id][0], 0))
+	_seen = int(G.hero.tally.get(tale.counted(), 0))
 	if m.is_empty() or not Tale.DONE.has(m.id):
 		Snd.play("chime", Vector3.INF, -4.0, 1.1)
 	else:
@@ -495,6 +538,8 @@ func _look_round() -> void:
 	if G.world is Meadow and h.flat_to(Meadow.DRUM).length() < 3.0 and g.awake() == 0:
 		var n := int(g.book().storm)
 		near = {"do": "drum", "line": "Strike the drum: it calls storm %d" % n}
+	if tale.is_at("chest") and chest_free() and h.flat_to(chest.global_position).length() < 2.8:
+		near = {"do": "chest", "line": "Open the chest"}
 	aim = _where_to()
 	_mark_aim()
 
@@ -504,7 +549,7 @@ func _where_to() -> Vector3:
 	var s := tale.step()
 	if s.is_empty():
 		return Vector3.INF
-	var place: String = s.get("where", "city")
+	var place := tale.place(G.world.id)
 	if place != G.world.id:
 		var to := place if G.world.id == "city" else "city"
 		for a: Array in G.world.gates:
@@ -522,12 +567,15 @@ func _where_to() -> Vector3:
 			return G.world.on_land(Meadow.DRUM.x, Meadow.DRUM.z)
 		"beat":
 			return G.world.on_land(Grove.LAIR.x, Grove.LAIR.y)
+		"chest":
+			aim_name = "The chest"
+			return G.world.on_land(CHEST.x, CHEST.y)
 	# otherwise whatever is nearest of what he looks for
 	var spots := []
 	match s.do:
 		"find": spots = things.map(func(t: Array) -> Vector3: return t[1])
 		"light": spots = (G.world as Grove).lamps.filter(func(l: Array) -> bool: return not l[3]).map(func(l: Array) -> Vector3: return l[0])
-		"count":
+		"count", "use":
 			spots = packs.filter(func(p: Dictionary) -> bool: return p.there or p.new).map(func(p: Dictionary) -> Vector3: return p.at)
 			if spots.is_empty() and not packs.is_empty():  # nobody just now: where they come back first
 				var first: Dictionary = packs[0]
@@ -568,6 +616,8 @@ func use() -> void:
 		_say_on()
 	elif near.get("do") == "talk":
 		_talk(near.who)
+	elif near.get("do") == "chest":
+		_open_chest()
 	elif near.get("do") == "drum":
 		Snd.play("drum_slam", G.hero.global_position, 0.0, 0.9)
 		G.fx.wave(G.world.on_land(Meadow.DRUM.x, Meadow.DRUM.z), 12.0, GOLD, 0.8)
@@ -575,14 +625,20 @@ func use() -> void:
 
 
 func _talk(f: Folk) -> void:
+	tell(f, tale.words(f.id))
+
+
+## Somebody says these lines to him; `after` is what happens then.
+func tell(f: Folk, what: Array, after := Callable()) -> void:
 	var h: Hero = G.hero
+	_after = after
 	h.cancel()
 	h.guard(false)
 	h.steer = false
 	h.face(h.flat_to(f.global_position))
 	talking = f
 	_talk_side = Folk.ALL[talking.id].get("side", 1.0)
-	lines = tale.words(f.id)
+	lines = what
 	at_line = 0
 	line_t = 0.0
 	near = {}
@@ -619,6 +675,7 @@ func _talk_on(delta: float) -> void:
 
 
 var _talk_side := 1.0
+var _after := Callable()      ## what comes when these words are over
 
 
 func _say_on() -> void:
@@ -636,5 +693,9 @@ func _say_on() -> void:
 	G.hero.steer = true
 	G.hero.clicked = true
 	G.cam.let_go()
-	if tale.is_at("talk") and f.id == tale.who():
+	if _after.is_valid():
+		var then := _after
+		_after = Callable()
+		then.call()
+	elif tale.is_at("talk") and f.id == tale.who():
 		on()

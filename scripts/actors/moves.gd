@@ -336,6 +336,7 @@ static func _all() -> Dictionary:
 	var out := TWINS.duplicate()
 	out.merge(GuardianMoves.ALL)
 	out.merge(MaidenMoves.ALL)
+	out.merge(NoviceMoves.all())
 	return out
 
 

@@ -40,7 +40,7 @@ A thundercloud with a drum, as large as a house and as touchy as a child. He was
 
 ## The hero
 
-Comes ashore at Haru's Landing in a boat that is an umbrella upside down. Haru writes the name into his ledger. It is already there, in his own hand, and he doesn't remember writing it. **Open:** why.
+Learns the trade on the Umbrella Stand, a small isle with a plain umbrella for everybody, and takes one of three there. Then comes ashore at Haru's Landing in a boat that is an umbrella upside down. Haru writes the name into his ledger. It is already there, in his own hand, and he doesn't remember writing it. **Open:** why.
 
 ## What stays from the old story
 

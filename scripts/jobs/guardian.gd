@@ -166,10 +166,12 @@ func blocked(_blow: Dictionary, spot: Vector3) -> void:
 	store(1)
 	snd("dome_0%d" % randi_range(1, 2), -2.0, 1.15)
 	G.fx.ring(spot, Hero.STEEL, 0.6, 0.25, 1.6)
+	h.glyph.took()
 
 
 func popped(_blow: Dictionary, spot: Vector3) -> void:
 	store(MOST)
+	h.glyph.took()
 	snd("dome_01", 1.0, 0.95)
 	for m: Actor in near(h.global_position, 5.0):
 		G.fx.zap(spot, m.middle(), Hero.BOLT, 0.18, 0.26)
@@ -188,6 +190,7 @@ func saves(blow: Dictionary) -> bool:
 	(shelter.node as Umbrella).open = 1.12
 	snd("dome_0%d" % randi_range(1, 2), -3.0, 1.0, spot)
 	h.count("sheltered")
+	h.glyph.took()
 	return true
 
 

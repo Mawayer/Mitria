@@ -12,6 +12,7 @@ const KINDS := {
 ## What the hero wears in each class: the painting (tools/dye_clothes.py) and the skirt: how long, how flared, how far
 ## open in front. Hats and the like are in clothes.gd.
 const DRESS := {
+	"novice": {"paint": "hero_novice", "long": 0.92, "flare": 0.40, "gap": 0.34, "hood": false, "ink": Color(0.26, 0.17, 0.12)},
 	"duelist": {"paint": "hero_duelist", "long": 1.02, "flare": 0.44, "gap": 0.42, "hood": true, "ink": Color(0.16, 0.08, 0.16)},
 	"guardian": {"paint": "hero_guardian", "long": 0.80, "flare": 0.62, "gap": 0.30, "hood": false, "ink": Color(0.17, 0.09, 0.14)},
 	"maiden": {"paint": "hero_maiden", "long": 1.42, "flare": 0.74, "gap": 0.10, "hood": false, "ink": Color(0.40, 0.22, 0.20)},
