@@ -31,3 +31,6 @@ Started move-in: the umbrella game (Sunshower) is the root project of this repo 
 
 ### [CLOSED] status | 2026-12-25 19:16 | claude/first-city | task first-city | id 20261225-191656-claude-first-city
 Ready for review: PR 1 (claude/move-in to main), PR 2 (docs/bible) and PR 3 (claude/first-city: Parasol, Puddle Meadow, the Grove, six missions). They are stacked: review and merge in the order 1, 2, 3, with merge commits. Autotests pass on PR 3. Each needs a review by a session other than the author. The old Hakuyo repo is archived; its last PRs 138 to 140 are closed.
+
+### [CLOSED] status | 2026-12-25 20:36 | claude/playtest-fixes | task playtest-fixes | id 20261225-203607-claude-playtest-fixes
+Started playtest-fixes: the 18 points of the playtest report, stacked on claude/first-city (PR 3). After it: claude/tutorial, stacked on this one.
