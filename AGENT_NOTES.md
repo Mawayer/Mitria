@@ -40,3 +40,6 @@ PR 4 (https://github.com/Mawayer/Mitria/pull/4) is ready for review: the 18 play
 
 ### [CLOSED] status | 2026-12-25 21:37 | claude/tutorial | task tutorial | id 20261225-213705-claude-tutorial
 Working on claude/tutorial (on top of claude/playtest-fixes): the Umbrella Stand with first lessons and trial fights, the Novice, glyphs from a quest chest. It touches scripts/core (school, tale, roam, game, main, check), scripts/ui/hud.gd, scripts/jobs and docs/bible.
+
+### [CLOSED] status | 2026-12-25 21:55 | claude/tutorial | task tutorial | id 20261225-215515-claude-tutorial
+The tutorial, the choice of a class and the first glyph are ready for review: branch claude/tutorial, PR into claude/playtest-fixes (stacked on PR 4). Full autotest passed (544 checks in 13 passes). It needs a review by another session. Not done yet: a film of the tutorial.
