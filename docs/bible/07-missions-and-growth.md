@@ -28,7 +28,7 @@ If all three waves end before you have demonstrated the class's three hints, two
 
 When you take an umbrella you become that class, and Old Haru rows you to Parasol. The first time a class enters Puddle Meadow (or starts Storm 1 directly), a short class lesson teaches what its trial fight did not: if you completed that class's trial, the meadow lesson drops from five steps down to two (`C` and `Q`), and `Enter` skips it.
 
-**Later characters can skip the tutorial** (**Built**): starting a second or third class from the title page offers *Straight to Parasol*, *First the lessons* (now skippable with `Enter` or Pause → *Skip the lessons*), or *Only the trial fights*. Any returning player can also revisit the Umbrella Stand through **Lessons and trial fights** on the title page. A brand-new player cannot skip the first lessons (though reaching the shrine court saves lesson completion so quitting before choosing drops them straight back at the three umbrellas).
+**Later characters can skip the tutorial** (**Built**): starting a second or third class from the title page offers *Straight to Parasol*, *First the lessons* (now skippable with `Enter` or Pause → *Skip the lessons*), or *Only the trial fights*. Any returning player can also revisit the Umbrella Stand through **Lessons and trial fights** on the title page. A brand-new player cannot skip the first lessons (though lesson completion is saved once you have talked to Old Haru in the court, so quitting before choosing then drops them straight back at the three umbrellas).
 
 ## Missions
 
@@ -78,6 +78,6 @@ Storms give at most four storm dolls per storm number (so replaying Storm 1 fore
 **Built.** The Drum Stone in Puddle Meadow calls the storm, or *Straight into the storm* on the title page.
 
 - **Structure:** three waves (each arriving in two groups: the second drops when one or none of the first remains), then **Gorogoro**.
-- **Escalation:** there are three distinct storm layouts, then they loop darker, faster (up to 1.35×), tougher (up to 2.2× HP) and with extra hoppers and spitters. Ambient lightning strikes begin in Storm 2 Wave 3, and run from Wave 1 in Storm 3 and beyond.
+- **Escalation:** there are three distinct storm layouts, then they loop darker, faster (up to 1.35×), tougher (up to 2.2× HP) and with extra hoppers and spitters. Ambient lightning follows the three layouts: none in the first, from wave 3 in the second, from wave 1 in the third. It repeats with them, so Storm 4 has none, Storm 5 starts at wave 3 and Storm 6 at wave 1.
 - **Five storm goals:** beating Gorogoro scores up to five open gold umbrellas (best score per storm is saved): never fell, lost no more than 3 hearts, the class goal (10 rainbows for Duelist, 10 thunderclaps for Guardian, 8 friends made for Shrine Maiden), 4 blows thrown back (`POP`), and half the meadow in flower.
 - **Practice ground:** on the title page, opens Puddle Meadow with five immortal spirits (one hopper that jumps so you can test Guard and `POP`), fast cooldowns (1.2 s), fast Q fill, passive healing, and keys `1` to `4` to test every skill at levels I to IV without saving changes.

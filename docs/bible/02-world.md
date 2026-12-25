@@ -60,7 +60,7 @@ Mitria is a sky full of isles. You walk on them, and travel between them by sky 
 
 | Place | What it could be |
 | --- | --- |
-| **The Hollow Trunk** | Under the Grove; proposed as the first dungeon, leaning to Forest glyphs and Forest Archer shards |
+| **The Hollow Trunk** | Under the Grove; the first dungeon (**Planned**), leaning to Leaf glyphs and Forest Archer shards |
 | **Tide Cave** | A sea cave under Haru's Landing, wet to the ceiling. A dungeon |
 | **The Drum Loft** | Up in Gorogoro's own cloud. A dungeon |
 | **Pine Shore** | A long beach of pines, a third field |
