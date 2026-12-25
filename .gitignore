@@ -1,0 +1,31 @@
+# Godot's cache (made again by itself). Keep *.import and *.uid files tracked: Godot needs them.
+.godot/
+*.tmp
+
+# Exports
+/build/
+/exports/
+/android/
+
+# Local pictures, logs and run results
+/shots/
+*.log
+*.avi
+
+# The agent notes live only on branch agent-notes (its own worktree)
+/AGENT_NOTES.md
+
+# Merge leftovers
+*.orig
+*.rej
+
+# Personal editor and agent settings
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+__pycache__/
