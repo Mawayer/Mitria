@@ -37,12 +37,12 @@ The hit is the loudest part of an attack. A warning must be heard in a crowd. Re
 
 ## Music
 
-**Built**, played by code out of notes (`tools/make_music.py`). Nobody has listened to it yet.
+**Built**, synthesized in code out of notes (`tools/make_music.py`, packed as OGG). **Open:** awaiting a full listening review by the user, and whether the Umbrella Stand keeps sharing `city`.
 
 | Piece | Where | Like |
 | --- | --- | --- |
-| `city` | Parasol | A market street: squeeze box, music box, plucked strings |
-| `meadow` | Puddle Meadow | Running through wet grass: whistle and marimba |
+| `city` | Title screen, the Umbrella Stand and Parasol | A market street: squeeze box, music box, plucked strings |
+| `meadow` | Puddle Meadow, waves 1–3 of a storm and Practice ground | Running through wet grass: whistle and marimba |
 | `grove` | The Grove | A low pipe, a music box far off, drops |
 | `drummer` | Gorogoro | Great drums, running strings, horns |
 
@@ -54,8 +54,11 @@ Set in the game's letters (Bitter), with an umbrella for each dot: red and blue,
 
 ## Cost
 
-| | Limit |
+**Built** targets and measured counts (Godot 4.8, GL Compatibility, 30 physics ticks a second, VSync on):
+
+| | Limit / current |
 | --- | --- |
-| One figure | About 5,000 triangles. The heroes have 11,700 each, and there is only ever one of them close by |
-| Frame rate | Smooth at 1600 × 900 on Intel UHD graphics, about 60 |
+| Target for new figures | About 5,000 triangles |
+| Built characters | Hero body: 11,715 triangles (one in play; all three stand together on the title screen). Gorogoro: 12,212 triangles (only one at a time). Townspeople: 1,349 to 1,673 visible triangles each (+ 172 to 596 for their props). Spirits and umbrellas are procedural |
+| Frame rate | Smooth at 1600 × 900 on Intel UHD graphics, about 60 FPS (auto-sharpness scales 3D resolution down to 60% if FPS drops below 43) |
 | Start | A few seconds to the title |

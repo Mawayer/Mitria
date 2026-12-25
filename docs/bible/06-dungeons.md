@@ -1,12 +1,12 @@
 # 6. Dungeons
 
-**Planned:** dungeons with a chest at the end that drops class shards and glyphs, each leaning to its own ([chapter 5](05-shards-and-glyphs.md)). None is built. The rest of this page is a **Proposal**.
+**Planned:** dungeons with a chest at the end that drops **class shards** (each with a % chance toward a class) and **glyphs**, with each dungeon leaning towards its own **classes and glyphs** ([chapter 5](05-shards-and-glyphs.md)). Extra classes (for example **Forest Archer**) come **only** from dungeons. None is built yet. The **Hollow Trunk** comes first, for the Forest Archer (**Planned**). The rest of this page is a **Proposal**.
 
 ## What a dungeon is
 
-- Ten to fifteen minutes, one way through, one boss, one chest.
+- Ten to fifteen minutes, one way through, one boss, one end chest.
 - One idea per dungeon: a thing its weather does that you learn in the first room, need in the middle and master with the boss.
-- Alone or together. Alone, the class's type matters less; together, it is the point.
+- Alone or together. Alone, the class's type matters less; together, it is the point. There is no co-op yet: that is decided before group dungeons are designed.
 - Beaten once, it can be played again for its chest, quicker and wilder.
 
 ## Which ones
@@ -20,4 +20,4 @@
 
 The Hollow Trunk comes first, because the Forest Archer is the first class from shards.
 
-**Open:** which classes the other three lean to.
+**Open:** which classes the other three dungeons lean to.

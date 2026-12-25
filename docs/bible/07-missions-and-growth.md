@@ -2,72 +2,82 @@
 
 ## The first lessons
 
-**Built.** A new player starts on the Umbrella Stand as a Novice ([chapter 3](03-classes.md)). It takes about ten minutes: a player who reads everything and never fails needs just under eight.
+**Built.** A new player starts on the Umbrella Stand as a Novice with one plain umbrella ([chapter 3](03-classes.md)). It takes about ten minutes: a player who reads everything and never fails needs just under eight.
 
 | Part | What is learned |
 | --- | --- |
-| **The jetty** | Walk and look; jump, and jump again, after five paper cranes; talk; hop on an umbrella and glide |
-| **The doors** | Dash, through three paper doors |
-| **The ring** | The row of blows, the wide third one, the dive. Get out of the pink circle, from one and then from two. Hold the umbrella open. Gust |
-| **The ring, for real** | Three waves, a glide from umbrella to umbrella after six high cranes, one big spirit, and a last fight with all of it |
-| **The shrine** | The three umbrellas |
+| **The jetty** | Walk and look; jump, and jump again, after five paper cranes; talk to Old Haru; jump to the stone, hop on its umbrella and glide across |
+| **The doors** | Dash (`C`), straight through three paper doors |
+| **The ring** | On Straw Men dummies: the three-blow row, the wide third blow on all three at once, and the air dive. Then get out of the pink circle from one hopper and from two, hold the umbrella open to guard, and blow spirits away with Gust (`E`) |
+| **The ring, for real** | Three live waves (12 spirits), three temporary bouncing umbrellas to glide after six high paper cranes, one big Whirler spirit, and a final three-wave fight (13 spirits) with all of it |
+| **The shrine** | Walk up the steps, talk to Old Haru again, and step up to the three class umbrellas |
 
-Each lesson is one line with its key, and is over when you have done it. Nothing is lost when you fail: the wind brings you back, and a blow in the first lessons costs nothing.
+Each lesson is one line with its key, and is over when you have done it. Falling off the isle costs nothing: the wind brings you back at once. In the drills blows cost no hearts. In the three live fights they do, but losing all hearts simply stands you back up in the ring after 1.8 s at no cost, and clearing each fight restores full hearts.
 
 ### Trying the classes
 
-Each umbrella at the shrine shows a card: the type, the rule, the four skills. **Try a fight with it** starts a short fight of three waves, about a minute, that asks for what the class is good at:
+**Built.** Each umbrella at the shrine shows a card with the class's type (`DPS`, `Tank` or `Healer`), its role, its rule, its basic blows and guard, and its four level-I skills. **Try a fight with it** starts a short, replayable fight of three waves (about a minute) locked to level I with 55% starting Q charge, cooldowns capped at 4 s and no glyphs active:
 
 | Class | The fight |
 | --- | --- |
-| **Duelist** (DPS) | Bring them all down: rain, then red |
-| **Guardian** (Tank) | A small tame spirit stands in the ring, and they all want it. Stand in front |
-| **Shrine Maiden** (Healer) | The small one is hurt. Mend it, and ask the tired ones along |
+| **Duelist** (DPS) | Bring them all down: rain (`E`), then red (fifth cut) for rainbows |
+| **Guardian** (Tank) | A small pink tame spirit ("The little one", 4 hearts) stands in the ring, and they all want it. Stand in front, store thunder, pull them off it |
+| **Shrine Maiden** (Healer) | The little one starts hurt (1 of 4 hearts). Mend it with `Warm Rain`, flower with the fourth light, and ask tired green-bar spirits along with `R` |
 
-They can be fought as often as you like, and nothing of them is kept. When you take an umbrella you are that class, and Haru rows you to Parasol. What a trial has taught, the lesson in the first field leaves out.
+If all three waves end before you have demonstrated the class's three hints, two extra hoppers drop in so you can finish them. You can pause and return to the three umbrellas at any time. Trial fights can be replayed as often as you like, and no combat progress or dolls are kept — only a checkmark noting which classes you have tried (shown as a gold umbrella on the card tabs).
 
-**Later characters can skip it:** all of it, or only the lessons. Whoever wants can come back for a fight through "Lessons and trial fights" on the title page. Somebody new cannot skip it.
+When you take an umbrella you become that class, and Old Haru rows you to Parasol. The first time a class enters Puddle Meadow (or starts Storm 1 directly), a short class lesson teaches what its trial fight did not: if you completed that class's trial, the meadow lesson drops from five steps down to two (`C` and `Q`), and `Enter` skips it.
+
+**Later characters can skip the tutorial** (**Built**): starting a second or third class from the title page offers *Straight to Parasol*, *First the lessons* (now skippable with `Enter` or Pause → *Skip the lessons*), or *Only the trial fights*. Any returning player can also revisit the Umbrella Stand through **Lessons and trial fights** on the title page. A brand-new player cannot skip the first lessons (though reaching the shrine court saves lesson completion so quitting before choosing drops them straight back at the three umbrellas).
 
 ## Missions
 
-**Built:** seven missions, one after the other, each class by itself. Who asks for what, and the words, are still a **Proposal**.
+**Built:** seven missions in sequence, kept separately for each class. The user approved them. The shrine keeper's new name, Tsumugi, is **Planned**: the game still says Shiori.
 
-![Old Haru has seen your name before.](img/talk.jpg)
+![Old Haru on the quay in Parasol.](img/talk.jpg)
 
 | Mission | Who asks | What you do | It ends with |
 | --- | --- | --- | --- |
-| **The Boat's In** | Old Haru | Sign the ledger, find the one who teaches your class | The next one |
-| **What the Umbrella Is For** | Ren, Issei or Shiori | Three rainbows, three thunderclaps or three new friends, in Puddle Meadow. The goal line says how, key by key | A doll |
-| **The Chest That Bounced** | Daikichi | His flour fell off the boat, into Puddle Meadow. Chase three spirits off the chest and open it. There is no flour in it, but a **glyph**: Rain. Then its lesson: sew it in, and make it work three times | The glyph |
-| **Flying Washing** | Yuzu | Bring back five sheets from the meadow. Two are up on roofs | A doll |
-| **The Drummer** | Issei | Strike the Drum Stone, and see the storm through | The storm's own dolls |
-| **Lamps for the Grove** | Sachi | Clear off whoever sits round the five lamps, then walk up to each | A doll |
-| **Old Tatters** | Shiori | Knock the storm out of the oldest of the Unnamed, and tell Shiori the name it says | A doll |
+| **The Boat's In** | Old Haru | Check his ledger (your name is already there), then find the one who teaches your class | The next mission |
+| **What the Umbrella Is For** | Ren, Issei or Tsumugi | Three rainbows, three thunderclaps or three new friends, in Puddle Meadow. The goal line says how, key by key | A doll |
+| **The Chest That Bounced** | Daikichi | His flour fell off the boat into Puddle Meadow. Chase three spirits off the chest and open it. Inside is a **glyph**: Rain (no flour). Then its short lesson: press `G` to sew it in, and trigger it three times in the meadow | The Rain glyph |
+| **Flying Washing** | Yuzu | Bring back five sheets from Puddle Meadow (two are up on roofs) and return to Yuzu | A doll |
+| **The Drummer** | Issei | Strike the Drum Stone in Puddle Meadow and see the storm through | The storm's own dolls |
+| **Lamps for the Grove** | Sachi | Clear off whoever sits round the five lamps in the Grove, then walk up to each (lighting a lamp also mends two hearts and brightens the wood) | A doll |
+| **Old Tatters** | Tsumugi | Knock the storm out of the oldest of the Unnamed in the Grove, and tell Tsumugi the name it says | A doll |
 
-Rules:
+Rules (**Built**):
 
-- One line at the edge of the screen says what is next. No log, no list of twenty.
-- The one you should talk to has a gold umbrella over the head. Everyone else has a line anyway.
-- You always see where to go: a gold light stands there, and a gold arrow at the edge of the screen points to it. Never pink.
-- A mission is done when it is done; the way back to its giver is short or skipped.
-- What the mission needs is always there: spirits come back sooner while they are being counted, and the Shrine Maiden's R waits until somebody is tired enough.
-- After a won storm you can leave by the gate at once. A doll you did not take comes along.
-- What a mission has counted so far is kept when you leave. After the last one, the city stays open and the storms go on.
-- Whoever played before the chest was there gets that mission first, and then goes on where they were.
+- One line at the edge of the screen says what is next. No quest log, no list of twenty errands.
+- Whoever you should talk to wears a gold umbrella overhead (visible from afar). Everyone else has rotating idle lines.
+- You always see where to go: a tall gold light beacon stands there, and a gold arrow at the edge of the screen shows the direction and distance in metres. Never pink.
+- A mission finishes as soon as its work is done; the walk back to the giver is skipped except where a short closing talk fits (*Flying Washing* and *Old Tatters*).
+- What the mission needs is always available: spirits respawn in 7 s while moves or glyphs are being counted, and during the Shrine Maiden's counting mission (and trial fight), `R` waits for a tired spirit while her lights spare tired foes for 6 s so she doesn't knock them out first.
+- After winning a storm you can leave by the gate at once (after 4.2 s); an unpicked drummer doll comes along and appears later while roaming.
+- Step progress is saved as you go. After the seventh mission, Parasol stays open (*"Parasol is in good hands"*) and the storms go on.
+- Older saves from before *The Chest That Bounced* existed get that mission inserted first, then resume where they were.
 
 ## Growing
 
-**Built.** There are no levels of the hero and no points. **Paper dolls** come down after a wave, after the drummer and at the end of a mission: four of them, one per skill. Walk into one and that skill is better for good, for that class.
+**Built.** There are no hero levels and no stat points. **Paper dolls** come down after each wave of a storm, after Gorogoro, and at the end of four of the seven missions (*What the Umbrella Is For*, *Flying Washing*, *Lamps for the Grove*, *Old Tatters*): up to four dolls, one per skill still below level IV. Walk into one and that skill is better for good, for that class.
+
+Storms give at most four storm dolls per storm number (so replaying Storm 1 forever will not max every skill), while mission dolls do not count against that limit.
 
 | | |
 | --- | --- |
 | Skills | Four per class, levels I to IV |
-| So a class needs | Twelve dolls to have everything |
-| Hearts | One more for each umbrella woken on the small isles, for all classes |
-| Kept | By class: skill levels, storms won, missions. The hearts are for all three |
+| Total upgrades per class | Twelve dolls to max every skill (for example 4 mission dolls plus 2 storms, or 3 storms alone) |
+| Hearts | One more permanent heart for each sleeping umbrella woken on the outer isles of Puddle Meadow (up to +3, shared by all classes) |
+| Kept per class | Skill levels, storms reached, best storm goal counts, missions, glyphs found and equipped, field-lesson and begun flags |
+| Kept for all classes | Woken umbrella hearts, Umbrella Stand lessons and first choice done, trial fights tried (all saved in `user://mitria.json`) |
 
-**Built:** the first glyph. **Planned:** the other three, and new classes from dungeons ([chapter 5](05-shards-and-glyphs.md)).
+**Built:** the Rain glyph from the meadow quest chest. **Planned:** the other three glyph elements, and new classes from dungeon shards ([chapter 5](05-shards-and-glyphs.md)).
 
-## The storm
+## The storm and Practice ground
 
-**Built.** The Drum Stone in Puddle Meadow calls it, or the title page. Three waves, then Gorogoro. There are three storms, and then they come round again, darker and quicker. **Practice** on the title page is a quiet place to try every level of every skill.
+**Built.** The Drum Stone in Puddle Meadow calls the storm, or *Straight into the storm* on the title page.
+
+- **Structure:** three waves (each arriving in two groups: the second drops when one or none of the first remains), then **Gorogoro**.
+- **Escalation:** there are three distinct storm layouts, then they loop darker, faster (up to 1.35×), tougher (up to 2.2× HP) and with extra hoppers and spitters. Ambient lightning strikes begin in Storm 2 Wave 3, and run from Wave 1 in Storm 3 and beyond.
+- **Five storm goals:** beating Gorogoro scores up to five open gold umbrellas (best score per storm is saved): never fell, lost no more than 3 hearts, the class goal (10 rainbows for Duelist, 10 thunderclaps for Guardian, 8 friends made for Shrine Maiden), 4 blows thrown back (`POP`), and half the meadow in flower.
+- **Practice ground:** on the title page, opens Puddle Meadow with five immortal spirits (one hopper that jumps so you can test Guard and `POP`), fast cooldowns (1.2 s), fast Q fill, passive healing, and keys `1` to `4` to test every skill at levels I to IV without saving changes.

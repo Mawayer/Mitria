@@ -9,42 +9,73 @@
 | Blue `#58B2FF` | Soaks. Whoever is soaked bursts when red hits them |
 | Red `#FF6A4A` | Bursts what is soaked into a rainbow |
 | Yellow `#FFD43A` | Thunder |
-| Green `#7FE08A` | A friend |
-| Pale | A plain hit |
+| Green `#7FE08A` | A friend (and a tired spirit ready for `R`) |
+| Pale `#F2F7FF` | A plain hit |
+| Gold `#FFD25A` | Where your mission wants you (beacons, quest umbrellas, edge arrows) |
 | **Pink** `#FF2F9A` | **On the ground: it is about to hurt there.** Nothing else is ever pink on the ground |
 
 ## Not getting hit
 
 | | |
 | --- | --- |
-| **Guard** | Hold it. The umbrella takes the blows. It can be broken: too many heavy ones and it folds for a moment |
-| **POP** | Open it just before the blow lands. The blow goes back, and whoever gave it stumbles |
+| **Guard** | Hold it. The umbrella takes blows from the front (all sides for Guardian), pushes you back slightly and fills Q a little. Guard does not break |
+| **POP** | Open guard within 0.3 s before a blow lands (after keeping it closed for at least 0.6 s). Time slows, Q fills, Spitter drops fly back, nearby foes stumble, and each class gets its own perk |
 | **Dash** | Nothing hurts on the way |
-| **Jump** | Over rings that roll along the ground. Jump again in the air, then hold to glide |
-| **Bounce** | Any umbrella roof throws you up |
+| **Jump** | Over rings that roll along the ground. Jump again in the air, then hold `Space` (or the guard button) to glide |
+| **Bounce** | Any umbrella roof throws you up and refreshes your air jump and dashes. Hold `Space` or dive onto it to bounce higher |
 
-Hearts, not numbers: a small blow costs half a heart, a heavy one a whole one or more. At no hearts the storm is lost, and you can try again at once.
+Hearts, not HP numbers, for the player: a small blow costs half a heart, a heavy one a full heart. Defeated spirits sometimes drop a heart (always from heavy spirits, or a 16% chance from others below 70% hearts) that restores one heart and gives Shrine Maiden friends five seconds of light. At 1.5 hearts or less the screen edges pulse red, and off-screen attacks show a pink arrow on the edge of the screen.
+
+At no hearts:
+
+- In a **storm**, the "Soaked to the bone" page gives a tip for what hit you and lets you try the wave or boss again at once (after two falls on Usual or Fierce, it also offers switching to Gentle).
+- In the **fields**, the packs calm down and after two seconds you return to that field's gate with full hearts.
+- On the **Umbrella Stand**, the drills cost no hearts; after a fall in a live fight or a trial you stand back up in the ring after 1.8 s at no cost.
 
 ## Hitting
 
-- A row of blows is held, not clicked. Each class's last blow is the one that matters.
-- Whoever is hit shows it: they squash and tip. No numbers fly about.
-- Heavy blows stop time for a blink and push the camera. Light ones don't.
-- Wherever an umbrella opens, the meadow comes into flower. It means nothing for the fight. It is just what umbrellas do.
+- A row of blows is held, not clicked. Each class's last blow is the one that matters. Attacks automatically aim toward the nearest foe in front, or hold onto one target with `Tab` / middle button.
+- Whoever is hit shows it: they squash and tip, and **damage numbers** fly off each hit (white normally, larger gold on crits and rainbows), alongside a hit counter (`in a row` from 5 hits up) and floating words (`POP!`, `RAINBOW!`, `THUNDERCLAP!`, `SLIPPED`, `FRIEND!`). The numbers stay; a switch to turn them off is **Planned** for later.
+- Light blows give a quick blade-bite pause on the hero and a slight camera nudge; heavy blows and crits freeze the target as well, shake the view and push the camera harder.
+- Wherever an umbrella opens, the meadow comes into flower. It does not change damage or defense, though blooming at least half of Puddle Meadow counts as one of the five storm goals ([chapter 7](07-missions-and-growth.md)).
 
 ## Keys
 
 | Key | What it does |
 | --- | --- |
-| `W A S D`, mouse | Move and look |
-| Left button, right button | Strike, guard (`Ctrl` guards too) |
+| `W A S D` or arrow keys, mouse | Move and look |
+| Left button, right button | Strike (hold), guard (`Ctrl` guards too; either glides in the air) |
 | `Q` `E` `R` `C` | The skills; `Shift` is also `C` |
-| `Space` | Jump, jump again, glide |
-| `Tab` or wheel button | Keep looking at one foe |
-| `F` or `Enter` | Talk, open, use, go on |
-| `G` | The glyphs, once you have found one |
-| `Esc` | Pause |
+| `Space` | Jump, jump again, hold to glide; also advances talk |
+| `Tab` or wheel button | Lock the view onto one foe |
+| `F` or `Enter` | Talk, open chest, strike Drum Stone, inspect shrine umbrella, confirm menu. Left click also advances talk; `Enter` skips the field lesson (or replayed Stand lessons) |
+| `G` | Open or close the glyph page while roaming, once you have found one |
+| `1` `2` `3` `4` | Switch class on the title, Skills or shrine card screens (`1`–`3`, or `A`/`D`); sew glyphs on the glyph page; set all skill levels I–IV in the Practice ground |
+| `Esc` | Pause, skills, glyphs, keys, settings, back to Parasol |
 
 ## Three ways to have a storm
 
-"Gentle", "usual" and "fierce" in the settings change how much a blow costs, how quick they are and how much they take. They never change what a skill does.
+The **Storms are** setting changes how forgiving fights are, without changing what any skill does. Fierce foes are faster and tougher, but their hits don't hurt more:
+
+| Mode | Blow cost (hearts) | Spirit speed | Spirit HP |
+| --- | --- | --- | --- |
+| **Gentle** | 0.5× | 0.86× | 0.85× |
+| **Usual** (default) | 1.0× | 1.0× | 1.0× |
+| **Fierce** | 1.0× | 1.14× | 1.20× |
+
+## Settings
+
+**Built.** Saved in `user://settings.json` and changed from the title or pause menu:
+
+| Setting | Range / values | Default |
+| --- | --- | --- |
+| Mouse speed | 0.3 to 2.5 | 1.0 |
+| Sounds | 0% to 100% | 90% |
+| Music | 0% to 100% | 70% |
+| Shaking | 0% to 100% | 100% |
+| Width of view (FOV) | 50° to 80° | 60° |
+| Sharpness (3D render scale) | 50% to 100% | 100% |
+| Full screen | yes / no | no |
+| Lower sharpness if slow | yes / no (scales down to 60% below 43 FPS) | yes |
+| Invert the mouse | yes / no | no |
+| Storms are | Gentle / Usual / Fierce | Usual |
