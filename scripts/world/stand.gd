@@ -80,6 +80,7 @@ func _place() -> void:
 		_yards.append(Clay.new())
 	_jetty()
 	_cranes()
+	_springs()
 	_doors()
 	_ring()
 	_court()
@@ -120,11 +121,37 @@ func _jetty() -> void:
 
 ## Folded of paper, and they fly: five to catch, two of them for whoever finds out that he can jump twice.
 const CRANES := [[-4.6, 50.6, 1.1], [4.9, 48.6, 1.1], [-0.6, 45.4, 2.7], [-5.2, 44.6, 2.9], [1.6, 50.4, 4.5]]
+## and six high over the ring, for whoever lets himself be thrown up and glides
+const HIGH := [[0.0, -5.6, 4.5], [-5.0, -13.8, 4.3], [5.0, -13.8, 4.3], [-2.6, -9.4, 5.6], [2.6, -9.4, 5.6], [0.0, -14.2, 6.2]]
+## three umbrellas that open in the ring for that one lesson
+const SPRINGS := [[6.4, -7.6], [-6.4, -7.6], [0.0, -18.2]]
+
+var springs: Array = []       ## [pad, its nodes]
+
+
+func _springs() -> void:
+	for k in SPRINGS.size():
+		var had := get_child_count()
+		_parasol(SPRINGS[k][0], SPRINGS[k][1], 1.9, 1.25, [TEAL, PINK, GOLD][k], 1, 17.0)
+		springs.append([pads.pop_back(), get_children().slice(had)])
+	springs_open(false)
+
+
+func springs_open(yes: bool) -> void:
+	for s: Array in springs:
+		pads.erase(s[0])
+		if yes:
+			pads.append(s[0])
+		for n: Node3D in s[1]:
+			n.visible = yes
+
 
 func _cranes() -> void:
-	for k in CRANES.size():
-		var col := [Color("f0503c"), Color("ffb93a"), Color("4f9ae8"), Color("48bfa0"), Color("ff8ab4")][k] as Color
-		var at := on_land(CRANES[k][0], CRANES[k][1]) + Vector3(0, CRANES[k][2], 0)
+	for k in CRANES.size() + HIGH.size():
+		var col := [Color("f0503c"), Color("ffb93a"), Color("4f9ae8"), Color("48bfa0"), Color("ff8ab4")][k % 5] as Color
+		var high := k >= CRANES.size()
+		var p: Array = HIGH[k - CRANES.size()] if high else CRANES[k]
+		var at := on_land(p[0], p[1]) + Vector3(0, p[2], 0)
 		var body := Clay.new()
 		var pale := Color("fffaf0")
 		body.box(Transform3D(Basis(Vector3.RIGHT, 0.12).scaled(Vector3(0.42, 0.7, 1.0)), Vector3.ZERO), Vector3(0.20, 0.20, 0.42), pale, col)
@@ -141,14 +168,15 @@ func _cranes() -> void:
 				w.point(Vector3(0.62 * s, 0.0, -0.20), Vector3(0, back, 0), col)
 				w.idx.append_array([o, o + 1, o + 2, o + 1, o + 3, o + 2] if back * s > 0.0 else [o, o + 2, o + 1, o + 1, o + 2, o + 3])
 			c.append(show_mesh(w.mesh(paint.thin), Transform3D(Basis.IDENTITY, Vector3(0, 0.06, 0)), node))
+		c.append(high)
 		cranes.append(c)
 
 
-## All of them are there again, or none.
-func cranes_there(yes: bool) -> void:
+## All of them are there again: those over the jetty, or those high over the ring, or none.
+func cranes_there(low: bool, high := false) -> void:
 	for c: Array in cranes:
-		c[2] = yes
-		c[0].visible = yes
+		c[2] = high if c[5] else low
+		c[0].visible = c[2]
 
 
 ## The crane he touches flies on, or null.

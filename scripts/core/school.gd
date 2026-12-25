@@ -15,18 +15,22 @@ const STEPS := [
 	["dash", "C", "Dash, straight through the paper doors", 3],
 	["cut", "left", "Hold it: three blows. Knock the straw men over", 3],
 	["three", "left", "The third blow is wide. Stand so that it takes all three at once", 1],
-	["dive", "left", "Jump, and strike in the air: you come down wide open", 2],
-	["dodge", "C", "PINK is where it lands. Be gone when it fills: walk, jump or dash", 3],
-	["two", "C", "Two of them now. Look where the ground is not PINK", 4],
-	["block", "right", "Or stay where you are, and hold your umbrella open", 2],
-	["gust", "E", "Let them come close. Then Gust: blow two or more away at once", 2],
+	["dive", "left", "Jump, and strike in the air: you come down wide open", 3],
+	["dodge", "C", "PINK is where it lands. Be gone when it fills: walk, jump or dash", 4],
+	["two", "C", "Two of them now. Look where the ground is not PINK", 6],
+	["block", "right", "Or stay where you are, and hold your umbrella open", 3],
+	["gust", "E", "Let them come close. Then Gust: blow two or more away at once", 3],
 	["fight", "left", "Now everything you have. Clear the ring", 12],
+	["fly", "Space", "Hop on an umbrella, then HOLD: glide from crane to crane", 6],
 	["big", "right", "A big one. It spins: be gone, or hold on tight. Then hit it", 1],
+	["mix", "E", "And now all of them together. E, C and the dive are yours too", 13],
 	["court", "W A S D", "Up the steps, to the great pot", 1],
 	["again", "F", "Old Haru is up here already. Talk to him", 1],
 	["choose", "F", "Three umbrellas. Try a fight with each, then take one", 1],
 ]
-const FIGHT := [["hopper", "hopper", "hopper"], ["hopper", "spitter", "hopper", "spitter"], ["hopper", "spitter", "hopper", "spitter", "hopper"]]
+const FIGHTS := {
+	"fight": [["hopper", "hopper", "hopper"], ["hopper", "spitter", "hopper", "spitter"], ["hopper", "spitter", "hopper", "spitter", "hopper"]],
+	"mix": [["hopper", "whirler", "hopper"], ["spitter", "hopper", "hopper", "hopper", "spitter"], ["hopper", "whirler", "spitter", "whirler", "hopper"]]}
 ## the three short fights. `taught` is what the lesson in the meadow can leave out afterwards
 const TRIALS := {
 	"duelist": {"name": "Bring them down", "ward": 0.0, "taught": ["combo", "e", "rainbow"],
@@ -236,10 +240,11 @@ func _start(k: int) -> void:
 	var h: Hero = G.hero
 	h.tally = {}
 	aim = Vector3.INF
-	place().cranes_there(k <= number_of("cranes"))
+	place().cranes_there(k <= number_of("cranes"), STEPS[k][0] == "fly")
+	place().springs_open(STEPS[k][0] == "fly")
 	match STEPS[k][0]:
 		"look": aim = G.world.on_land(0.6, 46.0)
-		"cranes": aim = _next_crane()
+		"cranes", "fly": aim = _next_crane()
 		"haru": aim = G.world.folk[0].global_position
 		"jump": aim = G.world.on_land(Stand.STONE_ISLE.x, Stand.STONE_ISLE.z)
 		"glide": aim = G.world.on_land(0, 16.4)
@@ -255,12 +260,12 @@ func _start(k: int) -> void:
 					_send_off(f)
 			g.blows.clear()
 		"gust": _away_with_them()
-		"fight":
+		"fight", "mix":
 			_away_with_them()
 			safe = false
 			wave = 0
 			_rest = 1.2
-			G.hud.say("These ones mean it")
+			G.hud.say("These ones mean it" if STEPS[k][0] == "fight" else "The last ones. Then up the steps")
 		"big":
 			_away_with_them()
 			safe = false
@@ -284,7 +289,7 @@ func _teach(delta: float) -> void:
 	var yes := false
 	match STEPS[step_][0]:
 		"look": yes = h.flat_to(aim).length() < 2.6 and t > 1.0
-		"cranes":
+		"cranes", "fly":
 			var got: Variant = place().caught(h.middle())
 			if got != null:
 				have += 1
@@ -333,18 +338,19 @@ func _teach(delta: float) -> void:
 					g.add_foe("hopper", _in_ring(at + G.cam.ahead().rotated(Vector3.UP, randf_range(-0.6, 0.6)) * 6.0))
 			have = int(h.tally.get("swept", 0))
 			yes = have >= need()
-		"fight":
+		"fight", "mix":
+			var all: Array = FIGHTS[STEPS[step_][0]]
 			var left_ := 0
-			for k in range(wave, FIGHT.size()):
-				left_ += (FIGHT[k] as Array).size()
+			for k in range(wave, all.size()):
+				left_ += (all[k] as Array).size()
 			have = need() - left_ - g.foes.size()
 			if g.foes.is_empty():
 				_rest -= delta
-				if wave < FIGHT.size() and _rest <= 0.0:
-					_come(FIGHT[wave])
+				if wave < all.size() and _rest <= 0.0:
+					_come(all[wave])
 					wave += 1
 					_rest = 1.0
-				elif wave >= FIGHT.size():
+				elif wave >= all.size():
 					yes = true
 		"big":
 			if g.foes.is_empty():
@@ -369,11 +375,11 @@ func did_it() -> void:
 	Snd.play("small_bell_0%d" % (1 + step_ % 3), Vector3.INF, -3.0, 1.0 + 0.04 * step_)
 	G.fx.petals(G.hero.middle(), Roam.GOLD, 18, 6.0)
 	match STEPS[step_][0]:
-		"dive", "fight", "big": _away_with_them()
+		"dive", "fight", "big", "mix": _away_with_them()
 		"gust":
 			for f: Actor in g.foes.duplicate():  # the second one carries them off for good
 				f.hurt({"amount": 9999.0, "heavy": true, "knock": G.hero.flat_to(f.global_position).normalized() * 16.0})
-	if at_step("fight") or at_step("big"):
+	if at_step("fight") or at_step("big") or at_step("mix"):
 		G.hero.mend(9.0)
 
 

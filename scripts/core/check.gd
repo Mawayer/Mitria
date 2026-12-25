@@ -33,6 +33,8 @@ func run(m: Node) -> void:
 	if G.args.has("film"):
 		if G.args.get("only", "") == "tour":
 			await _tour()
+		elif G.args.get("only", "") == "school":
+			await CheckSchool.new(self, 0.9).film()
 		else:
 			await _film()
 	if G.args.get("check", "") == "rules":
@@ -47,6 +49,9 @@ func run(m: Node) -> void:
 		await _taught()
 	elif G.args.get("check", "") == "school":
 		await CheckSchool.new(self).rules()
+		reached = true
+	elif G.args.get("check", "") == "paced":  # how long it is for somebody who reads everything: --reads=3
+		await CheckSchool.new(self, float(G.args.get("reads", "3"))).paced()
 		reached = true
 	elif G.args.get("check", "") == "keys":
 		await _keys()
@@ -1469,6 +1474,8 @@ func _keys() -> void:
 		await _menu_keys()
 	if part in ["", "roam"]:
 		await _roam_keys()
+	if part in ["", "school"]:
+		await _school_keys()
 	reached = true
 
 
@@ -1485,7 +1492,7 @@ func _lesson_keys() -> void:
 		G.saved.jobs[id].taught = false
 	main.title()
 	await wait(0.6)
-	ok("the title is up, with three to choose from", G.hud.open == "title" and G.hud._buttons.size() == 10)
+	ok("the title is up, with three to choose from", G.hud.open == "title" and G.hud._buttons.size() == 11)
 	_click(MOUSE_BUTTON_LEFT, true, _spot("job:maiden"))
 	await wait(0.1)
 	_click(MOUSE_BUTTON_LEFT, false)
@@ -1562,6 +1569,67 @@ func _menu_keys() -> void:
 	ok("and goes on", not g.paused and G.hud.open == "")
 
 
+## A new player with a real hand: Begin, the first lesson, the card of an umbrella, and later the way past it all.
+func _school_keys() -> void:
+	var g: Game = G.game
+	var sc: School = g.school
+	var was := G.saved.duplicate(true)
+	CheckSchool.new(self).newborn()
+	main.title()
+	await wait(0.6)
+	ok("a new player's title: begin, and no classes yet", _spot("play") != Vector2.ZERO and _spot("job:maiden") == Vector2.ZERO)
+	_click(MOUSE_BUTTON_LEFT, true, _spot("play"))
+	await wait(0.1)
+	_click(MOUSE_BUTTON_LEFT, false)
+	await wait(0.6)
+	G.hero.auto = {}
+	ok("Begin: the Novice on the Umbrella Stand", sc.here() and G.hero == g.novice and sc.step_ == 0 and G.cam.caught)
+	await _tap(KEY_ENTER)
+	await wait(0.3)
+	ok("the first time there is nothing to skip", sc.step_ == 0 and not sc.may_skip())
+	_key(KEY_W, true)
+	await wait(1.6)
+	_key(KEY_W, false)
+	var m := InputEventMouseMotion.new()
+	m.relative = Vector2(260, 0)
+	Input.parse_input_event(m)
+	await wait(2.0)
+	ok("W and the mouse: the first lesson is done", sc.step_ >= 1, "step %d" % sc.step_)
+	sc.begin(true)
+	await wait(0.5)
+	G.hero.auto = {}
+	var at: Vector3 = sc.place().shown.guardian[1]
+	G.hero.global_position = G.world.on_land(at.x, at.z) + (Vector3(0, 0, -36) - at).normalized() * Vector3(1, 0, 1) * 1.6 + Vector3(0, 0.3, 0)
+	await wait(0.5)
+	await _tap(KEY_F)
+	await wait(0.5)
+	ok("F before an umbrella shows its card", G.hud.open == "card" and sc.card == "guardian", str(sc.near))
+	await _tap(KEY_1)
+	var one := sc.card
+	await _tap(KEY_RIGHT)
+	await _tap(KEY_RIGHT)
+	ok("1, 2, 3 and the arrows turn to the others", one == "duelist" and sc.card == "maiden")
+	await _tap(KEY_ESCAPE)
+	ok("Esc steps back from it", G.hud.open == "" and sc.card == "")
+	sc.look_at("duelist")
+	await wait(0.4)
+	_click(MOUSE_BUTTON_LEFT, true, _spot("try"))
+	await wait(0.1)
+	_click(MOUSE_BUTTON_LEFT, false)
+	await wait(1.2)
+	ok("a click tries a fight with it", sc.trial == "duelist" and G.hero.id == "duelist" and G.cam.caught)
+	G.saved.stand = true
+	sc.begin()
+	await wait(0.4)
+	await _tap(KEY_ENTER)
+	await wait(1.4)
+	ok("a later character: Enter skips the lessons", sc.here() and sc.step_ == School.number_of("choose"))
+	main.title()
+	G.saved.merge(was, true)
+	g.choose("duelist")
+	await wait(0.2)
+
+
 ## Into Parasol with a real hand: a word with Haru, a page, a gate.
 func _roam_keys() -> void:
 	var g: Game = G.game
@@ -1574,12 +1642,7 @@ func _roam_keys() -> void:
 	await wait(0.1)
 	_click(MOUSE_BUTTON_LEFT, false)
 	await wait(0.3)
-	ok("Into Parasol: he stands on the quay, and walking is taught first", G.world.id == "city" and g.state == "lesson" and g.lesson.size() == 2 and G.cam.caught)
-	_key(KEY_W, true)
-	await wait(2.6)
-	_key(KEY_W, false)
-	await _tap(KEY_ENTER)
-	ok("Enter skips the rest", g.state == "roam")
+	ok("Into Parasol: he stands on the quay, and may go", G.world.id == "city" and g.state == "roam" and G.cam.caught and G.hero.global_position.z > 40.0)
 	var haru := _folk("haru")
 	G.hero.global_position = haru.global_position + haru.dir() * 2.0
 	await wait(0.4)
@@ -1604,6 +1667,22 @@ func _roam_keys() -> void:
 	await _tap(KEY_ESCAPE)
 	ok("Esc rests here too, with no storm to start again", G.hud.open == "menu" and _spot("again") == Vector2.ZERO)
 	await _tap(KEY_ESCAPE)
+	await _tap(KEY_G)
+	ok("G with no glyph only says so", G.hud.open == "" and not g.paused)
+	Glyphs.find("rain")
+	await _tap(KEY_G)
+	await wait(0.1)
+	ok("G with one opens their page", G.hud.open == "glyphs" and g.paused and not G.cam.caught)
+	await _tap(KEY_2)
+	await _tap(KEY_1)
+	ok("1 sews it in, 2 has nothing to sew", g.book().glyph == "rain")
+	_click(MOUSE_BUTTON_LEFT, true, _spot("sew:rain"))
+	await wait(0.1)
+	_click(MOUSE_BUTTON_LEFT, false)
+	ok("a click takes it out", g.book().glyph == "")
+	await _tap(KEY_G)
+	ok("and G goes on", G.hud.open == "" and not g.paused and G.cam.caught)
+	g.book().glyphs = []
 	var gate: Array = G.world.gates[0]
 	G.hero.global_position = gate[0] - gate[1] * 2.5
 	G.hero.face(gate[1], true)
@@ -2716,6 +2795,13 @@ func _bench() -> void:
 			G.game.book().taught = true
 			G.game.roam.arrive("city" if id == "city" else "grove", Vector3(0, 0, 20) if id == "city" else (Vector3(-33, 0, 1) if id == "grove" else Vector3(-20, 0, -1)), Vector3.FORWARD)
 			h.untouchable = 9999.0
+		if id in ["stand", "trial"]:  # the lessons' island, looked over from the ring; a trial fight on it
+			G.hud.open = ""
+			G.game.school.begin(true)
+			await wait(0.5)
+			G.game.school._begin_fight("guardian") if id == "trial" else G.game.school._set_down(Stand.RING_AT + Vector3(0, 0, 6))
+			h = G.hero
+			h.untouchable = 9999.0
 		if id == "wave":
 			for k in 6:
 				G.game.add_foe(["hopper", "spitter", "whirler"][k % 3], Vector3(cos(k), 0, sin(k)) * 7.0)
@@ -2740,7 +2826,7 @@ func _bench() -> void:
 		var worst := 0.0
 		var prev := from
 		while Time.get_ticks_usec() - from < 8000000:
-			if id not in ["meadow", "city", "grove"]:
+			if id not in ["meadow", "city", "grove", "stand"]:
 				pilot(get_process_delta_time())
 			else:
 				G.cam.yaw += 0.8 * get_process_delta_time()

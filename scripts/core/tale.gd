@@ -39,7 +39,7 @@ const COUNTS := {
 	"maiden": ["asked", 3, "Your lights tire a spirit out. When its bar is GREEN, R asks it along"],
 }
 const SAID := {
-	"boat.0": ["Another one with an umbrella. Boat's in, then.", "Name? ... Hm. It is in the ledger already. In my hand, too. I don't remember writing it.", {
+	"boat.0": ["There. Parasol. Mind the gap. It goes all the way down.", "Name? ... Hm. It is in the ledger already. In my hand, too. I don't remember writing it.", {
 		"duelist": "Two umbrellas. That's Ren's business. The yard with half a boat in it, over to the east.",
 		"guardian": "That is a lot of silver. Issei will want a word. He is at the west gate. He is always at the west gate.",
 		"maiden": "A lantern staff. Up the hill with you, behind the great umbrella. Shiori will have the tea on."}],
@@ -73,7 +73,7 @@ const DONE := {
 	"tatters": ["The boat's in", "That is what they say in Parasol when something went well after all"],
 }
 
-var book := {}                ## what the class he plays has kept: {m: mission, s: step, did: [], owed, won, then, v}
+var book := fresh()           ## what the class he plays has kept: {m: mission, s: step, did: [], owed, won, then, v}
 
 
 ## then: where he goes on after this mission, when it was put in between: [mission, step, did]

@@ -37,7 +37,7 @@ func play(delta: float) -> void:
 		_was = s.step_
 		_reading = think
 	_reading -= delta
-	if _reading > 0.0 or s.done >= 0.0 and s.STEPS[s.step_][0] not in ["cut", "three", "fight", "big"]:
+	if _reading > 0.0 or s.done >= 0.0 and s.STEPS[s.step_][0] not in ["cut", "three", "fight", "big", "mix"]:
 		return
 	match s.STEPS[s.step_][0]:
 		"look", "court": _walk(s.aim, 0.8)
@@ -79,7 +79,29 @@ func play(delta: float) -> void:
 				if h.flat_to(s.aim).length() < 0.6 and h.cool.c <= 0.0 and h.dash_t <= 0.0:
 					h.auto.want = Vector3.FORWARD
 					h.auto.press = ["c"]
-		"cut", "three", "fight", "big": _hit(delta)
+		"fly":
+			var crane := Vector3.INF
+			for k: Array in G.world.cranes:
+				if k[2] and (crane == Vector3.INF or h.flat_to(k[0].global_position).length() < h.flat_to(crane).length()):
+					crane = k[0].global_position
+			if h.grounded:
+				_thrown = false
+			elif h.vel.y > 12.0:
+				_thrown = true
+			if _thrown and crane != Vector3.INF:
+				_walk(crane, 0.2)
+				h.auto.hold = h.vel.y < 1.0
+				if h.vel.y < 0.0 and h.jumps < 2 and crane.y > h.middle().y + 0.2:
+					h.auto.press = ["jump"]
+			elif not _thrown:
+				var pad := Vector3.INF
+				for p: Array in G.world.springs:
+					if pad == Vector3.INF or h.flat_to(p[0][0]).length() < h.flat_to(pad).length():
+						pad = p[0][0]
+				_walk(pad, 0.2)
+				if h.grounded and h.flat_to(pad).length() < 3.0 and h.global_position.y < pad.y - 0.3:
+					h.auto.press = ["jump"]
+		"cut", "three", "fight", "big", "mix": _hit(delta)
 		"dive":
 			var near := _nearest()
 			if near:
@@ -142,7 +164,7 @@ func _hit(delta: float) -> void:
 	if near == null:
 		_walk(s.aim if s.aim != Vector3.INF else Stand.RING_AT, 2.0)
 		return
-	if s.at_step("fight") or s.at_step("big"):
+	if s.at_step("fight") or s.at_step("big") or s.at_step("mix"):
 		# he keeps his umbrella open while one is in the air
 		for f: Actor in G.game.foes:
 			if f is Foe and f.alive and f.danger(h.global_position) < 0.35:
@@ -356,6 +378,28 @@ func _saves() -> void:
 	G.saved = was
 
 
+## How long all of it is for somebody who reads every line and every card, and then needs no second try.
+func paced() -> void:
+	newborn()
+	c.main.title()
+	G.hud.press("play")
+	var all := await lessons(90.0)
+	var fights := 0.0
+	var cards := 0.0
+	for id: String in Skills.ORDER:
+		s.look_at(id)
+		var words := 0
+		for k: String in Skills.KEYS:
+			words += (Skills.JOBS[id][k].levels[0] as String).split(" ").size() + 2
+		cards += words / 3.3 + 4.0
+		await c.wait(0.3)
+		G.hud.press("try")
+		await c.wait(1.2)
+		fights += await one_trial(id)
+		await c.wait(0.8)
+	c.ok("all of it, at a reader's pace", stuck == "", "lessons %.0f s, three trials %.0f s, reading three cards about %.0f s: %.1f minutes" % [all, fights, cards, (all + fights + cards) / 60.0])
+
+
 # ---------------------------------------------------------------- pictures
 ## Each lesson while he is at it: --shots=school, --steps=dodge,gust for some of them, --trials for the three fights.
 func pictures() -> void:
@@ -365,7 +409,7 @@ func pictures() -> void:
 	await c.snap("school_title")
 	G.hud.press("play")
 	var only: Array = Array(String(G.args.get("steps", "")).split(",", false))
-	var into := {"look": 1.0, "cranes": 1.4, "haru": 2.2, "jump": 0.75, "glide": 2.6, "dash": 0.9, "cut": 2.6, "three": 0.7, "dive": 0.5, "dodge": 2.6, "two": 3.2, "block": 3.0, "gust": 3.4, "fight": 6.0, "big": 3.6, "court": 2.2, "again": 1.6}
+	var into := {"look": 1.0, "cranes": 1.4, "haru": 2.2, "jump": 0.75, "glide": 2.6, "dash": 0.9, "cut": 2.6, "three": 0.7, "dive": 0.5, "dodge": 2.6, "two": 3.2, "block": 3.0, "gust": 3.4, "fight": 6.0, "fly": 3.0, "big": 3.6, "mix": 9.0, "court": 2.2, "again": 1.6}
 	var taken := {}
 	while s.card == "":
 		await c.get_tree().process_frame
@@ -396,3 +440,81 @@ func pictures() -> void:
 					await c.snap("trial_%s_%d" % [id, 4 - at.size()])
 					at.pop_front()
 			await c.snap("trial_%s_won" % id)
+
+
+# ---------------------------------------------------------------- the film
+## The tutorial in under two minutes: some of the lessons, a part of each trial, the choice, and the first glyph.
+func film() -> void:
+	var g: Game = G.game
+	newborn()
+	c.main.title()
+	await c.wait(3.2)
+	G.hud.press("play")
+	await _live("look", 3.0)
+	await _live("cranes", 6.0)
+	await _live("jump", 2.6)
+	await _live("glide", 5.0)
+	await _live("dash", 4.2)
+	await _live("three", 3.6)
+	await _live("dodge", 6.0)
+	await _live("gust", 6.5)
+	await _live("fly", 8.0)
+	await _live("mix", 9.0)
+	await _live("court", 4.6)
+	s._away_with_them()
+	s._start(School.number_of("choose"))
+	s._set_down(Vector3(0, 0, -36))
+	await c.wait(0.8)
+	for id: String in Skills.ORDER:
+		s.look_at(id)
+		await c.wait(3.0)
+		G.hud.press("try")
+		await c.wait(0.9)
+		await _until(func() -> bool: return s.clock > 2.0, 6.0, trial)
+		await _until(func() -> bool: return s.trial == "", 11.0, trial)
+		if s.trial != "":
+			s.behind(s._back_to.bind(id))
+			await c.wait(1.0)
+	s.look_at("duelist")
+	await c.wait(1.4)
+	G.hud.press("take")
+	await c.wait(9.0)
+	# later, in the first field: the chest
+	var r: Roam = g.roam
+	g.book().taught = true
+	g.book().tale.m = Tale.index("chest")
+	g.book().tale.s = 1
+	r.arrive("meadow", Vector3(2.2, 0, 2.2), Vector3(-0.2, 0, -1))
+	for p: Dictionary in r.packs.duplicate():
+		if p.k == 8:
+			r.packs.erase(p)
+	var h: Hero = G.hero
+	h.auto = {"want": Vector3.ZERO}
+	await c.wait(1.0)
+	await _until(func() -> bool: return r.near.get("do", "") == "chest", 4.0, func(_d: float) -> void: h.auto = {"want": h.flat_to(G.world.on_land(Roam.CHEST.x, Roam.CHEST.y)).normalized() * 0.7})
+	await c.wait(0.8)
+	r.use()
+	await c.wait(4.2)
+	G.hud.press("glyphs")
+	await c.wait(2.4)
+	G.hud.press("sew:rain")
+	await c.wait(1.6)
+	G.hud.press("back")
+	r.arrive("meadow", Vector3(-6, 0, 7), Vector3(-0.8, 0, -0.5))
+	G.banner.emit("", "", Color.WHITE)
+	await _until(func() -> bool: return h.glyph.puddles.size() > 1, 14.0, func(d: float) -> void:
+		h.hp = h.max_hp
+		c._as_taught(d))
+	await c.wait(1.8)
+
+
+## This lesson as he plays it, for so long.
+func _live(id: String, most: float) -> void:
+	var k := School.number_of(id)
+	if s.step_ != k:
+		s._away_with_them()
+		var spot: Vector3 = {"look": Vector3(0, 0, 56), "cranes": Vector3(0, 0, 53), "jump": Vector3(0, 0, 42), "glide": Vector3(1.8, 0, 33), "dash": Vector3(0, 0, 17), "court": Vector3(0, 0, -16)}.get(id, Stand.RING_AT + Vector3(0, 0, 6))
+		if id != "glide" or G.hero.flat_to(spot).length() > 4.0:
+			s._set_down(spot)
+		s._start(k)
+	await _until(func() -> bool: return s.step_ > k, most, play)
