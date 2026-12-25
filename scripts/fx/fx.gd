@@ -5,7 +5,7 @@ extends Node3D
 
 const SPARKS := 1400
 enum { STREAK, PETAL, PUFF, STAR, RING, GASH }
-enum { WAVE, ROUND, FAN, LANE, SIGN, CRACK, AIM, RIPPLE, CANOPY, WHIRL, FLOWER, SHELTER }
+enum { WAVE, ROUND, FAN, LANE, SIGN, CRACK, AIM, RIPPLE, CANOPY, WHIRL, FLOWER, SHELTER, PUDDLE }
 
 const PACE := 1.5             ## effects play this much faster than the game; warnings never do
 const DANGER := Color("ff2f9a")  ## the one colour that hurts: nothing of his own wears it
@@ -289,7 +289,7 @@ func stroke(n: MeshInstance3D, t: float, long: float, stays: float, seed_: float
 func mark(kind: int, at: Vector3, radius: float, col: Color, life := 0.5, angle := 0.0, yaw := 0.0, stand := -999.0, long := 0.0) -> MeshInstance3D:
 	var id := "under" if kind >= CANOPY else "mark"  # what is his own lies below every warning
 	var n := _take(id)
-	if kind in [ROUND, FAN, LANE, RIPPLE, SHELTER]:
+	if kind in [ROUND, FAN, LANE, RIPPLE, SHELTER, PUDDLE]:
 		life *= PACE
 	n.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(radius, 1, long if long > 0.0 else radius)), at)
 	n.set_instance_shader_parameter("col", col)

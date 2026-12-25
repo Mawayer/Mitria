@@ -122,6 +122,8 @@ func _fly(l: Dictionary, delta: float) -> void:
 			G.fx.star(l.at, Hero.LIGHT, 0.7)
 			if l.great:
 				_flowers(l.at, l.strength)
+		if l.by == null:
+			h.glyph.fell(l.at)
 		G.fx.drop(l.node)
 		l.t = 99.0
 

@@ -9,7 +9,7 @@ const KINDS := {
 	"whirler": {"name": "Whirler", "look": "kid_plum", "size": 2.0, "hp": 190.0, "speed": 3.4, "near": 7.0, "rest": 2.0, "foot": Color("4a2a78"), "iris": Color("e0901c")},
 	"sower": {"name": "Sower", "look": "kid_leaf", "size": 1.14, "hp": 50.0, "speed": 3.6, "near": 8.0, "rest": 2.1, "foot": Color("5a4a22"), "iris": Color("c0386a")},
 	"straw": {"name": "Straw Man", "look": "straw", "size": 1.22, "hp": 46.0, "speed": 0.0, "near": 3.0, "rest": 2.0, "foot": Color("9a7434"), "iris": Color("6a5030")},
-	"tatters": {"name": "Old Tatters", "look": "tatters", "size": 3.3, "hp": 900.0, "speed": 2.7, "near": 7.5, "rest": 2.0, "foot": Color("3a2a30"), "iris": Color("e8b030")},
+	"tatters": {"name": "Old Tatters", "look": "tatters", "size": 3.3, "hp": 1040.0, "speed": 2.7, "near": 7.5, "rest": 2.0, "foot": Color("3a2a30"), "iris": Color("e8b030")},
 }
 const HOP := 0.52
 
@@ -590,7 +590,8 @@ func hurt(blow: Dictionary) -> float:
 		vel.y = blow.lift
 		grounded = false
 	var steady: bool = kind == "tatters" and age - _dazed_at < (7.0 if not blow.get("popped", false) else 3.0)
-	if blow.has("daze") and not steady and (blow.get("popped", false) or not heavy or state != "spin"):
+	var set_: bool = state == "spin" or kind == "tatters" and state == "wind"  # only a POP stops what it has begun
+	if blow.has("daze") and not steady and (blow.get("popped", false) or not heavy or not set_):
 		_dazed_at = age
 		_stop()
 		wait = blow.daze * (1.3 if blow.get("popped", false) else 1.0)

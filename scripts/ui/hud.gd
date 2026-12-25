@@ -163,6 +163,8 @@ func _all() -> void:
 					list = list.filter(func(b: Array) -> bool: return b[0] != "skills")
 					if sc.may_skip():
 						list.insert(1, ["pass", "Skip the lessons"])
+			if g.state == "roam" and not (g.book().glyphs as Array).is_empty():
+				list.insert(2, ["glyphs", "Glyphs"])
 			if G.world.id != "city" and g.state != "yard" and (not sc.here() or G.saved.jobs[G.saved.job].begun):
 				list.insert(2 if sc.here() else 1, ["city", "Back to Parasol"])
 			if not about_town and not sc.here():
@@ -181,6 +183,7 @@ func _all() -> void:
 		"card": _card()
 		"keys": _keys()
 		"skills": _skill_page()
+		"glyphs": _glyph_page()
 		"settings": _settings()
 	var c := maxf(G.game.roam.cover(), G.game.school.cover())
 	if c > 0.001:
@@ -304,6 +307,13 @@ func _hearts() -> void:
 		_heart(at, r, Color(INK, 0.85 * _show))
 		if full > 0.02:
 			_heart(at, r, Color(RED, _show), full if full < 0.98 else 1.0)
+	# the word in his umbrella
+	var word: String = h.glyph.on()
+	if word != "":
+		var at := o + Vector2(20, -72) * _s
+		sheet.draw_circle(at, 22 * _s, Color(PAPER, 0.95 * _show), true, -1, true)
+		sheet.draw_circle(at, 19 * _s, Color((Glyphs.ALL[word].col as Color).darkened(0.25), _show), true, -1, true)
+		glyph_sign(word, at, 14 * _s, Color(PAPER, _show))
 
 
 ## One round button: its key, what it does, how much of its ring is full, how much is still to wait, its level.
@@ -645,7 +655,7 @@ func _key_line(at: Vector2, line: String) -> void:
 ## One line at the edge of the picture: what is next. There is no book to open.
 func _goal() -> void:
 	var r: Roam = G.game.roam
-	if G.game.state != "roam":
+	if G.game.state != "roam" or _glyph_taught():
 		return
 	if r.tale.over() and r.fresh_goal > 9.0:
 		return
@@ -806,6 +816,8 @@ func _hints() -> void:
 			text(Vector2(size.x * 0.5, size.y - 30 * _s), "Enter: skip the lesson", 17, Color(PAPER, 0.8 * _show), 1, 5)
 	elif g.school.here():
 		_school(g.school)
+	elif _glyph_taught():
+		_glyph_lesson(g.roam.tale)
 	elif g.state == "yard":
 		if g.t > 4.4:
 			_note("1 2 3 4: the level of all four skills. Esc: another class, or leave", 46 * _s, 20)
@@ -830,6 +842,21 @@ func _note(line: String, y: float, px: float) -> void:
 	var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px * _s)).x
 	_slab(Rect2(size.x * 0.5 - w * 0.5 - 26 * _s, y - px * 1.28 * _s, w + 52 * _s, px * 1.9 * _s), Color(INK, 0.62 * _show))
 	text(Vector2(size.x * 0.5, y), line, px, Color(PAPER, _show), 1)
+
+
+func _glyph_taught() -> bool:
+	var r: Roam = G.game.roam
+	return G.game.state == "roam" and r.going.is_empty() and (r.tale.is_at("sew") and r.fresh_goal > 2.2 or r.tale.is_at("use") and G.world.id != "city")
+
+
+## The glyph's own short lesson: sew it in, then see three times what it does.
+func _glyph_lesson(t: Tale) -> void:
+	var sewn: String = G.game.book().glyph
+	if sewn == "":
+		_lesson("G", "Sew the glyph into your umbrella" if Glyphs.may() else "Get clear of them first. Then sew the glyph in", false, 0, 2)
+		return
+	var key: String = {"duelist": "left", "guardian": "right", "maiden": "left"}[G.hero.id]
+	_lesson(key, Glyphs.ALL[sewn].use[G.hero.id], false, 1, 2, t.have() if t.is_at("use") else 0, t.need() if t.is_at("use") else 3)
 
 
 ## On the Umbrella Stand: the lesson he is at, or what his trial fight is about.
@@ -1083,6 +1110,99 @@ func _skill_page() -> void:
 	_show = 0.0
 
 
+## The sign on a glyph: a drop, a bolt, a sun, a leaf.
+func glyph_sign(id: String, at: Vector2, r: float, col: Color) -> void:
+	match id:
+		"rain":
+			for k in 3:
+				_drop(at + Vector2([-0.52, 0.52, 0.0][k], [-0.10, -0.10, 0.52][k]) * r, r * 0.30, col)
+		"thunder":
+			_flash(at, r * 0.92, col)
+		"sun":
+			sheet.draw_circle(at, r * 0.42, col, true, -1, true)
+			for k in 8:
+				var d := Vector2.from_angle(TAU * k / 8.0)
+				sheet.draw_line(at + d * r * 0.60, at + d * r * 0.95, col, r * 0.15, true)
+		"leaf":
+			var p := PackedVector2Array()
+			for k in 9:
+				p.append(at + Vector2(-0.52 * sin(PI * k / 8.0), -0.95 + 1.7 * k / 8.0) * r)
+			for k in range(7, 0, -1):
+				p.append(at + Vector2(0.52 * sin(PI * k / 8.0), -0.95 + 1.7 * k / 8.0) * r)
+			sheet.draw_colored_polygon(p, col)
+			sheet.draw_line(at + Vector2(0, -0.6) * r, at + Vector2(0, 1.0) * r, Color(INK, 0.55 * col.a), r * 0.08, true)
+
+
+## A scrap of cloth with a word on it, sewn on by its edge or lying loose.
+func scrap(id: String, at: Vector2, r: float, sewn: bool, there := true) -> void:
+	var col: Color = Glyphs.ALL[id].col
+	var turned := -0.06 if sewn else 0.09 * sin(_t * 1.3 + Glyphs.ORDER.find(id) * 1.7)
+	sheet.draw_set_transform(at, turned)
+	var edge := PackedVector2Array()
+	for k in 28:  # torn all round
+		var a := TAU * k / 28.0
+		var square := 1.0 / maxf(absf(cos(a)), absf(sin(a)))
+		edge.append(Vector2(cos(a), sin(a)) * r * minf(square, 1.22) * (1.0 + 0.045 * (1.0 if k % 2 else -1.0)))
+	if there:
+		sheet.draw_set_transform(at + Vector2(4, 6) * _s, turned)
+		sheet.draw_colored_polygon(edge, Color(0, 0, 0, 0.30))
+		sheet.draw_set_transform(at, turned)
+	sheet.draw_colored_polygon(edge, col.darkened(0.12) if there else Color(PAPER, 0.08))
+	if there:
+		glyph_sign(id, Vector2.ZERO, r * 0.66, Color("fffdf6"))
+	else:
+		glyph_sign(id, Vector2.ZERO, r * 0.60, Color(PAPER, 0.16))
+	if sewn:  # the stitches
+		for k in 28:
+			var a: Vector2 = edge[k] * 0.93
+			sheet.draw_line(a * 0.95, a * 1.13, Color("ffe08a"), 3.0 * _s, true)
+	sheet.draw_set_transform(Vector2.ZERO)
+
+
+## What is sewn into his umbrella, and what else there is. One at a time.
+func _glyph_page() -> void:
+	_veil(0.72)
+	_show = 1.0
+	var b: Dictionary = G.game.book()
+	var o := Vector2(size.x * 0.5 - 700 * _s, size.y * 0.5 - 330 * _s)
+	var panel := func(r: Rect2, col: Color) -> void:
+		var s := 16.0 * _s
+		sheet.draw_colored_polygon([r.position + Vector2(s, 0), r.position + Vector2(r.size.x, 0), r.end - Vector2(s, 0), r.position + Vector2(0, r.size.y)], col)
+	text(o, "Glyphs", 56, PAPER, 0, 12)
+	text(o + Vector2(0, 42) * _s, "Scraps of the First Canopy, each with one word on it. Sewn into your umbrella, the word does something of its own.", 21, Color("ffe9b8"))
+	text(o + Vector2(0, 72) * _s, "One at a time. Every class has its own way with it.", 21, Color(PAPER, 0.85))
+	for i in Glyphs.ORDER.size():
+		var id: String = Glyphs.ORDER[i]
+		var a: Dictionary = Glyphs.ALL[id]
+		var has: bool = (b.glyphs as Array).has(id)
+		var sewn: bool = b.glyph == id
+		var box := Rect2(o + Vector2(354 * i, 108) * _s, Vector2(336, 470) * _s)
+		var on := _over == "sew:" + id and has
+		if sewn or on:
+			panel.call(box.grow(4.0 * _s), Color(Roam.GOLD, 0.95) if sewn else Color(PAPER, 0.7))
+		panel.call(box, Color(INK.lerp(a.col, 0.26), 0.97) if has else Color(INK, 0.62))
+		var c := box.position + Vector2(168, 130) * _s
+		if has and not sewn and b.glyph == "":
+			sheet.draw_circle(c, (92 + 7 * sin(_t * 4.0)) * _s, Color(a.col, 0.28), true, -1, true)
+		scrap(id, c, 66 * _s, sewn, has)
+		text(box.position + Vector2(168, 252) * _s, a.name if has else "?", 34, PAPER if has else Color(PAPER, 0.4), 1, 6 if has else 0)
+		if has:
+			var lines := _wrap(a.does[G.hero.id], 20, 262.0)
+			for j in lines.size():
+				rich(box.position + Vector2(40, 292 + 27 * j) * _s, lines[j], 20, PAPER)
+			var r := Rect2(box.position + Vector2(34, 404) * _s, Vector2(264, 46) * _s)
+			_slab(r, (Color("41566e") if sewn else Color("c98a1e")).lightened(0.12 if on else 0.0) if Glyphs.may() else Color(PAPER, 0.12))
+			key_sign(r.position + Vector2(30, 23) * _s, str(i + 1), 17)
+			text(r.position + Vector2(54, 32) * _s, "Take it out" if sewn else "Sew it in", 22, PAPER)
+			_buttons.append([box, "sew:" + id])
+		else:
+			text(box.position + Vector2(168, 292) * _s, "Not found yet", 20, Color(PAPER, 0.45), 1)
+	if not Glyphs.may():
+		text(o + Vector2(700, 622) * _s, "Nobody sews in the middle of a fight. Get clear of them first", 22, Color("ffd9ec"), 1, 6)
+	_button("back", "Back", o + Vector2(0, 600) * _s, 220)
+	_show = 0.0
+
+
 func _menu(head: String, list: Array) -> void:
 	_veil(0.55)
 	var o := Vector2(size.x * 0.5 - 190 * _s, size.y * 0.30)
@@ -1102,6 +1222,7 @@ const KEYS := [
 	["F", "Talk to somebody. In the meadow: strike the Drum Stone, and the storm comes"],
 	["PINK on the ground", "That hurts you, soon. Nothing else does"],
 	["GOLD", "Where your mission wants you. Missions and waves make your skills better, for good"],
+	["G", "Your glyphs, once you have found one: which word is sewn into your umbrella"],
 	["Esc", "Rest. There you can also read what your skills do"],
 ]
 
@@ -1182,6 +1303,9 @@ func press(id: String) -> void:
 			G.hero.arm(false)
 			Snd.play("paper_0%d" % randi_range(1, 2), Vector3.INF, -6.0)
 		return
+	if id.begins_with("sew:"):
+		Glyphs.sew(id.trim_prefix("sew:"))
+		return
 	match id:
 		"play":
 			if not G.saved.stand:
@@ -1255,7 +1379,19 @@ func press(id: String) -> void:
 		"yard":
 			_close()
 			G.game.yard()
-		"back": open = _back
+		"glyphs":
+			if (G.game.book().glyphs as Array).is_empty():
+				say("You have no glyphs yet")
+				return
+			_back = open
+			open = id
+			G.game.paused = true
+			G.cam.grab(false)
+		"back":
+			if _back == "":
+				_close()
+			else:
+				open = _back
 		"full":
 			G.settings.full = not G.settings.full
 			G.keep_settings()
@@ -1299,4 +1435,4 @@ func menu() -> void:
 		"won": press("stroll")
 		"card": press("step")
 		"new", "lessons": press("title")
-		"keys", "settings", "skills": open = _back
+		"keys", "settings", "skills", "glyphs": press("back")

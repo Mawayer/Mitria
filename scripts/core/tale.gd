@@ -4,14 +4,20 @@ extends RefCounted
 ## class by itself. A step names who or what it wants and where; roam.gd brings it into the world.
 
 const TEACHER := {"duelist": "ren", "guardian": "issei", "maiden": "shiori"}
-## do: talk (to who), count (what this class is about), find (things lying about), storm (see one through),
-## light (lamps), beat (Old Tatters). doll: it ends with a doll, so one skill grows
+## do: talk (to who), count (what this class is about), chest (open it), sew (the glyph in), use (it, a few times),
+## find (things lying about), storm (see one through), light (lamps), beat (Old Tatters). where "": wherever he is.
+## doll: it ends with a doll, so one skill grows
 const MISSIONS := [
 	{"id": "boat", "name": "The Boat's In", "steps": [
 		{"do": "talk", "who": "haru", "goal": "Tell Old Haru who you are"},
 		{"do": "talk", "who": "teacher", "goal": "Find %s: "}]},
 	{"id": "umbrella", "name": "What the Umbrella Is For", "doll": true, "steps": [
 		{"do": "count", "where": "meadow", "n": 5, "goal": ""}]},
+	{"id": "chest", "name": "The Chest That Bounced", "steps": [
+		{"do": "talk", "who": "daikichi", "goal": "Daikichi has lost a chest"},
+		{"do": "chest", "where": "meadow", "goal": "Chase them off the chest, then open it"},
+		{"do": "sew", "where": "", "goal": "A glyph: a word for your umbrella. Sew it in"},
+		{"do": "use", "where": "meadow", "n": 3, "goal": "See what Rain does for you"}]},
 	{"id": "washing", "name": "Flying Washing", "doll": true, "steps": [
 		{"do": "talk", "who": "yuzu", "goal": "Yuzu is shouting at the sky"},
 		{"do": "find", "where": "meadow", "n": 5, "goal": "Catch the washing. Some of it is up on the roofs"},
@@ -41,6 +47,7 @@ const SAID := {
 		"duelist": ["You're the two umbrellas! Hold this plank. No, the other end.", "Rain soaks them, Sun bursts them. BLUE first, then RED. That is all there is to it, and it takes a lifetime.", "West gate, into the puddles. Make three rainbows and we'll call it a lesson."],
 		"guardian": ["You carry that dome like a door. Good.", "Let them hit it. It keeps every blow, and your third swing gives it all back: THUNDER.", "The meadow is behind me. Three thunderclaps. I'll hear them from here."],
 		"maiden": ["You brought the lantern. Good. They come to a light.", "They aren't wicked. Somebody forgot them, that's all. When one is tired, ask it along.", "Puddle Meadow, through the west gate. Make three friends. Take your time."]},
+	"chest.0": ["You! With the umbrella! My flour went over the rail. Over YOUR meadow, out there!", "It had a little umbrella tied to it, so it came down softly. Then it bounced. Twice.", "Open it for me, would you? And if there is something in it that isn't flour, keep it. I can't bake with surprises."],
 	"washing.0": ["Did you see it? Five good sheets! FIVE!", "The wind took the lot over the west gate. Two are up on roofs out there. They are WAVING at me.", "You can jump on roofs. Everything's an umbrella, so everything bounces. Please?"],
 	"washing.2": ["My sheets! All five! And only one of them has a footprint on it.", "Take a doll off the line. It makes the weather behave. Well. It makes YOU behave better in it."],
 	"drummer.0": ["Listen. ... That is not thunder. That is a drum.", "There is a stone in the meadow with a bolt painted on it. Strike it and he comes. Gorogoro.", "Small ones first, three lots of them. Then him. He only wants to be let in. He is very large about it."],
@@ -58,18 +65,27 @@ const IDLE := {
 	"shiori": ["Sit, if you like. Nothing up here is in a hurry.", "Say its name when you open it. It makes a difference. To it, and to you."],
 }
 const DONE := {
-	"umbrella": ["Now you know what it is for", "One of your skills grows. Then look in on Yuzu, in the city"],
+	"umbrella": ["Now you know what it is for", "One of your skills grows. Then look in on Daikichi, in the city"],
+	"chest": ["Rain is yours", "G takes it out and puts it in again. Of the flour there is no sign. Yuzu is shouting, by the way"],
 	"washing": ["Five sheets, one footprint", "One of your skills grows"],
 	"drummer": ["He only wanted to be asked in", "They will have heard it in the city. Sachi wants a word"],
 	"lamps": ["All five are burning", "One of your skills grows. Shiori will have seen it from her hill"],
 	"tatters": ["The boat's in", "That is what they say in Parasol when something went well after all"],
 }
 
-var book := {}                ## what the class he plays has kept: {m: mission, s: step, did: [], owed, won}
+var book := {}                ## what the class he plays has kept: {m: mission, s: step, did: [], owed, won, then, v}
 
 
+## then: where he goes on after this mission, when it was put in between: [mission, step, did]
 static func fresh() -> Dictionary:
-	return {"m": 0, "s": 0, "did": [], "owed": 0, "won": 0}
+	return {"m": 0, "s": 0, "did": [], "owed": 0, "won": 0, "then": [], "v": 2}
+
+
+static func index(id: String) -> int:
+	for k in MISSIONS.size():
+		if MISSIONS[k].id == id:
+			return k
+	return -1
 
 
 ## What was read from a file, made whole.
@@ -85,6 +101,24 @@ static func mend(old: Variant) -> Dictionary:
 						b.did.append(int(k))
 		b.owed = clampi(int(old.get("owed", 0)), 0, 4)
 		b.won = clampi(int(old.get("won", 0)), 0, 4)
+		var chest := index("chest")
+		if old.get("then") is Array and old.then.size() == 3 and old.then[2] is Array:
+			var m := clampi(int(old.then[0]), chest + 1, MISSIONS.size())
+			var did := []
+			for k: Variant in old.then[2]:
+				did.append(int(k))
+			b.then = [m, clampi(int(old.then[1]), 0, MISSIONS[m].steps.size() - 1) if m < MISSIONS.size() else 0, did]
+		if int(old.get("v", 1)) < 2 and int(old.get("m", 0)) >= chest:
+			# from before there was a chest: that comes first now, and then he goes on where he was
+			var m := clampi(int(old.m) + 1, chest + 1, MISSIONS.size())
+			b.then = [m, clampi(int(old.get("s", 0)), 0, MISSIONS[m].steps.size() - 1) if m < MISSIONS.size() else 0, []]
+			if old.get("did") is Array:
+				for k: Variant in old.did:
+					if (k is float or k is int) and not b.then[2].has(int(k)):
+						b.then[2].append(int(k))
+			b.m = chest
+			b.s = 0
+			b.did = []
 	return b
 
 
@@ -94,6 +128,17 @@ func job() -> String:
 
 func over() -> bool:
 	return int(book.m) >= MISSIONS.size()
+
+
+## He has done this mission.
+func past(id: String) -> bool:
+	return maxi(int(book.m), int(book.then[0]) if not (book.then as Array).is_empty() else 0) > index(id)
+
+
+## Where this step takes him, seen from the place he is in.
+func place(here: String) -> String:
+	var w: String = step().get("where", "city")
+	return here if w == "" else w
 
 
 func mission() -> Dictionary:
@@ -116,6 +161,11 @@ func who() -> String:
 
 func need() -> int:
 	return COUNTS[job()][1] if is_at("count") else int(step().get("n", 1))
+
+
+## What he has to do a few times, as the hero counts it, "" when it is nothing like that.
+func counted() -> String:
+	return COUNTS[job()][0] if is_at("count") else ("glyph" if is_at("use") else "")
 
 
 func have() -> int:
@@ -165,6 +215,11 @@ func on() -> Dictionary:
 		return {}
 	book.s = 0
 	book.m = int(book.m) + 1
+	if not (book.then as Array).is_empty():
+		book.m = book.then[0]
+		book.s = book.then[1]
+		book.did = book.then[2]
+		book.then = []
 	if m.get("doll", false):
 		book.owed = int(book.owed) + 1
 	return m

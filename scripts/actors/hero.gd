@@ -25,6 +25,7 @@ var job: Job
 var level := {"q": 1, "e": 1, "r": 1, "c": 1}
 var left: Umbrella            ## what each hand holds; the left one only for the Duelist
 var right: Umbrella
+var glyph := Glyphs.new()     ## what the word sewn into his umbrella does
 var cover: Umbrella           ## the one that opens to block and to glide
 var want := Vector3.ZERO      ## where to go, 0 to 1
 var aim := Vector3.FORWARD    ## where to strike
@@ -107,6 +108,7 @@ func begin(what := "duelist") -> void:
 	puppet = Puppet.new(rig)
 	job = {"novice": Novice, "duelist": Duelist, "guardian": Guardian, "maiden": ShrineMaiden}[what].new()
 	job.h = self
+	glyph.h = self
 	job.begin()
 	arm(false)
 	rig.grip(false)
@@ -128,6 +130,7 @@ func lv(k: String) -> int:
 ## A new storm, or up again after a fall: nothing of before is left.
 func clean() -> void:
 	job.clean()
+	glyph.clean()
 	cool = {"e": 0.0, "r": 0.0, "c": 0.0}
 	dashes = job.most_dashes()
 	chain = 0
@@ -171,6 +174,7 @@ func step(delta: float) -> void:
 	_act(delta)
 	_move(delta)
 	job.step(delta)
+	glyph.step(delta)
 	_rainbows()
 	if guarding:
 		_petal -= delta
@@ -766,6 +770,7 @@ func _burst(at: Vector3, foot: Vector3) -> void:
 		G.fx.burst(at, c, 5, 12.0, 0.17, 0.5, 0.5, 8.0)
 	G.fx.wave(foot, far * 1.2, Color("fff0b8"), 0.5)
 	G.world.bloom(foot, 5.0)
+	glyph.burst(foot)
 	G.fx.quake(0.28)
 	Snd.play("small_bell_0%d" % randi_range(1, 3), at, 2.0, 1.25)
 	Snd.play("mend", at, -4.0, 1.5)

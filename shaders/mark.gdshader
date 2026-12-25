@@ -156,6 +156,23 @@ void fragment() {
 		a = (0.20 + 0.12 * w + roll + rib * 0.35 + smoothstep(0.955, 0.965, w) + smoothstep(0.025, 0.012, abs(w - 0.90)) * 0.7) * in_out;
 		white = smoothstep(0.955, 0.965, w) * 0.6;
 		cover = 0.75;
+	} else if (kind == 12) { // a puddle: it lies where a rainbow burst, and rings run over it
+		float age = now - how.x;
+		float in_out = smoothstep(0.0, 0.30, age) * (1.0 - smoothstep(how.y - 0.9, how.y, age));
+		float edge = (0.86 + 0.07 * sin(ang * 3.0 + how.w) + 0.05 * sin(ang * 5.0 - how.w * 2.0)) * mix(0.35, 1.0, in_out);
+		float w = r / edge;
+		if (w > 1.0) discard;
+		float rings = 0.0;
+		for (int i = 0; i < 3; i++) {
+			float beat = now * 0.55 + float(i) * 0.37;
+			float turn = floor(beat) * 2.4 + float(i) * 2.1 + how.w;
+			float out_ = fract(beat);
+			rings += smoothstep(0.03, 0.0, abs(length(at - vec2(cos(turn), sin(turn)) * 0.42) - out_ * 0.5)) * (1.0 - out_);
+		}
+		float gloss = smoothstep(0.10, 0.0, abs(at.x * 0.8 + at.y * 0.6 + 0.22 + 0.04 * sin(at.y * 9.0 + now))) * smoothstep(0.95, 0.6, w);
+		a = (0.52 + 0.20 * w + rings * 0.5 + gloss * 0.35 + smoothstep(0.90, 0.97, w) * 0.4) * in_out;
+		white = rings * 0.7 + gloss * 0.6 + smoothstep(0.90, 0.97, w) * 0.7;
+		cover = 0.70;
 	} else { // 6: who is aimed at
 		float s = abs(fract((ang + now * 1.2) / 6.2832 * 4.0) - 0.5);
 		a = line_at(r, 0.9, px * 1.6 + 0.02) * step(0.16, s) + line_at(r, 0.74, px * 0.8) * 0.5;

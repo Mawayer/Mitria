@@ -440,6 +440,77 @@ func _shot_stand() -> void:
 	G.cam.fixed = {}
 
 
+## Daikichi's chest, the page, and what Rain does for each class.
+func _shot_glyph() -> void:
+	var g: Game = G.game
+	var r: Roam = g.roam
+	for id: String in Skills.ORDER:
+		if G.args.has("who") and G.args.who != id:
+			continue
+		g.choose(id)
+		g.book().taught = true
+		g.book().tale = Tale.fresh()
+		g.book().tale.m = Tale.index("chest")
+		g.book().tale.s = 1
+		var h: Hero = G.hero
+		h.auto = {"want": Vector3.ZERO}
+		r.arrive("meadow", Vector3(2.5, 0, 9.0), Vector3(0, 0, -1))
+		if id == "duelist":
+			await wait(1.5)
+			await snap("glyph_guards")
+		await wait(0.3)
+		for p: Dictionary in r.packs.duplicate():
+			if p.k == 8:
+				for f: Foe in p.foes:
+					g.foes.erase(f)
+					f.queue_free()
+				r.packs.erase(p)
+		h.global_position = G.world.on_land(Roam.CHEST.x + 0.9, Roam.CHEST.y + 2.3)
+		h.face(Vector3(-0.35, 0, -1), true)
+		G.cam.behind(h)
+		await wait(0.6)
+		if id == "duelist":
+			look(h.global_position + Vector3(1.2, 1.7, 1.9), Vector3(Roam.CHEST.x, 0.7, Roam.CHEST.y), 50)
+			await wait(0.2)
+			await snap("glyph_chest")
+			G.cam.fixed = {}
+		r.use()
+		await wait(1.25)
+		if id == "duelist":
+			await snap("glyph_open")
+			await wait(1.6)
+			await snap("glyph_told")
+		else:
+			await wait(1.6)
+		G.hud.press("glyphs")
+		await wait(0.2)
+		if id == "duelist":
+			await snap("glyph_page_empty")
+		G.hud.press("sew:rain")
+		await wait(0.2)
+		await snap("glyph_page_" + id)
+		G.hud.press("back")
+		h.global_position = G.world.on_land(-6, 6)
+		h.face(Vector3(-0.8, 0, -0.5), true)
+		G.cam.behind(h)
+		var t := 0.0
+		var n := 0
+		while t < 12.0 and n < 2:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+			h.hp = maxf(h.hp, 3.0)
+			_as_taught(get_process_delta_time())
+			var now: bool = not h.glyph.puddles.is_empty() and h.glyph.puddles[-1].t < 6.6 or not h.glyph.drops.is_empty() and h.glyph.drops[-1].t < 8.7 or h.age - h.glyph._wave_at < 0.25 and h.age - h.glyph._wave_at > 0.10
+			if now:
+				await snap("glyph_%s_%d" % [id, n])
+				var spot: Vector3 = h.glyph.puddles[-1].at if id == "duelist" else (h.glyph.drops[-1].at if id == "maiden" else h.global_position)
+				look(spot + Vector3(1.6, 2.6, 4.6), spot + Vector3(0, 0.4, 0), 50)
+				await snap("glyph_%s_%d_near" % [id, n])
+				G.cam.fixed = {}
+				n += 1
+				await wait(0.5)
+
+
 func _shot_school() -> void:
 	await CheckSchool.new(self).pictures()
 
@@ -776,7 +847,8 @@ func _best_skill(best: float) -> String:
 
 
 ## What the hero can do, one thing at a time, each against its own promise.
-## --part=body: walking, blocking, the drummer, dolls. --part=duelist|guardian|maiden: what that class can do. Without it: all.
+## --part=body: walking, blocking, the drummer, dolls. --part=duelist|guardian|maiden: what that class can do.
+## --part=glyph: what is sewn into the umbrella, and old files. Without it: all.
 func _rules() -> void:
 	var part: String = G.args.get("part", "")
 	if part in ["", "body"]:
@@ -786,6 +858,8 @@ func _rules() -> void:
 			await _class_rules(id)
 	if part in ["", "body"]:
 		await _yard_rules()
+	if part in ["", "glyph"]:
+		await _glyph_rules()
 	reached = true
 
 
@@ -1562,10 +1636,11 @@ func _tale() -> void:
 	h.auto = {"want": Vector3.ZERO}
 	main.title()
 	G.hud.press("play")
-	ok("a new hero comes ashore on the quay", G.world.id == "city" and h.global_position.z > 40.0 and g.lesson_for == "steps")
-	g.skip()
+	ok("a later character is asked about the lessons", G.hud.open == "new")
+	G.hud.press("straight")
+	ok("a new hero comes ashore on the quay", G.world.id == "city" and h.global_position.z > 40.0)
 	await wait(0.5)
-	ok("then the city is his", g.state == "roam" and r.tale.who() == "haru" and r.aim != Vector3.INF)
+	ok("and the city is his", g.state == "roam" and r.tale.who() == "haru" and r.aim != Vector3.INF)
 	await _speak("haru")
 	ok("Haru sends him to his teacher", r.tale.who() == Tale.TEACHER[id])
 	await _speak("daikichi")
@@ -1580,6 +1655,7 @@ func _tale() -> void:
 	await _fight(func() -> bool: return not r.tale.is_at("count"), 200.0)
 	ok("fighting them is enough for the first mission", int(r.tale.book.m) == 2, "%d s, tally %s" % [_lasted, h.tally])
 	await _grow("the first doll")
+	await _glyph_tale(id)
 	await _through("city")
 	await _speak("yuzu")
 	await _through("meadow")
@@ -1634,8 +1710,8 @@ func _tale() -> void:
 		if k == 1:
 			g.go("roam")
 			var kept: Dictionary = Tale.mend(JSON.parse_string(JSON.stringify(g.book().tale)))
-			ok("what is lit is kept in the file", kept.did == [0, 1] and int(kept.m) == 4, str(kept))
-	ok("all five", int(r.tale.book.m) == 5)
+			ok("what is lit is kept in the file", kept.did == [0, 1] and int(kept.m) == Tale.index("lamps"), str(kept))
+	ok("all five", int(r.tale.book.m) == Tale.index("tatters"))
 	await _grow("the third doll")
 	await _through("city")
 	await _speak("shiori")
@@ -1659,6 +1735,46 @@ func _tale() -> void:
 	ok("the next time he starts in the square", G.world.id == "city" and h.global_position.z < 30.0 and g.state == "roam")
 	reached = true
 var _lasted := 0.0
+
+
+## Daikichi's chest: its guards, the lid, the page, and three times what the word in it does.
+func _glyph_tale(id: String) -> void:
+	var g: Game = G.game
+	var r: Roam = g.roam
+	var h: Hero = G.hero
+	await _through("city")
+	ok("before he has a glyph there is no page for it", (g.book().glyphs as Array).is_empty() and h.glyph.on() == "")
+	await _speak("daikichi")
+	await _through("meadow")
+	var chest := Vector3(Roam.CHEST.x, 0, Roam.CHEST.y)
+	ok("a chest lies in the meadow, with somebody on it", r.chest != null and r.chest.shut and r.packs[0].k == 8)
+	await _to(chest, 2.2)
+	await wait(0.3)
+	ok("it stays shut while they sit there", not r.chest_free() and r.near.get("do", "") != "chest")
+	await _fight(func() -> bool: return r.chest_free(), 90.0, chest)
+	await _to(chest, 2.2)
+	await wait(0.4)
+	ok("then F opens it", r.near.get("do", "") == "chest", "%d s" % _lasted)
+	r.use()
+	await wait(0.3)
+	ok("and there is a glyph in it", g.book().glyphs == ["rain"] and r.tale.is_at("sew") and not r.chest.shut)
+	await wait(3.0)
+	while g.awake() > 0:
+		h.untouchable = 9.0
+		await _fight(func() -> bool: return g.awake() == 0, 60.0)
+	G.hud.press("glyphs")
+	await wait(0.1)
+	ok("the page for it stops the game", G.hud.open == "glyphs" and g.paused)
+	G.hud.press("sew:thunder")
+	ok("a word he has not found cannot be sewn in", g.book().glyph == "")
+	G.hud.press("sew:rain")
+	G.hud.press("back")
+	await wait(0.2)
+	ok("Rain is in his umbrella", h.glyph.on() == "rain" and not g.paused and G.hud.open == "" and r.tale.is_at("use"))
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(g.book()))
+	ok("and in the file", kept.glyph == "rain" and kept.glyphs == ["rain"])
+	await _fight(func() -> bool: return not r.tale.is_at("use"), 200.0)
+	ok("%s: fighting on shows what it does" % id, r.tale.who() == "yuzu", "%d s, %d times" % [_lasted, int(h.tally.get("glyph", 0))])
 
 
 ## The first mission of each class, played by somebody who knows only what the teacher and the goal line say, and Old
@@ -1692,10 +1808,32 @@ func _taught() -> void:
 		h.auto = {"want": Vector3.ZERO}
 		ok("%s: his first mission works the way it is taught" % id, int(r.tale.book.m) == 2 and t < 110.0, "%.0f s, meadow empty for %.0f s at most" % [t, longest])
 		ok("%s: there is always somebody to practise on" % id, longest < 9.0)
+		# the chest, and the word in it: he does what the lesson says, and nothing else
+		g.book().tale.m = Tale.index("chest")
+		g.book().tale.s = 2
+		g.book().tale.did = []
+		Glyphs.find("rain")
+		r.arrive("meadow", Vector3(1.5, 0, 25.0), Vector3.FORWARD)
+		await wait(0.3)
+		G.hud.press("glyphs")
+		G.hud.press("sew:rain")
+		G.hud.press("back")
+		await wait(0.2)
+		t = 0.0
+		var falls := 0
+		while r.tale.is_at("use") and t < 150.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+			_as_taught(get_process_delta_time())
+			if h.hp <= 0.6:
+				falls += 1
+				h.hp = h.max_hp
+		h.auto = {"want": Vector3.ZERO}
+		ok("%s: what the glyph does is seen by doing what the lesson says" % id, r.tale.who() == "yuzu" and t < 110.0, "%.0f s, %d falls" % [t, falls])
 		# Old Tatters, with the skills of somebody who has done all that comes before
 		for k: String in Skills.KEYS:
 			h.level[k] = 3 if k in ["q", "e"] else 2
-		g.book().tale.m = 5
+		g.book().tale.m = Tale.index("tatters")
 		g.book().tale.s = 1
 		g.book().tale.did = []
 		r.arrive("grove", Vector3(8, 0, -19), Vector3.RIGHT)
@@ -1730,6 +1868,75 @@ func _taught() -> void:
 	reached = true
 
 
+## The word in his umbrella: what it does for each class, that a trial fight knows nothing of it, and what an old file
+## makes of the mission that came in between.
+func _glyph_rules() -> void:
+	var g: Game = G.game
+	for id: String in Skills.ORDER:
+		var h := fresh(0.0, id)
+		g.book().glyphs = ["rain"]
+		g.book().glyph = ""
+		await wait(0.2)
+		var f := g.add_foe("hopper", h.global_position + Vector3(0, 0, -2.0))
+		f.tame = 9
+		await wait(1.6)
+		var try_ := func() -> void:
+			h.hp = h.max_hp - 2.0
+			f.soaked = 0.0
+			match id:
+				"duelist": h._burst(f.middle(), f.global_position + Vector3(1.0, 0, 0))
+				"guardian": h.job.blocked({}, h.middle())
+				"maiden":
+					for k in 3:
+						h.job.light_from(h.middle(), Vector3.FORWARD, f, 0.01)
+		var works := func() -> bool:
+			match id:
+				"duelist": return f.soaked > 1.0
+				"guardian": return f.shove.length() > 2.0
+			return h.glyph.drops.size() == 1
+		f.hp = 9999.0
+		f.max_hp = 9999.0
+		try_.call()
+		await wait(0.12 if id == "guardian" else 0.5)
+		ok("%s: without the glyph nothing of it happens" % id, not works.call() and h.glyph.puddles.is_empty() and h.glyph.drops.is_empty())
+		await wait(1.6)
+		f.global_position = h.global_position + Vector3(0, 0, -2.0 if id != "maiden" else -4.5)
+		f.shove = Vector3.ZERO
+		g.book().glyph = "rain"
+		try_.call()
+		await wait(0.12 if id == "guardian" else 0.5)
+		ok("%s: Rain does what the page says" % id, works.call(), "soaked %.1f, pushed %.1f, %d drops" % [f.soaked, f.shove.length(), h.glyph.drops.size()])
+		if id == "maiden":
+			var had := h.hp
+			h.global_position = h.glyph.drops[0].at
+			await wait(0.2)
+			ok("and walking through a drop mends", h.hp > had and h.glyph.drops.is_empty(), "%.2f to %.2f hearts" % [had, h.hp])
+		var state := g.state
+		g.state = "school"
+		ok("%s: a trial fight is the same for everybody" % id, h.glyph.on() == "")
+		g.state = state
+		g.sweep_up()
+		ok("%s: and nothing of it is left behind" % id, h.glyph.puddles.is_empty() and h.glyph.drops.is_empty())
+		g.book().glyph = ""
+		g.book().glyphs = []
+	var now := func(old: Dictionary) -> Dictionary: return Tale.mend(JSON.parse_string(JSON.stringify(old)))
+	var a: Dictionary = now.call({"m": 4, "s": 1, "did": [0, 2], "owed": 1, "won": 1})
+	ok("an old file: the chest comes first", int(a.m) == Tale.index("chest") and int(a.s) == 0 and a.then == [Tale.index("lamps"), 1, [0, 2]], str(a))
+	var t := Tale.new()
+	t.book = now.call(a)
+	ok("and is read the same the next day", t.book.then == a.then and int(t.book.m) == int(a.m), str(t.book))
+	ok("what he has done stays done", t.past("drummer") and not t.past("lamps"))
+	for k in 4:
+		t.on()
+	ok("then he goes on where he was", t.mission().id == "lamps" and t.is_at("light") and t.book.did == [0, 2], str(t.book))
+	t.book = now.call({"m": 6, "s": 0, "did": [], "owed": 0, "won": 0})
+	ok("who had done everything has the chest left", t.mission().id == "chest" and t.past("tatters"))
+	for k in 4:
+		t.on()
+	ok("and then is done again", t.over())
+	ok("a beginner's file is as it was", int(now.call({"m": 1, "s": 0, "did": [0, 1]}).m) == 1 and now.call({"m": 1, "s": 0, "did": [0, 1]}).did == [0, 1])
+
+
 ## After a won storm: he can leave by the gate at once, and keeps his doll. And washing on a roof is got from the roof.
 func _won_rules() -> void:
 	var g: Game = G.game
@@ -1741,7 +1948,7 @@ func _won_rules() -> void:
 	h.level = g.book().levels
 	g.book().taught = true
 	g.book().tale = Tale.fresh()
-	g.book().tale.m = 3
+	g.book().tale.m = Tale.index("drummer")
 	g.book().tale.s = 1
 	g.begin()
 	await wait(0.3)
@@ -1756,7 +1963,7 @@ func _won_rules() -> void:
 	ok("and the doll he did not take comes along", had > 0 and int(r.tale.book.owed) >= 1, "%d dolls lay there, %d owed" % [had, r.tale.book.owed])
 	g._no_dolls()
 	g.book().tale = Tale.fresh()
-	g.book().tale.m = 2
+	g.book().tale.m = Tale.index("washing")
 	g.book().tale.s = 1
 	r.arrive("meadow", Vector3(1.5, 0, 25.0), Vector3.FORWARD)
 	await wait(0.3)
@@ -1802,6 +2009,9 @@ func _as_taught(_delta: float) -> void:
 	var far := to.length() - (near.radius if near else 0.0)
 	h.auto.aim = to.normalized()
 	G.cam.yaw = lerp_angle(G.cam.yaw, atan2(-to.x, -to.z), 0.08)
+	if r.tale.is_at("use") and not h.glyph.drops.is_empty():  # "then walk through the drops they leave"
+		h.auto.want = h.flat_to(h.glyph.drops[0].at).normalized()
+		return
 	if near == null or far > {"duelist": 7.5, "guardian": 2.8, "maiden": 9.0}[h.id]:
 		h.auto.want = to.normalized() if far > 1.0 else Vector3.ZERO
 		return
@@ -1949,12 +2159,12 @@ func _shot_roam() -> void:
 	G.cam.behind(h)
 	await wait(2.0)
 	await snap("roam_pack")
-	g.book().tale.m = 4
+	g.book().tale.m = Tale.index("lamps")
 	g.book().tale.s = 1
 	r.arrive("grove", Vector3(-31, 0, 2), Vector3.RIGHT)
 	await wait(4.6)
 	await snap("roam_grove")
-	g.book().tale.m = 5
+	g.book().tale.m = Tale.index("tatters")
 	r.arrive("grove", Vector3(9, 0, -17), Vector3(1, 0, -0.35))
 	await wait(3.0)
 	await snap("roam_lair")
@@ -2022,7 +2232,7 @@ func _shot_ways() -> void:
 	await wait(0.3)
 	await snap("ways_friend")
 	g.choose("duelist")
-	g.book().tale.m = 5
+	g.book().tale.m = Tale.index("tatters")
 	g.book().tale.s = 1
 	h = G.hero
 	h.auto = {"want": Vector3.ZERO}

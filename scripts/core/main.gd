@@ -128,6 +128,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			var to := number if number >= 0 and number < 3 else (posmod(now + 1, 3) if e.is_action_pressed("right") else (posmod(now - 1, 3) if e.is_action_pressed("left") else now))
 			if to != now:
 				G.hud.press("look:" + Skills.ORDER[to])
+		elif G.hud.open == "glyphs":
+			if number >= 0 and number < 4:
+				G.hud.press("sew:" + Glyphs.ORDER[number])
+			elif e.is_action_pressed("glyph") and not e.is_echo():
+				G.hud.press("back")
 		if e.is_action_pressed("go") and not e.is_echo():
 			G.hud.press({"title": "play", "menu": "on", "lost": "rise", "won": "next", "card": "try", "new": "straight", "lessons": "school"}.get(G.hud.open, "back"))
 		return
@@ -143,6 +148,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if game.state == "roam" and e.is_action_pressed("go") and not e.is_echo():
 		roam.use()
+		return
+	if game.state == "roam" and e.is_action_pressed("glyph") and not e.is_echo():
+		G.hud.press("glyphs")
 		return
 	if school.here() and e.is_action_pressed("go") and not e.is_echo():
 		if school.near.is_empty() and e.is_action_pressed("skip"):
