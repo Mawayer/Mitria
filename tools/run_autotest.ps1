@@ -71,6 +71,7 @@ $passes = [ordered]@{
     maiden   = $head + @('--check=rules', '--part=maiden')
     storm    = $head + @('--check')
     idle     = $head + @('--check=idle')
+    taught   = $head + @('--check=taught')
     tale_d   = $head + @('--check=tale', '--job=duelist')
     tale_g   = $head + @('--check=tale', '--job=guardian')
     tale_m   = $head + @('--check=tale', '--job=maiden')
