@@ -37,3 +37,6 @@ Started playtest-fixes: the 18 points of the playtest report, stacked on claude/
 
 ### [CLOSED] status | 2026-12-25 21:37 | claude/playtest-fixes | task playtest-fixes | id 20261225-213701-claude-playtest-fixes
 PR 4 (https://github.com/Mawayer/Mitria/pull/4) is ready for review: the 18 playtest issues, base claude/first-city. Full autotest passed (428 checks). It needs a review by another session.
+
+### [CLOSED] status | 2026-12-25 21:37 | claude/tutorial | task tutorial | id 20261225-213705-claude-tutorial
+Working on claude/tutorial (on top of claude/playtest-fixes): the Umbrella Stand with first lessons and trial fights, the Novice, glyphs from a quest chest. It touches scripts/core (school, tale, roam, game, main, check), scripts/ui/hud.gd, scripts/jobs and docs/bible.
