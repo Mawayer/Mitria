@@ -20,7 +20,7 @@ const STORMS := [
 		[["whirler", "spitter", "whirler", "spitter"], ["whirler", "whirler", "hopper", "hopper"]]]},
 ]
 ## [what it is called in the result, words]; the third is the class's own (Skills)
-const GOALS := [["stood", "Never fell"], ["whole", "Lost no more than 3 hearts"], ["own", ""], ["row", "40 blows in a row"], ["flowers", "Half the meadow in flower"]]
+const GOALS := [["stood", "Never fell"], ["whole", "Lost no more than 3 hearts"], ["own", ""], ["row", "50 blows in a row"], ["flowers", "Half the meadow in flower"]]
 const EASE := {"gentle": [0.5, 0.86, 0.85], "usual": [1.0, 1.0, 1.0], "fierce": [1.0, 1.14, 1.2]}  # harm, haste, strength
 const TIPS := {
 	"hop": "The pink circle is where it lands. Step out of it, or go right through it with Shift",
@@ -960,7 +960,7 @@ func _judge() -> void:
 	var bloom: float = G.world.in_bloom()
 	result = {"shown": false, "n": number, "time": clock, "lost": lost, "best": int(h.tally.get("best", 0)), "own": int(h.tally.get(h.about.goal[0], 0)), "bloom": bloom,
 		"stood": falls == 0, "whole": lost <= 3.0, "goals": 0, "before": int(book().best.get(str(number), 0))}
-	result["met"] = {"stood": falls == 0, "whole": lost <= 3.0, "own": result.own >= int(h.about.goal[1]), "row": result.best >= 40, "flowers": bloom >= 0.5}
+	result["met"] = {"stood": falls == 0, "whole": lost <= 3.0, "own": result.own >= int(h.about.goal[1]), "row": result.best >= 50, "flowers": bloom >= 0.5}
 	for id: String in result.met:
 		result.goals += 1 if result.met[id] else 0
 	book().best[str(result.n)] = maxi(result.before, result.goals)

@@ -9,7 +9,7 @@
 | Blue `#58B2FF` | Soaks. Whoever is soaked bursts when red hits them |
 | Red `#FF6A4A` | Bursts what is soaked into a rainbow |
 | Yellow `#FFD43A` | Thunder |
-| Green `#7FE08A` | A friend (and a tired spirit ready for `R`) |
+| Green `#7FE08A` | A friend, and mending |
 | Pale `#F2F7FF` | A plain hit |
 | Gold `#FFD25A` | Where your mission wants you (beacons, quest umbrellas, edge arrows) |
 | **Pink** `#FF2F9A` | **On the ground: it is about to hurt there.** Nothing else is ever pink on the ground |
@@ -18,11 +18,10 @@
 
 | | |
 | --- | --- |
-| **Guard** | Hold it. The umbrella takes blows from the front (all sides for Guardian), pushes you back slightly and fills Q a little. Guard does not break |
-| **POP** | Open guard within 0.3 s before a blow lands (after keeping it closed for at least 0.6 s). Time slows, Q fills, Spitter drops fly back, nearby foes stumble, and each class gets its own perk |
-| **Dash** | Nothing hurts on the way |
-| **Jump** | Over rings that roll along the ground. Jump again in the air, then hold `Space` (or the guard button) to glide |
-| **Bounce** | Any umbrella roof throws you up and refreshes your air jump and dashes. Hold `Space` or dive onto it to bounce higher |
+| **Shift** | Everyone's way out: roll, ram or drift. Nothing can hit you from its first moment to its last. From the ground only |
+| **Guard** | The Guardian (and the Novice) hold the right button. The dome takes blows from every side (the Novice's umbrella from the front), pushes you back slightly and fills Q a little. It works whenever it is up, and it does not break |
+| **Jump** | Over rings that roll along the ground. Jump again in the air, then hold `Space` to glide. A jump ends a roll, and there is no dash in the air |
+| **Bounce** | Any umbrella roof throws you up and refreshes your air jump. Hold `Space` or dive onto it to bounce higher |
 
 Hearts, not HP numbers, for the player: a small blow costs half a heart, a heavy one a full heart. Defeated spirits sometimes drop a heart (always from heavy spirits, or a 16% chance from others below 70% hearts) that restores one heart and gives Shrine Maiden friends five seconds of light. At 1.5 hearts or less the screen edges pulse red, and off-screen attacks show a pink arrow on the edge of the screen.
 
@@ -32,10 +31,12 @@ At no hearts:
 - In the **fields**, the packs calm down and after two seconds you return to that field's gate with full hearts.
 - On the **Umbrella Stand**, the drills cost no hearts; after a fall in a live fight or a trial you stand back up in the ring after 1.8 s at no cost.
 
+**There is no perfect timing in Mitria** (**Built**, the user's decision): no late block, no late dodge, nothing that pays only in a fraction of a second.
+
 ## Hitting
 
 - A row of blows is held, not clicked. Each class's last blow is the one that matters. Attacks automatically aim toward the nearest foe in front, or hold onto one target with `Tab` / middle button.
-- Whoever is hit shows it: they squash and tip, and **damage numbers** fly off each hit (white normally, larger gold on crits and rainbows), alongside a hit counter (`in a row` from 5 hits up) and floating words (`POP!`, `RAINBOW!`, `THUNDERCLAP!`, `SLIPPED`, `FRIEND!`). The numbers stay; a switch to turn them off is **Planned** for later.
+- Whoever is hit shows it: they squash and tip, and **damage numbers** fly off each hit (white normally, larger gold on crits and rainbows), alongside a hit counter (`in a row` from 5 hits up) and floating words (`RAINBOW!`, `THUNDERCLAP!`, `FRIEND!`). The numbers stay; a switch to turn them off is **Planned** for later.
 - Light blows give a quick blade-bite pause on the hero and a slight camera nudge; heavy blows and crits freeze the target as well, shake the view and push the camera harder.
 - Wherever an umbrella opens, the meadow comes into flower. It does not change damage or defense, though blooming at least half of Puddle Meadow counts as one of the five storm goals ([chapter 7](07-missions-and-growth.md)).
 
@@ -44,8 +45,10 @@ At no hearts:
 | Key | What it does |
 | --- | --- |
 | `W A S D` or arrow keys, mouse | Move and look |
-| Left button, right button | Strike (hold), guard (`Ctrl` guards too; either glides in the air) |
-| `Q` `E` `R` `C` | The skills; `Shift` is also `C` |
+| Left button | Strike (hold); in the air a dive |
+| Right button | Guardian: guard (hold; `Ctrl` too). Duelist: Twin Mark. Shrine Maiden: Mending Touch |
+| `Shift` | Roll, ram or drift |
+| `Q` `E` `R` `C` | The skills. The Duelist has no `C` |
 | `Space` | Jump, jump again, hold to glide; also advances talk |
 | `Tab` or wheel button | Lock the view onto one foe |
 | `F` or `Enter` | Talk, open chest, strike Drum Stone, inspect shrine umbrella, confirm menu. Left click also advances talk; `Enter` skips the field lesson (or replayed Stand lessons) |

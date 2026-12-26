@@ -91,7 +91,7 @@ const JOBS := {
 		"pre": "m_", "size": 1.0, "left": "", "right": "lantern", "roof": "",
 		"cut": ["Lights", "Hold it. They find their way. The fourth flowers, and mends you"],
 		"rmb": {"name": "Mending Touch", "col": Color("8fe6a0"), "text": "Mends the friend you look at, or you when nobody is there"},
-		"token": "friend", "goal": ["friend", 5, "5 friends made"],
+		"token": "friend", "goal": ["friend", 6, "6 friends made"],
 		"q": {"name": "Sunrise", "col": Color("ffc94a"), "levels": [
 			"A great flower of light burns them and gives you two hearts",
 			"More flowers open further out",

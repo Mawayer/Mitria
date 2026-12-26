@@ -24,7 +24,7 @@ A glyph doesn't add raw stats. It changes what your class already does:
 | --- | --- | --- | --- | --- |
 | **Rain** | **Built** | A rainbow leaves a puddle that soaks whoever steps in it | Each blow the dome takes sends a wave out and pushes them back | Her lights leave drops that mend whoever walks through |
 | **Thunder** | **Proposal** | A rainbow leaps on to the next one near | Thunder comes out with every second blow instead of the third | Friends spark: every few blows of theirs one small bolt falls |
-| **Sun** | **Proposal** | After a dash through a blow, two cuts are red | A POP dazzles everyone in front of him | Mending also makes the next light burn hotter |
+| **Sun** | **Proposal** | After a roll, two cuts are red | Rampart Strike dazzles everyone in front of him | Mending also makes the next light burn hotter |
 | **Leaf** | **Proposal** | Whoever he dashes through is held by roots for a moment | Standing still grows bark: the next blow costs nothing | Friends stay a third longer, and leave a flower that mends |
 
 ![The glyph page with Rain sewn in.](img/glyphs.jpg)
@@ -34,7 +34,7 @@ Rain in numbers, as it is **Built**:
 | Class | What exactly |
 | --- | --- |
 | Duelist | The puddle is 5.4 m across (radius 2.7 m) and stays 7 s, three at most. Whoever walks in it on the ground is soaked for 3 s, so the next red blow makes another rainbow |
-| Guardian | The wave reaches 5.2 m (0.35 s cooldown) on any block, POP or Shelter block. Heavy spirits move less (40%); bosses and Old Tatters cannot be pushed |
+| Guardian | The wave reaches 5.2 m (0.35 s cooldown) on any block, his own or his Shelter's. Heavy spirits move less (40%); bosses and Old Tatters cannot be pushed |
 | Shrine Maiden | Every third light (starting with the first) leaves a drop for 9 s, five at most. Walking into it mends a quarter of a heart, or gives a friend 3 s more light |
 
 The weapon shows the sewn glyph: drops run off its cloth (**Built** for Rain); sparks climbing its ribs, a glowing rim, or leaves at the tip are a **Proposal** for the other three. In a trial fight on the Umbrella Stand no glyph works, so every trial is the same for everyone (**Built**).

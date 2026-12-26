@@ -721,7 +721,7 @@ func _shot_new() -> void:
 	await wait(3.2)
 	await snap("new_lost")
 	G.hud.press("rise")
-	h.tally = {h.about.goal[0]: 12, "best": 41}
+	h.tally = {h.about.goal[0]: 12, "best": 61}
 	g.clock = 131.0
 	g.falls = 0
 	g.blows = [["hop", 1.0, true]]
@@ -2868,7 +2868,7 @@ func _whole() -> void:
 				break
 			g.again()
 			G.hud.open = ""
-	print("time %.0f s, hearts lost %.1f, fell %d, in bloom %.0f%%" % [t, hurts, lost, 100.0 * G.world.in_bloom()])
+	print("time %.0f s, hearts lost %.1f, fell %d, in bloom %.0f%%, %d in a row, %s" % [t, hurts, lost, 100.0 * G.world.in_bloom(), int(h.tally.get("best", 0)), h.tally])
 	if not idle:
 		if g.state != "won":
 			print("  he is at %s, act %s, gifts %s, dolls %s" % [h.global_position.snapped(Vector3.ONE * 0.1), h.act.get("name", "-"), g.gifts.map(func(c: Array) -> Vector3: return (c[1] as Vector3).snapped(Vector3.ONE * 0.1)), g.dolls.map(func(c: Array) -> Vector3: return (c[1] as Vector3).snapped(Vector3.ONE * 0.1))])
