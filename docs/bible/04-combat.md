@@ -20,7 +20,7 @@
 | --- | --- |
 | **Shift** | Everyone's way out: roll, ram or drift. Nothing can hit you from its first moment to its last. From the ground only |
 | **Guard** | The Guardian (and the Novice) hold the right button. The dome takes blows from every side (the Novice's umbrella from the front), pushes you back slightly and fills Q a little. It works whenever it is up, and it does not break |
-| **Jump** | Over rings that roll along the ground. Jump again in the air, then hold `Space` to glide. A jump ends a roll, and there is no dash in the air |
+| **Jump** | Over rings that roll along the ground. Jump again in the air, then hold `Space` to glide. There is no dash in the air |
 | **Bounce** | Any umbrella roof throws you up and refreshes your air jump. Hold `Space` or dive onto it to bounce higher |
 
 Hearts, not HP numbers, for the player: a small blow costs half a heart, a heavy one a full heart. Defeated spirits sometimes drop a heart (always from heavy spirits, or a 16% chance from others below 70% hearts) that restores one heart and gives Shrine Maiden friends five seconds of light. At 1.5 hearts or less the screen edges pulse red, and off-screen attacks show a pink arrow on the edge of the screen.

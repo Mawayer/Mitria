@@ -12,11 +12,12 @@ const WARM := Color("ffd27a")
 const PAPER := Color("ff4a30")
 const PALE := Color("f2f7ff")  ## a plain cut. Blue is kept for what soaks, red for what bursts
 const STEEL := Color("d4e0f4")
+const EARTH := Color("6b4a2e")     ## ground that breaks
 const BOLT := Color("ffdc5a")
 const LIGHT := Color("ffe9a0")
 const LEAF := Color("8fe6a0")
 const INKS := {"plain": PALE, "gold": Color("ffeccb"), "silver": Color("dcecff"), "dew": Color("a9d8ff"), "rain": RAIN, "sun": SUN, "warm": WARM, "steel": STEEL, "bolt": BOLT, "light": LIGHT}
-const STAYS := {"plain": 0.21, "gold": 0.21, "silver": 0.21, "dew": 0.24, "rain": 0.26, "sun": 0.30, "warm": 0.30, "steel": 0.24, "bolt": 0.32, "light": 0.22}  ## seconds a bit of paint hangs in the air
+const STAYS := {"plain": 0.21, "gold": 0.21, "silver": 0.21, "dew": 0.24, "rain": 0.20, "sun": 0.20, "warm": 0.20, "steel": 0.24, "bolt": 0.32, "light": 0.22}  ## seconds a bit of paint hangs in the air
 const MARKED := 1.35          ## Twin Mark: how much harder his own blades hit the one he marked
 const EDGE := 1.15            ## Sacred Edge: how much harder everyone strikes who has it
 const GRIP := {"LeftHand": [Vector3(0.0342, 0.055, -0.025), Vector3(0, 90, 90)], "RightHand": [Vector3(-0.038, 0.055, -0.025), Vector3(0, 90, 90)]}
@@ -780,8 +781,8 @@ func strike_one(m: Actor, strength: float, opts := {}) -> bool:
 func rainbow(m: Actor) -> void:
 	m.soaked = 0.0
 	count("rainbow")
-	# several at once go off one after the other
-	_arcs.append([maxf(age, _arcs[-1][0] + 0.07 if not _arcs.is_empty() else age), m, m.middle(), m.global_position])
+	# a breath after the cut, so that the cut is seen; several at once go off one after the other
+	_arcs.append([maxf(age + 0.10, _arcs[-1][0] + 0.07 if not _arcs.is_empty() else age), m, m.middle(), m.global_position])
 
 
 func _rainbows() -> void:
@@ -797,8 +798,8 @@ func _burst(at: Vector3, foot: Vector3) -> void:
 	var far := 3.8
 	G.hud.number(at + Vector3(0, 1.0, 0), "RAINBOW!", Color("ffe9a8"), 1.35, true)
 	for k in 7:
-		var c := Color.from_hsv(k / 7.0, 0.62, 1.0)
-		G.fx.ring(at, c, 0.5 + k * 0.16, 0.40 + k * 0.05, 2.4)
+		var c := Color.from_hsv(k / 6.0 * 0.74, 0.62, 1.0)  # red to violet; pink is theirs
+		G.fx.ring(at, c, 0.36 + k * 0.12, 0.36 + k * 0.04, 2.0)
 		G.fx.burst(at, c, 5, 12.0, 0.17, 0.5, 0.5, 8.0)
 	G.fx.wave(foot, far * 1.2, Color("fff0b8"), 0.5)
 	G.world.bloom(foot, 5.0)
@@ -938,6 +939,8 @@ func _body(delta: float) -> void:
 		legs = "float"
 	elif show_off:
 		what = "parasol" if G.hero == self or G.game.school.card == id else "stand"
+		if what == "parasol" and roof != null and G.hero != self:
+			what = "blades"  # on his card he shows what he fights with
 		legs = "clip"
 		half = 0.09
 	elif armed:
@@ -1016,7 +1019,7 @@ func _off_the_ground(what: String, t: float, delta: float) -> void:
 		up = middle_ - rig.basis * middle_
 		up.y = maxf(up.y, 0.0) * 0.62 + 0.30 * sin(PI * clampf(t / job.rolls, 0.0, 1.0))  # a hop: the grass is knee-high
 	elif what == "dash" and job.floats:
-		up.y = 0.34 * sin(PI * clampf(t / 0.52, 0.0, 1.0))
+		up.y = 0.62 * sin(PI * clampf(t / 0.52, 0.0, 1.0))
 	rig.position = up if rolls else rig.position.lerp(up, 1.0 - exp(-20.0 * delta))
 
 

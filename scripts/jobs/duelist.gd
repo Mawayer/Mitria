@@ -113,9 +113,10 @@ func _land(a: Array, second: bool, red: bool) -> void:
 		h.count("red")
 		h.count("combo")
 		G.world.bloom(h.global_position, 4.2)
-		cross(h.middle() + dir * 1.6, dir, 2.1, Hero.WARM)
-		G.fx.star(h.middle() + dir * 1.5, Hero.WARM, 2.0, 0.18)
-		G.fx.crack(h.global_position + dir * 1.3, 2.3, Hero.SUN, 0.7)
+		var spot := _there(3.2, 1.6)
+		cross(spot, dir, 1.7, Hero.SUN, 0.24, Hero.WARM)
+		G.fx.star(spot, Hero.WARM, 1.3, 0.16)
+		G.fx.crack(h.global_position + dir * 1.3, 2.0, Hero.EARTH, 0.9)
 		G.fx.burst(h.middle() + dir * 1.4, Hero.SUN, 16, 13.0, 0.15, 0.34)
 		G.fx.quake(0.26)
 		snd("cut_wide", -2.0, 0.78)
@@ -150,10 +151,20 @@ func bite(got: int, way: Vector3, great: bool) -> void:
 
 
 ## Two edges that cross in front of him, one from either shoulder down.
-func cross(at: Vector3, ahead: Vector3, long: float, col: Color, life := 0.22) -> void:
+func cross(at: Vector3, ahead: Vector3, long: float, col: Color, life := 0.22, other := Color.TRANSPARENT) -> void:
 	var side_ := ahead.cross(Vector3.UP).normalized()
 	for s: float in [-1.0, 1.0]:
-		G.fx.gash(at, (side_ * s + Vector3(0, -0.85, 0)) * long, col, 0.10 * long, life)
+		G.fx.gash(at, (side_ * s + Vector3(0, -0.85, 0)) * long, other if s > 0.0 and other.a > 0.0 else col, 0.10 * long, life)
+
+
+## Where the two cross: on the one he fights when it stands within `far`, otherwise `short` in front of him.
+func _there(far: float, short: float) -> Vector3:
+	var who: Actor = h.target if is_instance_valid(h.target) else null
+	if who != null and who.alive:
+		var d := h.flat_to(who.global_position)
+		if d.length() < far + who.radius and d.length() > 0.1:
+			return who.middle() - d.normalized() * who.radius * 0.7
+	return h.middle() + h.dir() * short
 
 
 func dived(r: float, fell_: float) -> void:
@@ -210,8 +221,8 @@ func _mark() -> void:
 		G.fx.gash(at, (side_ + Vector3(0, -0.9, 0)) * 1.7, Hero.SUN, 0.17, 0.30)
 		G.fx.gash(at, (-side_ + Vector3(0, -0.9, 0)) * 1.7, Hero.RAIN, 0.17, 0.30)
 		G.fx.star(at + away * 0.3, Color.WHITE, 1.8, 0.16)
-		G.fx.ring(at, Color("ffd27a"), 0.9, 0.34, 2.2)
-		G.fx.mark(Fx.AIM, who.global_position, 1.1 + who.radius, Color("ffc45a"), 0.7)
+		G.fx.ring(at, Hero.PALE, 0.9, 0.34, 2.2)
+		G.fx.mark(Fx.AIM, who.global_position, 1.1 + who.radius, Hero.PALE, 0.7)
 		snd("small_bell_01", -1.0, 1.5, who.global_position)
 		snd("slice_02", -6.0, 1.35, who.global_position)
 	var m: Dictionary = Moves.R.mark
@@ -252,6 +263,7 @@ func _shadowstep(second := false) -> void:
 		_twice = h.age + 3.0
 	h.untouchable = maxf(h.untouchable, 0.42)
 	_smoke(from)
+	G.fx.beam(from, 0.34, 1.9, Color(Hero.RAIN, 0.75), 0.42, 0.9)  # what is left of him there
 	var go := func() -> void:
 		h.global_position = to
 		h.vel = Vector3.ZERO
@@ -260,17 +272,16 @@ func _shadowstep(second := false) -> void:
 			h.face(h.flat_to(who.global_position), true)
 		_smoke(to)
 		var way := to - from
-		for i in 3:
-			var o := Vector3(0, 0.45 + 0.38 * i, 0)
-			G.fx.gash(from.lerp(to, 0.5) + o, way * 0.5, [Hero.RAIN, Color.WHITE, DEW][i], 0.13 - 0.02 * i, 0.26 + 0.05 * i)
+		for i in 2:  # low over the ground, and gone before the blades arrive
+			G.fx.gash(from.lerp(to, 0.5) + Vector3(0, 0.16 + 0.22 * i, 0), way * 0.46, [Hero.RAIN, DEW][i], 0.055 - 0.015 * i, 0.15)
 		snd("dash_03", -2.0, 1.35)
 	var cut := func() -> void:
 		var dir := h.dir()
-		cross(h.middle() + dir * 1.1, dir, 1.7, Hero.RAIN, 0.24)
+		cross(_there(3.0, 1.1), dir, 1.15, Hero.RAIN, 0.24)
 		G.fx.splash(h.global_position + dir * 1.1 + Vector3(0, 0.5, 0), 16, 6.0)
 		if l >= 2:
 			_on_the_way(from, to)
-		var got := h.sweep(2.6, 220.0, 1.6, {"heavy": true, "wet": true, "knock": 0.6, "col": Hero.RAIN, "stop": 0.07, "way": dir.cross(Vector3.UP)})
+		var got := h.sweep(2.6, 220.0, 1.6, {"heavy": true, "wet": true, "knock": 0.6, "col": Hero.RAIN, "stop": 0.07, "way": Vector3.DOWN})
 		if got > 0:
 			h.count("behind")
 		bite(got, dir.cross(Vector3.UP), true)
@@ -282,10 +293,9 @@ func _shadowstep(second := false) -> void:
 
 
 func _smoke(at: Vector3) -> void:
-	for i in 9:
-		var a := TAU * i / 9.0
-		G.fx.spark(at + Vector3(cos(a) * 0.25, randf_range(0.2, 1.2), sin(a) * 0.25), Vector3(cos(a), 0.6, sin(a)) * randf_range(1.0, 2.6), randf_range(0.25, 0.45), randf_range(0.18, 0.34), Color(0.30, 0.42, 0.86, 0.62), Fx.PUFF, -0.6, 3.0)
-	G.fx.ring(at + Vector3(0, 0.8, 0), Hero.RAIN, 0.6, 0.25, 1.8)
+	for i in 7:
+		var a := TAU * i / 7.0
+		G.fx.spark(at + Vector3(cos(a) * 0.45, randf_range(0.1, 0.5), sin(a) * 0.45), Vector3(cos(a), 0.35, sin(a)) * randf_range(1.4, 3.0), randf_range(0.25, 0.42), randf_range(0.12, 0.20), Color(0.42, 0.56, 0.95, 0.5), Fx.PUFF, -0.6, 3.0)
 	G.fx.splash(at, 9, 4.0)
 
 
@@ -338,7 +348,8 @@ const EVERY := 0.083
 func _downpour() -> void:
 	var l := h.lv("q")
 	var n := 10 if l < 2 else 14
-	var m: Dictionary = Moves.R["flurry" if l < 2 else "flurry2"]
+	var pose: String = ["flurry", "flurry", "flurry2", "flurry2", "flurry4"][l]
+	var m: Dictionary = Moves.R[pose]
 	h.untouchable = m.hit + (0.45 if l < 4 else 0.75)
 	G.cam.kick = 0.8
 	h.leap_at(6.0, 1.7, 0.12)
@@ -351,7 +362,7 @@ func _downpour() -> void:
 	events.append([m.hit, _great_cut.bind(0)])
 	if l >= 4:
 		events.append([m.hit + 0.24, _great_cut.bind(1)])
-	h.start("flurry", m.len, {"pose": "flurry" if l < 2 else "flurry2", "free": m.free, "firm": true, "events": events, "move": 0.45, "tick": func(_d: float) -> void:
+	h.start("flurry", m.len, {"pose": pose, "free": m.free, "firm": true, "events": events, "move": 0.45, "tick": func(_d: float) -> void:
 		if h.target != null and h.act.t < m.hit:
 			h.face(h.flat_to(h.target.global_position), true)})
 	snd("flurry_01", 0.0, 1.0)
@@ -363,7 +374,7 @@ func _rain_cut(i: int) -> void:
 	if i % 3 == 2:  # he stays on them
 		h.leap_at(3.4, 1.7, 0.07)
 	var tilt := way * randf_range(0.25, 1.1)
-	G.fx.slash(h.middle() + dir * 0.5 + Vector3(0, randf_range(-0.15, 0.25), 0), h.yaw + randf_range(-0.2, 0.2), randf_range(3.0, 4.2), Hero.RAIN if way > 0.0 else DEW, 2.4, tilt, 0.20, way < 0.0, 0.34)
+	G.fx.slash(h.middle() + dir * 0.5 + Vector3(0, randf_range(-0.15, 0.25), 0), h.yaw + randf_range(-0.2, 0.2), randf_range(3.0, 4.0), Color(Hero.RAIN if way > 0.0 else DEW, 0.6), 2.0, tilt, 0.17, way < 0.0, 0.16)
 	G.fx.splash(h.middle() + dir * randf_range(1.6, 3.0), 4, 6.0)
 	var side_ := dir.cross(Vector3.UP) * way
 	var got := h.sweep(4.2, 130.0, 0.55, {"wet": true, "col": Hero.RAIN if way > 0.0 else DEW, "stop": 0.0, "way": side_ + Vector3(0, -tilt * 0.5, 0)})
@@ -378,13 +389,13 @@ func _great_cut(n: int) -> void:
 	var dir := h.dir()
 	var at := h.middle()
 	h.count("red")
-	for s: float in [-1.0, 1.0]:
-		G.fx.slash(at + dir * 0.4, h.yaw, 6.0 - 0.4 * n, Hero.SUN if s < 0.0 else Hero.WARM, 3.3, s * (0.42 if n == 0 else 1.05), 0.36, s < 0.0, 0.55)
-	cross(at + dir * 2.6, dir, 3.4, Hero.WARM, 0.30)
-	G.fx.star(at + dir * 2.2, Color.WHITE, 3.4, 0.18)
+	# one stroke of either sword, right across whoever he fights
+	var spot := _there(5.0, 2.6)
+	cross(spot, dir, 3.0, Hero.SUN, 0.36, Hero.RAIN)
+	G.fx.star(spot, Color.WHITE, 1.8, 0.14)
 	G.fx.burst(at + dir * 2.4, Hero.SUN, 30, 17.0, 0.18, 0.5)
 	G.fx.wave(h.global_position + dir * 1.5, 6.2, Hero.SUN, 0.5)
-	G.fx.crack(h.global_position + dir * 2.4, 4.0, Hero.SUN, 1.2)
+	G.fx.crack(h.global_position + dir * 2.4, 3.4, Hero.EARTH, 1.4)
 	G.fx.quake(0.65 - 0.15 * n)
 	G.world.bloom(h.global_position + dir * 2.0, 6.0)
 	snd("flurry_fan", 2.0, 0.92 + 0.1 * n)
@@ -469,7 +480,11 @@ func dash(d: Vector3) -> void:
 
 ## The second level: whoever he rolls through is cut and soaked.
 func _roll_through() -> void:
-	if h.lv("shift") < 2 or h.dash_t <= 0.0:
+	if h.dash_t <= 0.0:
+		return
+	# the air he leaves: pale lines that say nothing touches him
+	G.fx.spark(h.middle() + Vector3(randfn(0, 0.35), randf_range(-0.45, 0.35), randfn(0, 0.35)), -h.dash_v * randf_range(0.10, 0.35), 0.26, 0.13, Color("dcecff"), Fx.STREAK, 0.0, 2.0)
+	if h.lv("shift") < 2:
 		return
 	for m: Actor in near(h.global_position, 1.3):
 		if not _cut.has(m):

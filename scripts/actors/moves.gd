@@ -47,6 +47,11 @@ const TWINS := {
 		"R": [[0, -75, -62, 0.32, -85, -72, 0.0]],
 		"L": [[0, 5, -28, 0.22, 168, 58, 1.0]],
 	},
+	"blades": {   # his card: Rain points at the ground, Sun lies on his shoulder
+		"body": [[0, 0, 0, 0, 0, -0.03, 0, -10, 0, 0, 8, 0, 0]],
+		"R": [[0, -58, -46, 0.32, -64, -34, 0.0]],
+		"L": [[0, 26, -20, 0.24, 118, 52, 0.0]],
+	},
 	"stand": {   # both down at his sides
 		"body": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0]],
 		"R": [[0, -75, -62, 0.32, -85, -72, 0.0]],
@@ -190,7 +195,7 @@ const TWINS := {
 			[0.520, -46, -44, 0.30, -98, -16, 0.0],
 			[0.880, 12, -38, 0.27, 28, 4, 0.0]],
 		"feet": [["R", 0.09, 0.27, 0.13, 0.10, -20, 10, 0.20], ["L", 0.09, 0.28, -0.13, -0.16, 12, 0, 0.20]],
-		"trail": [["L", 0.208, 0.330, 0.26, 1.40, "sun"], ["R", 0.224, 0.356, 0.26, 1.40, "sun"]],
+		"trail": [["L", 0.214, 0.302, 0.34, 1.44, "sun"], ["R", 0.232, 0.320, 0.34, 1.44, "sun"]],
 	},
 	# ---- the arts
 	"mark": {   # right button: the blades cross before his face, and both points say who
@@ -315,6 +320,7 @@ static func _all() -> Dictionary:
 	var out := TWINS.duplicate()
 	out["flurry"] = flurry(10)
 	out["flurry2"] = flurry(14)
+	out["flurry4"] = flurry(14, true)
 	out.merge(GuardianMoves.ALL)
 	out.merge(MaidenMoves.ALL)
 	for id: String in ["m_1", "m_2", "m_3", "m_4"]:
@@ -324,8 +330,8 @@ static func _all() -> Dictionary:
 
 
 ## The Duelist's Downpour, `n` cuts long: the hands take turns, each comes back the way it went, no two at one height.
-## Then both blades are drawn back behind him and swept through everything in front.
-static func flurry(n: int) -> Dictionary:
+## Then both blades are drawn back behind him and swept through everything in front, at the fourth level `twice`.
+static func flurry(n: int, twice := false) -> Dictionary:
 	const FIRST := 0.16
 	var hit := FIRST + n * Duelist.EVERY + 0.25
 	var body := [[0.0, 0, 0, 0, 0, -0.08, 0.02, -10, 8, 0, -16, 12, 0], [0.09, 0, -3, 0, 0, -0.12, 0.05, -14, 4, 0, -30, 0, 4]]
@@ -353,7 +359,7 @@ static func flurry(n: int) -> Dictionary:
 		[hit - 0.035, 0, -4, 0, 0, -0.12, 0.05, 0, 0, 0, 0, -16, 0],
 		[hit + 0.045, 0, 17, 0, 0, -0.17, -0.12, 0, 20, 0, 0, 36, 0],
 		[hit + 0.17, 0, 14, 0, 0, -0.17, -0.11, 0, 18, 0, 0, 30, 0],
-		[hit + 0.27, 0, -2, 0, 0, -0.06, -0.02, 0, 0, 0, 0, -12, 0],
+		[hit + 0.27] + ([0, -2, 0, 0, -0.06, -0.02, 0, 0, 0, 0, -12, 0] if twice else [0, 12, 0, 0, -0.16, -0.10, 0, 17, 0, 0, 27, 0]),
 		[hit + 0.52, 0, 0, 0, 0.01, -0.06, 0.0, -12, 5, 0, -18, 7, 0]])
 	for hand in 2:
 		var s := -1.0 if hand == 0 else 1.0  # Rain comes from his right, Sun from his left
@@ -364,12 +370,17 @@ static func flurry(n: int) -> Dictionary:
 			[hit + late, s * 8.0, 4, 0.335, s * 14.0, 12, 0.0],
 			[hit + 0.040 + late, s * -62.0, -22, 0.33, s * -98.0, -12, 0.0],
 			[hit + 0.13, s * -76.0, -32, 0.31, s * -122.0, -18, 0.0],
-			[hit + 0.19, s * -66.0, -34, 0.32, s * -108.0, -26, 0.0],
-			[hit + 0.24 + late, s * 0.0, 8, 0.335, s * -4.0, 24, 0.0],
-			[hit + 0.29 + late, s * 74.0, 40, 0.33, s * 96.0, 52, 0.0],
+			[hit + 0.19, s * -66.0, -34, 0.32, s * -108.0, -26, 0.0]])
+		if twice:
+			(hands[hand] as Array).append_array([
+				[hit + 0.24 + late, s * 0.0, 8, 0.335, s * -4.0, 24, 0.0],
+				[hit + 0.29 + late, s * 74.0, 40, 0.33, s * 96.0, 52, 0.0]])
+			trail.append(["R" if hand == 0 else "L", hit + 0.195 + late, hit + 0.300 + late, 0.30, 1.50, "sun" if hand == 0 else "warm"])
+		else:  # they stay where they ended, crossed
+			(hands[hand] as Array).append([hit + 0.31, s * -64.0, -34, 0.32, s * -106.0, -26, 0.0])
+		(hands[hand] as Array).append_array([
 			[hit + 0.52, s * (62.0 if hand == 0 else 14.0), -46, 0.29, s * (126.0 if hand == 0 else 30.0), -8, 0.0]])
 		trail.append(["R" if hand == 0 else "L", hit - 0.065 + late, hit + 0.075 + late, 0.26, 1.72, "sun" if hand == 0 else "warm"])
-		trail.append(["R" if hand == 0 else "L", hit + 0.195 + late, hit + 0.300 + late, 0.30, 1.50, "sun" if hand == 0 else "warm"])
 	feet.append_array([["R", back - 0.04, back + 0.08, 0.16, 0.16, -30, 24, 0.02], ["L", hit - 0.07, hit + 0.03, -0.12, -0.24, 4, 0, 0.09]])
 	return {"len": hit + 0.52, "free": hit + (0.20 if n < 12 else 0.32), "hit": hit, "first": FIRST, "body": body, "R": hands[0], "L": hands[1], "feet": feet, "trail": trail}
 

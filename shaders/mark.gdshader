@@ -67,7 +67,7 @@ void fragment() {
 		float m = texture(noise, at * 0.13 + how.x * 0.7).g;
 		float c = smoothstep(0.075, 0.0, abs(n - 0.5)) * (1.0 - smoothstep(0.55, 1.0, r + (m - 0.5) * 0.5));
 		a = c * (1.0 - k);
-		white = c * (1.0 - smoothstep(0.0, 0.3, k));
+		white = c * (1.0 - smoothstep(0.0, 0.3, k)) * smoothstep(0.30, 0.75, max(col.r, max(col.g, col.b))); // bare earth does not glow
 		float soot = (1.0 - smoothstep(0.3, 1.0, r)) * (1.0 - k) * 0.35;
 		ALBEDO = mix(col.rgb, vec3(1.0), white * 0.6) * a * 1.35;
 		ALPHA = max(a * 0.9, soot);

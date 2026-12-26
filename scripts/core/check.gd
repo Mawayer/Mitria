@@ -244,6 +244,11 @@ func _begin_move(id: String) -> float:
 			(h.job as Guardian).opened = 2.5
 		h.press(id)
 		lasts = h.act.len + 0.3
+	elif id == "strike":
+		h.auto.press = ["strike"]
+		await get_tree().process_frame
+		await get_tree().process_frame
+		lasts = float(h.act.get("len", 0.5)) + 0.5
 	elif id in ["c", "rmb"]:
 		h.press(id)
 		lasts = float(h.act.get("len", 0.3)) + 0.3

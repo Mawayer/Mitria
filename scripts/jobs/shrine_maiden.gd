@@ -6,6 +6,7 @@ extends Job
 const RANGE := 12.0
 const BLOOM := Color("bdf09a")  ## what flowers for her on the ground. Not pink: pink there is where it is about to hurt
 const PETAL := Color("f2ffd8")
+const BLESS := Color("dbe67e")  ## Sacred Edge: green of a friend and gold of the light
 const COMES := 3              ## of so many she brings down, one comes along
 const TOUCH_FAR := 16.0       ## how far Mending Touch reaches
 const FALL_FAR := 14.0        ## and Sunfall Pillar
@@ -244,17 +245,12 @@ func _sacred_edge() -> void:
 	var long := _edge_long()
 	var bless := func() -> void:
 		h.count("edged")
-		G.fx.wave(h.global_position, far * 0.7, Hero.WARM, 0.7)
-		G.fx.mark(Fx.SIGN, h.global_position, 3.2, Hero.WARM, 1.3)
-		G.fx.beam(h.global_position, 0.9, 7.0, Hero.WARM, 0.7, 0.9)
+		G.fx.wave(h.global_position, far * 0.7, BLESS, 0.7)
+		G.fx.canopy(h.global_position, 3.0, BLESS, 1.1)
 		for m: Actor in [h] + G.game.pals:
 			if m.alive and h.flat_to(m.global_position).length() < far:
 				m.edge = long
 				G.fx.star(m.middle() + Vector3(0, m.tall * 0.7, 0), Hero.LIGHT, 1.8, 0.24)
-				# three edges of light close round it
-				for i in 3:
-					var a := TAU * i / 3.0 + h.yaw
-					G.fx.gash(m.middle() + Vector3(cos(a), 0, sin(a)) * (0.6 + m.radius), Vector3(0, 1.3, 0), Hero.WARM, 0.14, 0.42)
 		snd("chime", -1.0, 1.35)
 		snd("awaken", -5.0, 1.25)
 	var m: Dictionary = Moves.R.m_edge
@@ -262,19 +258,32 @@ func _sacred_edge() -> void:
 	snd("light_01", -4.0, 0.9)
 
 
-## Who has the edge shows it: slivers of gold turn round him.
+## Who has the edge shows it: two little swords of light go round it, points up, as long as it lasts.
 func _show_edge(delta: float) -> void:
-	_glint -= delta
-	if _glint > 0.0:
-		return
-	_glint = 0.10
+	var n := 0
 	for m: Actor in [h] + G.game.pals:
-		if is_instance_valid(m) and m.alive and m.edge > 0.0 and (m.edge > 1.2 or fmod(m.edge, 0.4) > 0.2):
-			for i in 2:
-				var a := h.age * 5.0 + PI * i
-				var o := Vector3(cos(a), 0, sin(a)) * (0.45 + m.radius)
-				G.fx.gash(m.middle() + o + Vector3(0, 0.25 * sin(h.age * 3.0 + PI * i), 0), Vector3(-o.z * 0.35, 0.62, o.x * 0.35), Hero.WARM, 0.075, 0.24)
-var _glint := 0.0
+		if not is_instance_valid(m) or not m.alive or m.edge <= 0.0 or n >= 8:
+			continue
+		for i in 2:
+			if n >= _swords.size():
+				var new_ := Umbrella.make("edge")
+				h.add_child(new_)
+				new_.top_level = true
+				_swords.append(new_)
+			var u: Umbrella = _swords[n]
+			n += 1
+			var k := minf(clampf((_edge_long() - m.edge) / 0.25, 0.0, 1.0), clampf(m.edge / 0.3, 0.0, 1.0))
+			u.visible = k > 0.02
+			var a := h.age * 2.6 + PI * i
+			var o := Vector3(cos(a), 0, sin(a)) * (0.80 + m.radius) * lerpf(2.0, 1.0, k)
+			var size := 0.82 * k + 0.01
+			u.global_transform = Umbrella.pointing(m.middle() + o + Vector3(0, 0.08 * sin(h.age * 3.0 + i) - 0.45 * size, 0), Vector3(o.x * 0.10, 1.0, o.z * 0.10), size, a)
+			u.colour = BLESS
+			u.glow_want = 0.85
+			u.tick(delta)
+	for i in range(n, _swords.size()):
+		(_swords[i] as Umbrella).visible = false
+var _swords: Array = []
 
 
 # ---------------------------------------------------------------- R: Sunfall Pillar
@@ -314,11 +323,10 @@ func _falls_at(spot: Vector3, r: float, strength: float, burns_on: bool) -> void
 
 func _crash(spot: Vector3, r: float, strength: float, burns_on: bool) -> void:
 	h.count("pillar")
-	G.fx.beam(spot, r * 0.95, 34.0, Hero.WARM, 0.75, 1.25)
-	G.fx.beam(spot, r * 0.48, 34.0, Color("fff6dc"), 0.50, 1.4)
+	G.fx.beam(spot, r * 0.92, 34.0, Hero.WARM, 0.75, 0.62, 2)
+	G.fx.beam(spot, r * 0.34, 34.0, Color("fff6dc"), 0.55, 0.95, 2)
 	G.fx.wave(spot, r * 1.35, Hero.LIGHT, 0.5)
-	G.fx.crack(spot, r * 0.9, Hero.WARM, 1.1)
-	G.fx.star(spot + Vector3(0, 1.0, 0), Color.WHITE, 4.2, 0.18)
+	G.fx.star(spot + Vector3(0, 1.0, 0), Color("fff0c4"), 2.2, 0.14)
 	G.fx.burst(spot + Vector3(0, 0.3, 0), Hero.WARM, 30, 15.0, 0.18, 0.5, 0.9)
 	G.fx.dust(spot, 12, r * 0.6, Color(1.0, 0.95, 0.82, 0.55), 6.0)
 	G.fx.quake(0.5)

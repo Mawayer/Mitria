@@ -8,8 +8,10 @@ const STEEL := Color("d9dfe8")
 const KINDS := {
 	# the Duelist's two swords. They are no umbrellas: a blade, and for a guard a little canopy of lacquered paper.
 	# Sun is broad and warm, Rain is slim and cold
-	"sun": {"cloth": Color("ea3a24"), "cloth2": Color("a5141c"), "mark": Color("ffc55a"), "pattern": 2, "ribs": 8, "len": 0.80, "top": 0.86, "metal": Color("f2b63c"), "grip": Color("8e1f26"), "end": "gem", "blade": {"half": 0.066, "thick": 0.017, "edge": Color("fff4dc"), "flat": Color("f3c98e"), "groove": Color("d8452c"), "belly": 0.62, "swell": 1.22}},
+	"sun": {"cloth": Color("ea3a24"), "cloth2": Color("a5141c"), "mark": Color("ffc55a"), "pattern": 2, "ribs": 8, "len": 0.80, "top": 0.86, "metal": Color("f2b63c"), "grip": Color("8e1f26"), "end": "gem", "blade": {"half": 0.066, "thick": 0.017, "edge": Color("fffaf4"), "flat": Color("d3d6e2"), "groove": Color("d8452c"), "belly": 0.62, "swell": 1.22}},
 	"rain": {"cloth": Color("3f5fe0"), "cloth2": Color("1f2c96"), "mark": Color("a8d2ff"), "pattern": 3, "ribs": 8, "len": 0.80, "top": 0.86, "metal": Color("dfe7f2"), "grip": Color("26306e"), "end": "gem", "blade": {"half": 0.052, "thick": 0.016, "edge": Color("f4fbff"), "flat": Color("b9cde8"), "groove": Color("3f6fe8"), "belly": 0.30, "swell": 1.10}},
+	# and two of light, which the Shrine Maiden's Sacred Edge puts round everybody it helps
+	"edge": {"cloth": Color("e6ef8c"), "cloth2": Color("9fc25a"), "mark": Color("ffc55a"), "pattern": 2, "ribs": 8, "len": 0.80, "top": 0.86, "metal": Color("f2b63c"), "grip": Color("b98a2e"), "end": "gem", "blade": {"half": 0.066, "thick": 0.017, "edge": Color("fffdf0"), "flat": Color("fff2ae"), "groove": Color("e0c24e"), "belly": 0.62, "swell": 1.22}},
 	# and the umbrella he keeps folded across his back, for flying
 	"roof": {"cloth": Color("ea3a24"), "cloth2": Color("a5141c"), "mark": Color("ffc55a"), "pattern": 2, "ribs": 8, "len": 0.80, "top": 1.02, "rib": Color("2b1a1e"), "claw": STEEL, "shaft": Color("6e2a22"), "tip": "cap", "metal": Color("f2b63c"), "grip": Color("b3262a"), "end": "crook", "eye": 0.40, "iris": Color("b8150f"), "wide": 0.90},
 	# what everybody starts with: cream paper and bamboo

@@ -15,6 +15,7 @@ var shelter := {}             ## {at, r, left, long, node, strike, mend, t}
 var _track: Array = []        ## the ground he ran over, still crackling: [at, until, next]
 var _track_in := 0.0
 var _rammed := []
+var _puff_in := 0.0
 var _crackle := 0.0
 var _pull_in := 0.0
 var opened := 0.0             ## seconds Rampart Strike stays open
@@ -118,7 +119,7 @@ func _nudge(way: Vector3, got: int) -> void:
 func slam(at: Vector3, r: float, strength: float, lift: float, opts := {}) -> int:
 	at.y = h.global_position.y
 	G.fx.wave(at, r * 1.25, Hero.STEEL, 0.45)
-	G.fx.crack(at, r * 0.95, Hero.BOLT, 1.3)
+	G.fx.crack(at, r * 0.7, Hero.EARTH, 1.5)  # bare earth: yellow is for thunder
 	G.fx.dust(at, 10, 1.2, Color(0.95, 0.96, 1.0, 0.55), 6.0)
 	G.fx.splash(at, 18, 7.0)
 	G.fx.star(at + Vector3(0, 0.5, 0), Color.WHITE, 2.2, 0.16)
@@ -143,6 +144,7 @@ func let_out(at: Vector3) -> void:
 	G.world.bolt = maxf(G.world.bolt, 0.25 + 0.15 * n)
 	snd("thunder_0%d" % randi_range(1, 2), -1.0 + n, 1.15 - 0.10 * n)
 	G.fx.zap(at + Vector3(randfn(0, 2), 15, randfn(0, 2)), at, Hero.BOLT, 0.30 + 0.06 * n, 0.30)
+	G.fx.crack(at, 2.2 + 0.7 * n, Hero.BOLT, 1.1)
 	chain(at, 2 + n * 2, 1.0 + 0.25 * n, 7.0 + n, 0.7)
 
 
@@ -267,7 +269,7 @@ func _slam() -> void:
 		var front := at + h.dir() * 1.5
 		slam(at, r, 11.0, 6.0, {"stop": 0.16, "daze": 0.9 if l < 3 else 2.4})
 		G.fx.dust(at, 22, 2.2, Color(0.93, 0.88, 0.82, 0.62), 9.0)
-		G.fx.crack(front, r * 0.8, Color("b89a7c"), 1.6)  # bare earth: yellow is for thunder
+		G.fx.crack(front, 3.0, Hero.EARTH, 1.8)
 		G.fx.wave(at, r * 0.7, Color.WHITE, 0.3)
 		for i in 14:
 			var a := TAU * i / 14.0
@@ -302,27 +304,27 @@ func _rampart() -> void:
 	h.untouchable = maxf(h.untouchable, 0.50)
 	var far := 4.0 if l < 3 else 5.0
 	var wide := 80.0 if l < 3 else 110.0
-	h.leap_at(2.6, 1.9, 0.12)
+	h.leap_at(2.6, 2.3, 0.12)
 	var hit := func() -> void:
 		var dir := h.dir()
 		var side_ := dir.cross(Vector3.UP)
 		var face_ := h.middle() + dir * 1.5
 		h.right.open = 1.32
 		h.count("rampart")
-		var o := {"heavy": true, "knock": 2.0, "stop": 0.17, "col": Color("ffc27a"), "way": dir}
+		var o := {"heavy": true, "knock": 3.0, "stop": 0.17, "col": Color("ffc27a"), "way": dir}
 		if l >= 2:
 			o["daze"] = 1.6
 		var got := h.sweep(far, wide, 4.5 if l < 3 else 6.0, o)
-		# the face of the dome, thrown forward: rings that grow the way it went, and the cone it reached
+		# the face of the dome, thrown forward: three fronts, each wider than the one before, as far as it reached
+		var low_ := h.global_position + Vector3(0, 0.42, 0)
 		for i in 3:
-			G.fx.ring(face_ + dir * (0.5 + 0.9 * i), [Color.WHITE, Hero.STEEL, Color("ffc27a")][i], 1.0 + 0.35 * i, 0.26 + 0.06 * i, 2.2)
-		for s: float in [-1.0, 0.0, 1.0]:
-			var d := dir.rotated(Vector3.UP, s * deg_to_rad(wide * 0.5))
-			G.fx.gash(h.middle() + d * far * 0.62, d * far * 0.42, Color("fff0d8") if s == 0.0 else Color("ffc27a"), 0.16 if s == 0.0 else 0.10, 0.24)
-		G.fx.slash(h.middle() - Vector3(0, 0.25, 0), h.yaw, far, Hero.STEEL, deg_to_rad(wide) * 1.1, 0.0, 0.30, false, 0.6)
-		G.fx.star(face_ + dir * 0.4, Color("fff4dc"), 3.2, 0.18)
+			later(0.035 * i, func() -> void: G.fx.slash(low_, h.yaw, far * [0.62, 0.82, 1.0][i], [Color.WHITE, Hero.STEEL, Color("ffd9a8")][i], deg_to_rad(wide), 0.0, 0.26, false, 0.42))
+		for i in 12:
+			var d := dir.rotated(Vector3.UP, deg_to_rad(wide * 0.5) * randf_range(-1.0, 1.0))
+			G.fx.spark(h.global_position + d * 1.4 + Vector3(0, 0.15, 0), d * randf_range(6.0, 13.0) + Vector3(0, 0.8, 0), randf_range(0.3, 0.55), randf_range(0.16, 0.30), Color(0.95, 0.93, 0.90, 0.55), Fx.PUFF, -0.4, 3.4)
+		G.fx.star(face_ + dir * 0.4, Color("fff4dc"), 2.2, 0.15)
 		G.fx.burst(face_ + dir * 0.4, Color("ffc27a"), 24, 15.0, 0.17, 0.4)
-		G.fx.crack(h.global_position + dir * far * 0.55, far * 0.5, Color("ffd9a0"), 1.0)
+		G.fx.crack(h.global_position + dir * far * 0.6, far * 0.45, Hero.EARTH, 1.2)
 		G.fx.dust(h.global_position + dir * 1.6, 10, 1.0, Color(0.95, 0.96, 1.0, 0.5), 6.0)
 		G.fx.quake(0.5)
 		G.cam.kick = maxf(G.cam.kick, 0.25)
@@ -332,7 +334,15 @@ func _rampart() -> void:
 		if l >= 4:
 			let_out(h.global_position + dir * 2.2)
 	var m: Dictionary = Moves.R.g_rampart
-	h.start("rampart", m.len, {"free": m.free, "events": [[m.hit, hit]], "move": 0.2})
+	var press := func(_d: float) -> void:  # nobody stands inside the dome: its face carries them out in front of it
+		if h.act.t < 0.06 or h.act.t > 0.36:
+			return
+		for m_: Actor in near(h.global_position, 2.1):
+			var d := h.flat_to(m_.global_position)
+			var short := 2.1 + m_.radius - d.length()
+			if m_.pullable() and short > 0.0 and h.dir().dot(d) > 0.3 * d.length():
+				m_.shove = d.normalized() * minf(short * 12.0, 9.0) * (0.45 if m_.heavy else 1.0)
+	h.start("rampart", m.len, {"free": m.free, "events": [[m.hit, hit]], "move": 0.2, "tick": press})
 	snd("swing_heavy_03", -2.0, 0.8)
 
 
@@ -452,6 +462,7 @@ func _taunt(at: Vector3, r: float) -> void:
 		if m is Foe and (m as Foe).tame in [0, 3]:
 			(m as Foe).taunt(TAUNTS)
 			h.count("taunted")
+			G.hud.number(m.middle() + Vector3(0, m.tall * 0.5 + 0.5, 0), "!", Color("ff8a4a"), 1.7, true)
 
 
 ## C: a great silver umbrella grows where he sets it down.
@@ -460,8 +471,12 @@ func _plant() -> void:
 	var grow := func() -> void:
 		if not shelter.is_empty():
 			_shut()
-		var at := h.global_position
-		at.y = G.world.floor_at(at.x, at.y + 0.3, at.z, 1.5).x
+		# before him and to one side: the shaft stands beside him and not in him
+		var at := h.global_position + h.dir() * 1.0 + h.dir().cross(Vector3.UP) * 0.5
+		at.y = G.world.floor_at(at.x, h.global_position.y + 0.3, at.z, 1.5).x
+		if absf(at.y - h.global_position.y) > 0.8:
+			at = h.global_position
+			at.y = G.world.floor_at(at.x, at.y + 0.3, at.z, 1.5).x
 		var r := 3.4 if l < 2 else 4.6
 		var u := Umbrella.make("shelter")
 		h.add_child(u)
@@ -493,7 +508,7 @@ func _place_shelter(delta: float) -> void:
 		size *= maxf(shelter.left / 0.25, 0.05)
 	var sway := Vector3(0.03 * sin(h.age * 1.3), 1.0, 0.03 * cos(h.age * 1.1))
 	u.global_transform = Umbrella.pointing(shelter.at + Vector3(0, 0.03 * size, 0), sway, size, h.age * 0.25)
-	u.gauze(0.80 * smoothstep(0.35, 0.75, shelter.t))
+	u.gauze(0.86 * smoothstep(0.0, 0.16, shelter.t))  # he sees through it from the start
 	u.tick(delta)
 
 
@@ -544,6 +559,8 @@ func dash(d: Vector3) -> void:
 	h.untouchable = maxf(h.untouchable, h.dash_t + 0.08)
 	_rammed.clear()
 	_track_in = 0.0
+	_puff_in = 0.0
+	h.right.open = maxf(h.right.open, 1.1)  # open before anything touches it
 	G.fx.dust(h.global_position, 10, 0.7, Color(0.93, 0.86, 0.80, 0.5), 5.0)
 	G.fx.quake(0.15)
 	snd("bash", -4.0, 0.8)
@@ -553,19 +570,31 @@ func dash(d: Vector3) -> void:
 func _ram(delta: float) -> void:
 	var way := h.dash_v.normalized()
 	var front := h.global_position + way * 1.1
-	for m: Actor in near(front, 1.5):
+	for m: Actor in near(front, 1.9):
 		if not _rammed.has(m):
 			_rammed.append(m)
 			var o := {"heavy": true, "way": way, "col": Hero.STEEL}
 			if h.lv("shift") >= 2:
 				o["daze"] = 1.6
 			h.strike_one(m, 1.5, o)
+			m.freeze = 0.0  # he does not stop for it, so it must not hang behind him either
 			G.fx.ring(m.middle(), Hero.STEEL, 0.9, 0.25, 2.0)
 			G.fx.quake(0.25)
 			snd("dome_0%d" % randi_range(1, 2), -2.0, 0.95)
 		if m.alive and m.pullable():
-			m.shove = h.dash_v * (1.02 if not m.heavy else 0.75)
-	G.fx.spark(h.middle() + way * 1.2 + Vector3(randfn(0, 0.5), randfn(0, 0.5), randfn(0, 0.5)), -way * randf_range(4, 9), 0.3, 0.11, Color.WHITE, Fx.STREAK, 0.0, 2.0)
+			# carried on the face of the dome: whoever slides off to a side is drawn back before it
+			var off := m.global_position - (h.global_position + way * (1.75 + m.radius))
+			off.y = 0.0
+			m.shove = h.dash_v * (1.02 if not m.heavy else 0.75) - off.limit_length(1.3) * (14.0 if not m.heavy else 3.0)
+	var side_ := way.cross(Vector3.UP)
+	for i in 2:  # the wind curls round the rim
+		var a := randf() * TAU
+		var o := side_ * cos(a) + Vector3.UP * sin(a)
+		G.fx.spark(h.middle() + way * 0.8 + o * 0.95, o * 2.2 - way * randf_range(7, 12), 0.30, 0.15, Color.WHITE, Fx.STREAK, 0.0, 2.4)
+	_puff_in -= delta
+	if _puff_in <= 0.0:
+		_puff_in = 0.07
+		G.fx.dust(h.global_position, 4, 0.5, Color(0.93, 0.88, 0.82, 0.55), 2.2)
 	if h.lv("shift") >= 4:
 		_track_in -= delta
 		if _track_in <= 0.0:

@@ -80,7 +80,7 @@ One great silver dome on a long shaft: folded, it reaches as far as a pike (4.2 
 | **Q** Slam | Leaps, and brings the whole dome down on them | The ground shakes further out | They are stunned for longer | A second wave rolls out |
 | **E** Low Pressure | Pulls everyone round him in, and they turn on him. He takes 60% less damage in it | From further away, and they are left dizzy | One THUNDER for each he catches | And out again: they fly up into the air |
 | **R** Rampart Strike | Locked until a block lands, then open for 2.5 s: a heavy strike with the open dome, right ahead | They are left dizzy | Wider, further and harder | It lets the THUNDER out |
-| **C** Shelter | Plants a great silver umbrella. No blow lands under it | Wider, and it stands longer | It strikes whoever comes near | Hearts come back under it, and it ends in thunder |
+| **C** Shelter | Plants a great silver umbrella beside him. No blow lands under it | Wider, and it stands longer | It strikes whoever comes near | Hearts come back under it, and it ends in thunder |
 
 | In numbers | |
 | --- | --- |
