@@ -1,7 +1,7 @@
 class_name Boss
 extends Actor
 ## Gorogoro, the thundercloud nobody shares an umbrella with. He drums, and everything he does is on a beat:
-## rings to jump, circles to leave, a mallet to throw back with a POP. His second bar is his temper; lose it and he sulks.
+## rings to jump, circles to leave, a mallet to stay clear of. His second bar is his temper; lose it and he sulks.
 
 const KIDS := [["hopper", "hopper"], ["hopper", "spitter", "hopper"]]
 const GOLD := Color(1.0, 0.78, 0.25)
@@ -371,15 +371,10 @@ func hurt(blow: Dictionary) -> float:
 	_flash = 0.55
 	if not alive or sulking:
 		return done
-	var cost: float = blow.amount * 0.10 + (3.5 if blow.get("heavy", false) else 0.0) + (9.0 if blow.has("daze") else 0.0) + (26.0 if blow.get("popped", false) else 0.0)
+	var cost: float = blow.amount * 0.10 + (3.5 if blow.get("heavy", false) else 0.0) + (9.0 if blow.has("daze") else 0.0)
 	temper -= cost
 	if temper <= 0.0:
 		_sulk()
-	elif blow.get("popped", false) and state == "swipe":
-		beat = 1
-		go("rest")
-		t = -0.6
-		_shake = 1.0
 	if not second and hp < max_hp * 0.5:
 		second = true
 		G.game.storm_to(1.0)

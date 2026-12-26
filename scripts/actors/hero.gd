@@ -1,8 +1,8 @@
 class_name Hero
 extends Actor
 ## Whoever he is: how he walks, jumps, glides, blocks, takes blows and deals them, and how his body shows it.
-## What belongs to his class alone, the combo and the four skills, is in scripts/jobs/.
-## One rule for all: folded, an umbrella is a weapon; open, it is a roof.
+## What belongs to his class alone, the combo and the skills, is in scripts/jobs/.
+## Nothing here asks for the perfect moment: a guard holds whenever it is up, and Shift is always out of reach.
 
 const SPRINT := 1.38          ## times his run
 const JUMP := 11.2
@@ -12,20 +12,26 @@ const WARM := Color("ffd27a")
 const PAPER := Color("ff4a30")
 const PALE := Color("f2f7ff")  ## a plain cut. Blue is kept for what soaks, red for what bursts
 const STEEL := Color("d4e0f4")
+const EARTH := Color("6b4a2e")     ## ground that breaks
 const BOLT := Color("ffdc5a")
 const LIGHT := Color("ffe9a0")
 const LEAF := Color("8fe6a0")
-const INKS := {"plain": PALE, "rain": RAIN, "sun": SUN, "steel": STEEL, "bolt": BOLT, "light": LIGHT}
-const STAYS := {"plain": 0.21, "rain": 0.26, "sun": 0.30, "steel": 0.24, "bolt": 0.32, "light": 0.22}  ## seconds a bit of paint hangs in the air
+const INKS := {"plain": PALE, "gold": Color("ffeccb"), "silver": Color("dcecff"), "dew": Color("a9d8ff"), "rain": RAIN, "sun": SUN, "warm": WARM, "steel": STEEL, "bolt": BOLT, "light": LIGHT}
+const STAYS := {"plain": 0.21, "gold": 0.21, "silver": 0.21, "dew": 0.24, "rain": 0.20, "sun": 0.20, "warm": 0.20, "steel": 0.24, "bolt": 0.32, "light": 0.22}  ## seconds a bit of paint hangs in the air
+const MARKED := 1.35          ## Twin Mark: how much harder his own blades hit the one he marked
+const EDGE := 1.15            ## Sacred Edge: how much harder everyone strikes who has it
 const GRIP := {"LeftHand": [Vector3(0.0342, 0.055, -0.025), Vector3(0, 90, 90)], "RightHand": [Vector3(-0.038, 0.055, -0.025), Vector3(0, 90, 90)]}
+
+const FRESH := {"e": 0.0, "r": 0.0, "c": 0.0, "shift": 0.0, "rmb": 0.0}
 
 var id := "duelist"           ## which class
 var about := {}               ## its line in Skills.JOBS
 var job: Job
-var level := {"q": 1, "e": 1, "r": 1, "c": 1}
+var level := Skills.first()
 var left: Umbrella            ## what each hand holds; the left one only for the Duelist
 var right: Umbrella
 var glyph := Glyphs.new()     ## what the word sewn into his umbrella does
+var roof: Umbrella            ## the Duelist's: his blades have no paper, so he glides under a folded one from his back
 var cover: Umbrella           ## the one that opens to block and to glide
 var want := Vector3.ZERO      ## where to go, 0 to 1
 var aim := Vector3.FORWARD    ## where to strike
@@ -37,11 +43,10 @@ var act := {}                 ## what he is doing: name, t, len, free, events, m
 var queued := ""
 var chain := 0
 var chain_until := 0.0
-var cool := {"e": 0.0, "r": 0.0, "c": 0.0}
+var cool := FRESH.duplicate()
 var ring := 0.0               ## for his strongest, 0 to 100: fighting fills it
 var dashes := 2
 var guarding := false
-var guard_since := -9.0
 var gliding := false
 var dash_t := 0.0
 var dash_v := Vector3.ZERO
@@ -60,7 +65,7 @@ var armed := false
 var power := 11.0
 var luck := 0.12              ## how often a blow lands especially well
 var _full_at := -9.0          ## when he last let his ring go: that blow does not fill it again
-var tally := {}               ## what he has done in this storm: red, block, pop, rainbow, thunder, friend, best ...
+var tally := {}               ## what he has done in this storm: red, block, rainbow, thunder, friend, best ...
 var clicked := false           ## the button that closed a page is still down
 var refused := {}             ## a key pressed too early: when, for the button to shake
 var show_off := false         ## the title: he stands there to be looked at
@@ -82,7 +87,6 @@ var _safe_in := 0.0
 var _steps := 0.0
 var _petal := 0.0
 var _arcs: Array = []         ## rainbows about to burst: [when, whose, middle, foot]
-var _folded := -9.0           ## when the cover was last closed: a POP needs it closed for a while
 var _s_was := false
 var _g_was := false
 
@@ -90,7 +94,7 @@ var _g_was := false
 func begin(what := "duelist") -> void:
 	id = what
 	about = Skills.JOBS[what]
-	level = G.saved.jobs[what].levels if G.saved.jobs.has(what) else {"q": 1, "e": 1, "r": 1, "c": 1}
+	level = G.saved.jobs[what].levels if G.saved.jobs.has(what) else Skills.first()
 	tall = about.tall
 	radius = about.radius
 	rig = Rig.make("hero", tall, Color.WHITE, what)
@@ -100,8 +104,10 @@ func begin(what := "duelist") -> void:
 	if about.left != "":
 		left = Umbrella.make(about.left)
 	right = Umbrella.make(about.right)
-	cover = left if left else right
-	for u: Umbrella in held():
+	if about.roof != "":
+		roof = Umbrella.make(about.roof)
+	cover = roof if roof else right
+	for u: Umbrella in worn():
 		add_child(u)
 		u.top_level = true
 		_drawn[u] = 0.0
@@ -118,6 +124,11 @@ func held() -> Array:
 	return [left, right] if left else [right]
 
 
+## Everything he has about him, the roof on his back too.
+func worn() -> Array:
+	return held() + ([roof] if roof else [])
+
+
 ## How many hearts he has: his class's, and one for every umbrella he woke.
 func hearts() -> float:
 	return float(about.hearts) + G.saved.awake.size()
@@ -131,7 +142,8 @@ func lv(k: String) -> int:
 func clean() -> void:
 	job.clean()
 	glyph.clean()
-	cool = {"e": 0.0, "r": 0.0, "c": 0.0}
+	cool = FRESH.duplicate()
+	edge = 0.0
 	dashes = job.most_dashes()
 	chain = 0
 	_arcs.clear()
@@ -143,6 +155,11 @@ func fighting() -> bool:
 
 func busy() -> bool:
 	return not act.is_empty() and act.t < act.free
+
+
+## Head over heels: what he presses now comes when he is on his feet again.
+func rolling() -> bool:
+	return job.rolls > 0.0 and dash_t > 0.05
 
 
 func arm(on: bool) -> void:
@@ -164,9 +181,9 @@ func step(delta: float) -> void:
 		return
 	for k: String in cool:
 		cool[k] = maxf(cool[k] - delta, 0.0)
-	if dashes < job.most_dashes() and cool.c <= 0.0:
+	if dashes < job.most_dashes() and cool.shift <= 0.0:
 		dashes += 1
-		cool.c = wait_for("c") if dashes < job.most_dashes() else 0.0
+		cool.shift = wait_for("shift") if dashes < job.most_dashes() else 0.0
 	if G.game.state in ["wave", "boss"] or G.game.state in ["roam", "school"] and G.game.awake() > 0:
 		charge(delta * 1.4)
 	_read()
@@ -221,7 +238,16 @@ func _read() -> void:
 
 
 ## Held buttons. The last one pressed wins: a cut folds the open umbrella, and a held guard comes back after it.
+## Who cannot block has a skill on the right button instead.
 func _hands(cut: bool, cover: bool) -> void:
+	if not job.guards:
+		if cover and not _g_was:
+			press("rmb")
+		_g_was = cover
+		if cut and (act.is_empty() or (act.name == "strike" and act.t > act.free * 0.55)):
+			strike()
+		_s_was = cut
+		return
 	if cover and not grounded:
 		hold_jump = true  # in the air an open umbrella carries him
 	if cut and (not guarding or not _s_was) and (act.is_empty() or (act.name == "strike" and act.t > act.free * 0.55)):
@@ -242,9 +268,9 @@ func press(k: String) -> void:
 		return
 	match k:
 		"strike": strike()
-		"dash", "c": dodge()
+		"dash", "shift": dodge()
 		"jump": jump()
-		"q", "e", "r": skill(k)
+		"q", "e", "r", "c", "rmb": skill(k)
 
 
 ## Aims where the camera looks; the foe nearest that line, and near, is the one struck.
@@ -321,9 +347,6 @@ func _move(delta: float) -> void:
 		vel.y = lerpf(vel.y, -2.1, 1.0 - exp(-9.0 * delta)) + GRAVITY * delta
 	if act.get("hang", false):
 		vel.y = maxf(vel.y, -0.8)
-	if dash_t > 0.0 and job.floats:
-		grounded = false
-		vel.y = 1.6 + GRAVITY * delta
 	carry(delta)
 	speed_now = Vector2(vel.x, vel.z).length()
 	if global_position.y < World.VOID_Y:
@@ -386,7 +409,7 @@ func glide(on: bool) -> void:
 
 
 func jump() -> bool:
-	if busy() and not act.get("jumps", false):
+	if busy() and not act.get("jumps", false) or rolling():
 		return false
 	if grounded or air_time < 0.12:
 		jumps = 1
@@ -401,6 +424,7 @@ func jump() -> bool:
 		return false
 	cancel()
 	guard(false)
+	dash_t = 0.0  # a dash ends where the ground does
 	grounded = false
 	air_time = 0.0
 	vel.y = (JUMP if jumps == 1 else JUMP * 0.95)
@@ -424,7 +448,7 @@ func thrown_up(speed: float) -> void:
 	vel.y = speed
 	jumps = 1
 	air_time = 0.0
-	dashes = job.most_dashes()
+	dash_t = 0.0
 	rig.current = ""
 	Snd.play("lantern_catch", global_position, -2.0, 0.72 + speed * 0.012)
 	G.fx.petals(global_position, Color("ffd0e0"), 12, 5.0)
@@ -499,7 +523,7 @@ func cancel() -> void:
 
 func _act(delta: float) -> void:
 	if act.is_empty():
-		if queued != "":
+		if queued != "" and not rolling():
 			_go()
 		return
 	act.t += delta if freeze <= 0.0 else delta * 0.08  # a hit lands: the blade bites, and creeps on
@@ -529,6 +553,9 @@ func _go() -> void:
 
 
 func strike() -> void:
+	if rolling():
+		queued = "strike"
+		return
 	if busy():
 		if act.name != "plunge":
 			queued = "strike"
@@ -567,7 +594,10 @@ func leap_at(most_far := 4.8, short := 1.45, least := 0.10) -> void:
 
 
 func skill(k: String) -> bool:
-	if not about.has(k):  # the Novice has only one
+	if not about.has(k):  # the Novice has only one, and the Duelist no C
+		return false
+	if rolling():
+		queued = k
 		return false
 	if busy() and act.name != "strike":
 		if act.name != "plunge":
@@ -604,26 +634,27 @@ func refuse(k: String) -> bool:
 
 
 func wait_for(k: String) -> float:
-	return minf(job.waits[k], 1.2 if G.game.safe() else (4.0 if G.game.state == "school" else 99.0))
+	return minf(job.wait(k), 1.2 if G.game.safe() else (4.0 if G.game.state == "school" else 99.0))
 
 
 func count(what: String) -> void:
 	tally[what] = int(tally.get(what, 0)) + 1
 
 
+## Shift, for everybody: out of the way, and nothing can touch him meanwhile. From the ground only.
 func dodge() -> bool:
-	if dashes <= 0:
-		return refuse("c")
+	if dashes <= 0 or not grounded:
+		return refuse("shift")
 	if dash_t > 0.0 or act.get("firm", false):
 		return false
 	if dashes == job.most_dashes():
-		cool.c = wait_for("c")
+		cool.shift = wait_for("shift")
 	dashes -= 1
 	cancel()
 	guard(false)
 	glide(false)
 	var d := want.normalized() if want.length() > 0.2 else dir()
-	count("c")
+	count("shift")
 	dash_age = age
 	face(d, true)
 	job.dash(d)
@@ -635,11 +666,10 @@ func dodge() -> bool:
 func guard(on: bool) -> void:
 	if guarding == on:
 		return
-	if on and (not alive or gliding or not grounded or (busy() and act.name != "strike") or dash_t > 0.0):
+	if on and (not job.guards or not alive or gliding or not grounded or (busy() and act.name != "strike") or dash_t > 0.0):
 		return
 	if on:
 		cancel()
-		guard_since = age if age - _folded > 0.6 else age - 9.0  # tapping does not make every block a POP
 		cover.want = 1.0
 		_petal = 0.12
 		fight_until = age + 3.0
@@ -647,8 +677,6 @@ func guard(on: bool) -> void:
 		Snd.play("paper_0%d" % randi_range(1, 2), global_position, -4.0, randf_range(1.0, 1.1))
 	guarding = on
 	rig.current = ""
-	if not on:
-		_folded = age
 
 
 # ---------------------------------------------------------------- from the air
@@ -673,7 +701,7 @@ func _plunge() -> void:
 
 func _plunge_land() -> void:
 	var fell: float = clampf(float(act.get("from", global_position.y)) - global_position.y, 0.0, 24.0)
-	var r := 3.2 + fell * 0.12
+	var r := (3.2 + fell * 0.12) * job.lands_wide
 	cancel()
 	G.fx.splash(global_position, 30, 8.0)
 	G.fx.quake(0.35 + fell * 0.02)
@@ -708,7 +736,12 @@ func sweep(reach_: float, degrees: float, strength: float, opts := {}) -> int:
 
 
 func strike_one(m: Actor, strength: float, opts := {}) -> bool:
-	var crit := randf() < luck
+	var crit: bool = opts.get("crit", false) or randf() < luck
+	var friend: Actor = opts.get("friend")
+	if friend == null and m.marked > 0.0:
+		strength *= MARKED
+	if (friend if friend != null else self as Actor).edge > 0.0:
+		strength *= EDGE
 	var from: Vector3 = opts.get("from", opts.get("at", global_position))
 	var away := m.global_position - from
 	away.y = 0.0
@@ -730,7 +763,7 @@ func strike_one(m: Actor, strength: float, opts := {}) -> bool:
 	var spot := m.middle() - away.normalized() * m.radius * 0.7
 	spot.y = clampf(spot.y, m.global_position.y + 0.4, maxf(global_position.y, m.global_position.y) + 2.0)
 	var col: Color = opts.get("col", SUN)
-	G.fx.hit(spot, spot - away, col, blow.heavy, crit, opts.get("way", Vector3.ZERO))
+	G.fx.hit(spot, spot - away, col, blow.heavy, crit, Vector3.ZERO if opts.get("soft", false) else opts.get("way", Vector3.ZERO))  # soft: no edge went through
 	G.hud.damage(spot + Vector3(randfn(0, 0.3), 0.4, randfn(0, 0.3)), done, crit, blow.heavy)
 	Snd.play(("hit_crit_0%d" if crit else "hit_0%d") % randi_range(1, 3), spot, -2.0 if blow.heavy or crit else -6.0, randf_range(0.92, 1.1))
 	if blow.heavy or crit:
@@ -748,8 +781,8 @@ func strike_one(m: Actor, strength: float, opts := {}) -> bool:
 func rainbow(m: Actor) -> void:
 	m.soaked = 0.0
 	count("rainbow")
-	# several at once go off one after the other
-	_arcs.append([maxf(age, _arcs[-1][0] + 0.07 if not _arcs.is_empty() else age), m, m.middle(), m.global_position])
+	# a breath after the cut, so that the cut is seen; several at once go off one after the other
+	_arcs.append([maxf(age + 0.10, _arcs[-1][0] + 0.07 if not _arcs.is_empty() else age), m, m.middle(), m.global_position])
 
 
 func _rainbows() -> void:
@@ -765,8 +798,8 @@ func _burst(at: Vector3, foot: Vector3) -> void:
 	var far := 3.8
 	G.hud.number(at + Vector3(0, 1.0, 0), "RAINBOW!", Color("ffe9a8"), 1.35, true)
 	for k in 7:
-		var c := Color.from_hsv(k / 7.0, 0.62, 1.0)
-		G.fx.ring(at, c, 0.5 + k * 0.16, 0.40 + k * 0.05, 2.4)
+		var c := Color.from_hsv(k / 6.0 * 0.74, 0.62, 1.0)  # red to violet; pink is theirs
+		G.fx.ring(at, c, 0.36 + k * 0.12, 0.36 + k * 0.04, 2.0)
 		G.fx.burst(at, c, 5, 12.0, 0.17, 0.5, 0.5, 8.0)
 	G.fx.wave(foot, far * 1.2, Color("fff0b8"), 0.5)
 	G.world.bloom(foot, 5.0)
@@ -783,20 +816,17 @@ func _burst(at: Vector3, foot: Vector3) -> void:
 				G.hud.damage(o.middle() + Vector3(0, 0.6, 0), done, true, true)
 
 
-## Returns -1 when the blow was thrown back.
+## What a blow takes from him. Behind the open umbrella that is nothing, whenever he opened it.
 func hurt(blow: Dictionary) -> float:
 	if not alive:
 		return 0.0
+	var from := flat_to(blow.get("at", global_position + dir()))
 	if untouchable > 0.0:
-		if age - dash_age < 0.32:
-			job.slipped()
+		if dash_t > 0.0:
+			job.shrugs(from)
 		return 0.0
 	fight_until = age + 5.0
-	var from := flat_to(blow.get("at", global_position + dir()))
 	if guarding and (from.length() < 0.6 or job.covers_all or absf(angle_difference(yaw, atan2(-from.x, -from.z))) < 1.8):
-		if age - guard_since < 0.30:
-			_pop(blow, from)
-			return -1.0
 		count("block")
 		shove += -from.normalized() * 5.5 * job.gives
 		cover.want = 0.9
@@ -814,7 +844,7 @@ func hurt(blow: Dictionary) -> float:
 	if not job.stands:
 		cancel()
 	blow = blow.duplicate()
-	blow.amount = 0.0 if G.game.safe() else float(blow.amount) * G.game.harm
+	blow.amount = 0.0 if G.game.safe() else float(blow.amount) * G.game.harm * job.softens()
 	G.game.blows.append([blow.get("what", ""), minf(blow.amount, hp), G.cam.sees(blow.get("at", global_position) + Vector3(0, 1, 0))])
 	hp = maxf(hp - float(blow.amount), 0.0)
 	untouchable = 0.75
@@ -854,35 +884,10 @@ func mend(v: float, at := Vector3.INF) -> void:
 		G.fx.spark((middle() if at == Vector3.INF else at) + Vector3(randfn(0, 0.4), randfn(-0.3, 0.3), randfn(0, 0.4)), Vector3(randfn(0, 0.4), randf_range(1.0, 2.4), randfn(0, 0.4)), randf_range(0.5, 0.9), randf_range(0.05, 0.10), Color("a8f5b0") if i % 2 else Color("fff0c0"), Fx.PETAL if i % 3 == 0 else Fx.STAR, -0.6, 1.0)
 
 
-## Opened at the last moment: whatever came goes back.
-func _pop(blow: Dictionary, from: Vector3) -> void:
-	untouchable = 0.35
-	count("pop")
-	cover.want = 1.0
-	cover.open = 1.3
-	charge(10.0)
-	var d := from.normalized() if from.length() > 0.1 else dir()
-	var spot := middle() + d * 0.9
-	G.fx.star(spot, Color("fff0b8"), 2.6, 0.22)
-	G.fx.ring(spot, WARM, 1.0, 0.35, 2.4)
-	G.fx.burst(spot, WARM, 22, 14.0, 0.18)
-	G.fx.wave(global_position, 5.0, WARM)
-	G.world.bloom(global_position, 4.5)
-	G.fx.quake(0.35)
-	G.game.bend(0.25, 0.35)
-	G.hud.number(middle() + Vector3(0, 1.7, 0), "POP!", Color("ffe08a"), 1.5, true)
-	Snd.play("guard_break", global_position, 0.0, 1.35)
-	var by: Variant = blow.get("by")
-	for m: Actor in G.game.foes.duplicate():
-		if m.alive and (m.flat_to(global_position).length() < 4.4 + m.radius):
-			m.hurt({"amount": power * 1.6, "heavy": true, "knock": -m.flat_to(global_position).normalized() * 7.0, "lift": 3.0, "by": self, "sun": left != null, "wet": false, "daze": 1.8, "popped": is_instance_valid(by) and by == m})
-			if left and m.alive and m.soaked > 0.0:
-				rainbow(m)
-	job.popped(blow, spot)
-
-
 func rise(at: Vector3) -> void:
 	alive = true
+	dash_t = 0.0
+	dash_age = -9.0
 	hp = max_hp
 	guarding = false
 	clean()
@@ -917,8 +922,9 @@ func _body(delta: float) -> void:
 		legs = "clip" if act.get("legs", false) and grounded else ("float" if whirls or not grounded else "steps")
 		if whirls and grounded and t > float(m.get("lands", 99.0)):
 			legs = "steps"
-	elif dash_t > 0.0 or (age - dash_age < 0.26 and speed_now > 7.5):
+	elif dash_t > 0.0 or (age - dash_age < 0.26 and speed_now > 7.5) or age - dash_age < job.rolls:
 		what = "dash"
+		t = age - dash_age
 		legs = "float"
 		half = 0.018
 	elif guarding:
@@ -933,6 +939,8 @@ func _body(delta: float) -> void:
 		legs = "float"
 	elif show_off:
 		what = "parasol" if G.hero == self or G.game.school.card == id else "stand"
+		if what == "parasol" and roof != null and G.hero != self:
+			what = "blades"  # on his card he shows what he fights with
 		legs = "clip"
 		half = 0.09
 	elif armed:
@@ -940,6 +948,7 @@ func _body(delta: float) -> void:
 		legs = "stand" if what == "ready" else "clip"
 		half = 0.06
 	if what == "":
+		_off_the_ground("", 0.0, delta)
 		puppet.pose(delta, 0.0, false, 6.0)
 		rig.basis = Basis.IDENTITY.slerp(rig.basis.orthonormalized(), exp(-14.0 * delta))
 	else:
@@ -956,6 +965,7 @@ func _body(delta: float) -> void:
 			if legs == "float":
 				_float_to(what)
 		rig.basis = Puppet.stand(puppet.now)
+		_off_the_ground(what, t, delta)
 		_walk(what, legs, d)
 		puppet.pose(delta, 1.0, legs != "clip", 9.0 if show_off else 16.0)
 	_paper(what, d)
@@ -983,6 +993,9 @@ func _liven(what: String, t: float, delta: float) -> void:
 			p[Puppet.LY] += 0.020 * sin(2.0 * s)
 			p[Puppet.RBY] += 0.07 * sin(2.0 * s - 0.8)
 			p[Puppet.LBY] += 0.07 * sin(2.0 * s - 0.8)
+		"dash":
+			if job.rolls > 0.0:
+				p[Puppet.TILT] += 360.0 * smoothstep(0.0, 1.0, clampf(t / (job.rolls * 0.92), 0.0, 1.0))
 		"plunge":
 			p[Puppet.TURN] = maxf(t - 0.05, 0.0) * 1150.0
 		"air":
@@ -994,6 +1007,20 @@ func _liven(what: String, t: float, delta: float) -> void:
 	p[Puppet.CPITCH] += _reel.x
 	p[Puppet.CROLL] += _reel.y
 	p[Puppet.NPITCH] += _reel.x * 0.8
+
+
+## A roll goes round his middle, not round his feet, and a drift hangs a hand above the ground.
+func _off_the_ground(what: String, t: float, delta: float) -> void:
+	var rolls: bool = what == "dash" and job.rolls > 0.0
+	puppet.tuck = move_toward(puppet.tuck, 1.0 if rolls and t < job.rolls * 0.72 else 0.0, delta * 14.0)
+	var up := Vector3.ZERO
+	if rolls:
+		var middle_ := Vector3(0, 0.44 * tall / 1.55, 0)
+		up = middle_ - rig.basis * middle_
+		up.y = maxf(up.y, 0.0) * 0.62 + 0.30 * sin(PI * clampf(t / job.rolls, 0.0, 1.0))  # a hop: the grass is knee-high
+	elif what == "dash" and job.floats:
+		up.y = 0.62 * sin(PI * clampf(t / 0.52, 0.0, 1.0))
+	rig.position = up if rolls else rig.position.lerp(up, 1.0 - exp(-20.0 * delta))
 
 
 func _float_to(what: String) -> void:
@@ -1026,8 +1053,14 @@ func _walk(what: String, legs: String, delta: float) -> void:
 
 ## How far each umbrella is open: what the pose says, and a little more when it flies through the air.
 func _paper(what: String, delta: float) -> void:
-	for u: Umbrella in held():
-		if not job.keeps(u):
+	for u: Umbrella in worn():
+		if u == roof:
+			u.want = _goal[Puppet.LOPEN] if _under_roof() else 0.0
+			u.glow_want = 0.6 if u.want > 0.5 else 0.0
+		elif u.about.has("blade"):
+			u.want = 0.0
+			u.glow_want = job.shines(u)
+		else:
 			u.want = _goal[Puppet.LOPEN if u == left else Puppet.ROPEN] if what != "" else 0.0
 			u.glow_want = 0.6 if u.want > 0.5 else 0.0
 		var tip := u.tip() - global_position
@@ -1035,25 +1068,35 @@ func _paper(what: String, delta: float) -> void:
 		var fast := rush.length()
 		_tips[u] = tip
 		_rush[u] = rush
-		if u.want < 0.5 and armed:
+		if u.want < 0.5 and armed and u != roof:
 			u.want += clampf((fast - 9.0) * 0.006, 0.0, 0.14)
 		u.tick(delta)
 
 
+## The Duelist holds his umbrella up: on the title, and in the air. Sun is on his back meanwhile.
+func _under_roof() -> bool:
+	return roof != null and alive and (gliding or show_off and _doing.begins_with("parasol"))
+
+
 func _hold(delta: float) -> void:
-	for u: Umbrella in held():
-		if job.keeps(u):  # it is out on its own
-			_drawn[u] = 1.0
-			continue
+	var shade := _under_roof()
+	for u: Umbrella in worn():
 		var in_hand := armed or not alive or show_off or (gliding and u == cover)
+		if roof != null:
+			in_hand = shade if u == roof else (in_hand and not (shade and u == left) and not (gliding and not armed))
 		_drawn[u] = move_toward(_drawn[u], 1.0 if in_hand else 0.0, delta * 8.0)
-		var bone := "LeftHand" if u == left else "RightHand"
-		var way := 1.0 if u == left else -1.0
+		var lefty := u == left or u == roof
+		var bone := "LeftHand" if lefty else "RightHand"
+		var way := 1.0 if lefty else -1.0
 		var hand := rig.hand(bone, GRIP[bone][0], GRIP[bone][1])
 		if _drawn[u] < 1.0:
 			var back := rig.hand("Spine", Vector3(0.17 * way, 0.27, -0.13 if u == left else -0.16), Vector3(0, 0, 150.0 * way))
+			if u.about.has("blade"):  # crossed on his back, the grips over his shoulders
+				back = rig.hand("Spine", Vector3(0.19 * way, 0.27, -0.13 if u == left else -0.17), Vector3(0, 0, 146.0 * way))
+			elif u == roof:  # and the umbrella lies across the small of it
+				back = rig.hand("Hips", Vector3(0.40, 0.10, -0.20), Vector3(0, 0, 98.0))
 			hand = back.interpolate_with(hand, smoothstep(0.0, 1.0, _drawn[u]))
-		hand.basis = hand.basis.orthonormalized().scaled(Vector3.ONE * float(about.size))
+		hand.basis = hand.basis.orthonormalized().scaled(Vector3.ONE * float(about.size) * (lerpf(0.62, 1.0, _drawn[u]) if u == roof else 1.0))
 		u.global_transform = hand
 	if G.hero != self:
 		return
@@ -1086,7 +1129,7 @@ func _paint(delta: float) -> void:
 		return not over)
 
 
-## What flies off an edge, the way it was going: water off Rain, petals off Sun, sparks off silver, light off the staff.
+## What flies off an edge, the way it was going: water off Rain, embers off Sun, sparks off silver, light off the staff.
 func _shed(u: Umbrella, ink: String) -> void:
 	var at := u.tip()
 	var v: Vector3 = _rush.get(u, Vector3.ZERO) * 0.16
@@ -1096,7 +1139,8 @@ func _shed(u: Umbrella, ink: String) -> void:
 			for i in 2:
 				G.fx.spark(at.lerp(u.global_position, randf() * 0.4), v * randf_range(0.6, 1.2) + Vector3(randfn(0, 1), randf_range(0, 2.5), randfn(0, 1)), randf_range(0.25, 0.5), randf_range(0.05, 0.11), Color("d8f0ff"), Fx.STREAK, 14.0, 1.6)
 		"sun":
-			G.fx.spark(on, v * randf_range(0.4, 0.9) + Vector3(randfn(0, 1), randf_range(0.5, 2.0), randfn(0, 1)), randf_range(0.5, 0.9), randf_range(0.05, 0.09), Color("ffb79a").lerp(Color.WHITE, randf() * 0.5), Fx.PETAL, 2.0, 2.6, randf_range(5, 11))
+			for i in 2:  # embers
+				G.fx.spark(on, v * randf_range(0.5, 1.1) + Vector3(randfn(0, 1), randf_range(0.2, 2.0), randfn(0, 1)), randf_range(0.22, 0.45), randf_range(0.05, 0.10), Color("ffb45a").lerp(Color("ff7040"), randf()), Fx.STREAK, 6.0, 1.8)
 		"dome":
 			G.fx.spark(on, v * randf_range(0.5, 1.0) + Vector3(randfn(0, 1.5), randf_range(0, 2.5), randfn(0, 1.5)), randf_range(0.2, 0.4), randf_range(0.05, 0.10), BOLT if ink == "bolt" or randf() < 0.35 else Color.WHITE, Fx.STREAK, 10.0, 2.0)
 		"lantern":

@@ -31,6 +31,12 @@
 | M25 | The story of the First Canopy, the built names and the seven missions are approved. Why the hero's name is already in Haru's ledger stays **Open** | Dec 26, 2026 |
 | M26 | The first dungeon is the **Hollow Trunk**, for the Forest Archer. **Planned** | Dec 26, 2026 |
 | M27 | No co-op yet. Decide it before group dungeons are designed | Dec 26, 2026 |
+| M28 | **No perfect timing anywhere**, not for block, dodge or anything else. The late block (POP) and the slow moment after a dodge are gone. **Built** | Dec 26, 2026 |
+| M29 | `Shift` is every class's way out and always out of reach. Nobody dashes in the air. Everybody runs a little slower, and jump attacks hurt a little less. This replaces the dash on `C` of M4. **Built** | Dec 26, 2026 |
+| M30 | The umbrella is the theme, not 100% of the game: the Duelist's two swords are real blades. **Built** | Dec 26, 2026 |
+| M31 | Only Tanks block. The Duelist gets **Twin Mark** and the Shrine Maiden **Mending Touch** on the right button. **Built** | Dec 26, 2026 |
+| M32 | Duelist: Roll with two charges, **Shadowstep** on `E`, a stronger many-hit `Q` after the old game's, no `C` for now. Guardian: a longer umbrella, a plain **Slam** on `Q`, Low Pressure taunts and he takes 60% less damage in it, **Rampart Strike** on `R` opens for 2.5 s after a block, Shelter moves to `C`. Shrine Maiden: slower lights, Drift on `Shift`, **Sacred Edge** on `C`, **Sunfall Pillar** on `R`, a weaker dive that mends nobody. **Built** | Dec 26, 2026 |
+| M33 | The Guardian's old `Q` (Thunderhead) is kept for a Thunder element. A gauge for the guard on the screen comes later, and Ram must not drain it. **Planned** | Dec 26, 2026 |
 
 ## Open questions
 
@@ -39,6 +45,8 @@
 | Why is the hero's name already in Old Haru's ledger? | Nothing yet ([chapter 1](01-story-and-lore.md)) |
 | What are the chest's drop weights, and what does a glyph you already have do? | 3 in 4 the dungeon's own; a double makes the glyph stronger ([chapter 5](05-shards-and-glyphs.md)) |
 | How many glyphs can be sewn in at a time? | One (**Built** today, [chapter 5](05-shards-and-glyphs.md)) |
+| What becomes of the Duelist's `C`? | A buff, perhaps ([chapter 3](03-classes.md)) |
+| How do the Shrine Maiden's friends come along, now that `R` is an attack? | Every third spirit she brings down, by itself (**Built** to be tried, [chapter 3](03-classes.md)) |
 | Which classes do the later dungeons lean to? | Nothing yet ([chapter 6](06-dungeons.md)) |
 | Does the hero have a level besides skill dolls, hearts, glyphs and unlocked classes? | No ([chapter 7](07-missions-and-growth.md)) |
 | Will more than one player play together? Decide before group dungeons are designed | Not for now ([chapter 3](03-classes.md), [chapter 6](06-dungeons.md)) |

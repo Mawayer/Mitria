@@ -13,14 +13,14 @@
 
 ## Umbrellas
 
-One shape that folds by a number; a new weapon is one more line of ribs, cloth and tip. **Every umbrella needs an edge of its own**: a blade in the ribs, a silver rim, a lantern at the tip. If it could stand in a hallway, it isn't a weapon yet.
+One shape that folds by a number; a new weapon is one more line of ribs, cloth and tip. **Every umbrella needs an edge of its own**: a blade in the ribs, a silver rim, a lantern at the tip. If it could stand in a hallway, it isn't a weapon yet. The Duelist's two swords are the exception: real steel, with a small paper canopy for a hand guard and a folded umbrella on his back.
 
 ## Moving
 
 - No attack is a recorded clip. A move is a few key poses; the hips lead, the back follows, the arm comes last.
 - **Load, strike, hold.** When a blow feels weak, lengthen the load or the hold before touching the strike.
 - Feet that carry weight stay planted.
-- The paint in the air is the path the steel really took.
+- The paint in the air is the path the steel really took. An umbrella leaves a ribbed slice of paper, a sword a bare, sharp crescent.
 - An answer to the player's key always beats a beautiful end of a move.
 
 ## Sound

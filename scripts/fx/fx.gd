@@ -18,6 +18,7 @@ var _pool := {}
 var _live: Array = []   ## [node, end, pool name]
 var drift_mat: ShaderMaterial
 var _trail_mat: ShaderMaterial
+var _steel_mat: ShaderMaterial
 var shake := 0.0
 
 
@@ -52,6 +53,8 @@ func build() -> void:
 	_mesh["zap"] = _ribbon()
 	_mesh.zap.surface_set_material(0, _mat("zap", 28))
 	_trail_mat = _mat("trail", 22)
+	_steel_mat = _mat("trail", 22)
+	_steel_mat.set_shader_parameter("steel", 1.0)
 	_drift()
 
 
@@ -200,12 +203,19 @@ func drop(node: MeshInstance3D) -> void:
 
 
 # ---------------------------------------------------------------- sparks
-func spark(at: Vector3, v: Vector3, life: float, size: float, col: Color, kind := STREAK, fall := 0.0, drag := 3.0, spin := 6.0, wait := 0.0) -> void:
+const NO_FOOT := -900.0
+
+## The ground under this place: a ring or a star that knows it fades into the grass.
+func _foot(at: Vector3) -> float:
+	return G.world.ground(at.x, at.z) if G.world != null else NO_FOOT
+
+
+func spark(at: Vector3, v: Vector3, life: float, size: float, col: Color, kind := STREAK, fall := 0.0, drag := 3.0, spin := 6.0, wait := 0.0, foot := NO_FOOT) -> void:
 	var i := _next
 	_next = (_next + 1) % SPARKS
 	_mm.set_instance_transform(i, Transform3D(v, Vector3(life, size, fall), Vector3(maxf(drag, 0.05), spin, kind), at))
 	_mm.set_instance_color(i, col)
-	_mm.set_instance_custom_data(i, Color(clock + wait, randf(), 0, 0))
+	_mm.set_instance_custom_data(i, Color(clock + wait, randf(), foot, 1.0) if foot > NO_FOOT else Color(clock + wait, randf(), 0, 0))
 
 
 func burst(at: Vector3, col: Color, count := 12, speed := 9.0, size := 0.16, life := 0.35, up := 0.3, fall := 12.0) -> void:
@@ -221,17 +231,18 @@ func petals(at: Vector3, col: Color, count := 14, speed := 5.0, spread := 0.5, l
 
 
 func dust(at: Vector3, count := 6, wide := 0.4, col := Color(0.93, 0.86, 0.80, 0.5), speed := 2.6) -> void:
+	var foot := _foot(at)
 	for i in count:
 		var a := randf() * TAU
-		spark(at + Vector3(cos(a) * wide * randf(), 0.12, sin(a) * wide * randf()), Vector3(cos(a), 0.35, sin(a)) * speed * randf_range(0.5, 1.2), randf_range(0.35, 0.7), randf_range(0.16, 0.34), col, PUFF, -0.6, 3.0)
+		spark(at + Vector3(cos(a) * wide * randf(), 0.12, sin(a) * wide * randf()), Vector3(cos(a), 0.35, sin(a)) * speed * randf_range(0.5, 1.2), randf_range(0.35, 0.7), randf_range(0.16, 0.34), col, PUFF, -0.6, 3.0, 6.0, 0.0, foot)
 
 
 func star(at: Vector3, col: Color, size := 1.0, life := 0.14) -> void:
-	spark(at, Vector3.ZERO, life, size, col, STAR)
+	spark(at, Vector3.ZERO, life, size, col, STAR, 0.0, 3.0, 6.0, 0.0, _foot(at))
 
 
 func ring(at: Vector3, col: Color, size := 0.6, life := 0.3, grow := 1.8) -> void:
-	spark(at, Vector3.ZERO, life, size, col, RING, 0.0, 1.0, grow)
+	spark(at, Vector3.ZERO, life, size, col, RING, 0.0, 1.0, grow, 0.0, _foot(at))
 
 
 ## A thin line of light along `long`, for a blink: where an edge went through something.
@@ -273,7 +284,7 @@ func trail(sheet: Mesh, at: Transform3D, col: Color) -> MeshInstance3D:
 	# every sheet has nodes of its own: a node never changes its mesh or material, which the engine finds costly
 	var id := "trail%d" % sheet.get_instance_id()
 	if not _mesh.has(id):
-		sheet.surface_set_material(0, _trail_mat)
+		sheet.surface_set_material(0, _steel_mat if sheet.has_meta("steel") else _trail_mat)
 		_mesh[id] = sheet
 	var n := _take(id)
 	n.global_transform = at

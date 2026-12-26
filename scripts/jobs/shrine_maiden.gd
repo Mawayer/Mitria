@@ -1,28 +1,38 @@
 class_name ShrineMaiden
 extends Job
-## A long lantern staff. Her lights find their way by themselves, and spirits come over to her: they fight beside her
-## while their light burns, and what mends her gives them light.
+## A long lantern staff. Her lights find their way by themselves, and every third spirit she brings down comes over to her:
+## it fights beside her while its light burns, and what mends her gives it light. She cannot block: she mends.
 
 const RANGE := 12.0
 const BLOOM := Color("bdf09a")  ## what flowers for her on the ground. Not pink: pink there is where it is about to hurt
 const PETAL := Color("f2ffd8")
+const BLESS := Color("dbe67e")  ## Sacred Edge: green of a friend and gold of the light
+const COMES := 3              ## of so many she brings down, one comes along
+const TOUCH_FAR := 16.0       ## how far Mending Touch reaches
+const FALL_FAR := 14.0        ## and Sunfall Pillar
+const FALL_IN := 0.55         ## seconds from the sign on the ground to the light
 
 var lights: Array = []        ## in the air: {at, v, whom, strength, great, node, t, by}
 var cloud := {}               ## the small cloud: {at, left, long, node, r, hit, mend, level}
-var _soothed := -9.0
-var _saved := -9.0
+var ground: Array = []        ## where a pillar came down and it still burns: {at, r, left, next}
+var downs := 0                ## how many she has brought down since the last one came along
 var _drifted := -9.0
+var _look := 0.0
+var _ally: Actor              ## the friend she looks at, for the HUD and for Mending Touch
 
 
 func begin() -> void:
-	waits = {"e": 11.0, "r": 12.0, "c": 2.8}
+	waits = {"e": 11.0, "r": 10.0, "c": 20.0, "shift": 2.8, "rmb": 7.0}
 	floats = true
+	lands_wide = 0.85
 	gives = 1.1
 
 
 func clean() -> void:
 	super()
-	_spared.clear()
+	downs = 0
+	ground.clear()
+	_ally = null
 	for l: Dictionary in lights:
 		G.fx.drop(l.node)
 	lights.clear()
@@ -36,29 +46,29 @@ func busy() -> bool:
 
 
 func most_dashes() -> int:
-	return 2 if h.lv("c") >= 2 else 1
+	return 2 if h.lv("shift") >= 2 else 1
 
 
 func most_friends() -> int:
-	return [1, 1, 2, 2, 3][h.lv("r")]
+	return 2 if h.lv("q") < 4 else 3
 
 
 func burns() -> float:
-	return 12.0 if h.lv("r") < 2 else 17.0
+	return 14.0
+
+
+func wait(k: String) -> float:
+	return 17.0 if k == "c" and h.lv("c") >= 4 else float(waits[k])
 
 
 func pips() -> Array:
-	return [G.game.pals.size(), maxi(most_friends(), G.game.pals.size()), Hero.LEAF]
+	return [downs, COMES, Hero.LEAF]
 
 
 func lasts(k: String) -> float:
 	match k:
 		"e": return 0.0 if cloud.is_empty() else clampf(cloud.left / cloud.long, 0.0, 1.0)
-		"r":
-			var most := 0.0
-			for f: Friend in G.game.pals:
-				most = maxf(most, f.light / f.most)
-			return most
+		"c": return clampf(h.edge / _edge_long(), 0.0, 1.0)
 	return 0.0
 
 
@@ -84,14 +94,19 @@ func strike() -> void:
 		light_from(from, (way + bend).normalized(), h.target, 1.0 if not great else 1.9, null, great)
 		G.fx.star(from, Hero.LIGHT, 1.0 if not great else 2.0, 0.14)
 		snd("light_0%d" % randi_range(1, 3), -5.0, [1.0, 1.12, 1.26, 0.84][n])
-	h.start("strike", m.len, {"pose": str(n + 1), "free": m.free, "events": [[m.hit, go]], "move": 0.62, "legs": h.want.length() > 0.3 and not great, "jumps": true})
+	# it gathers on the lantern first
+	var bud: MeshInstance3D = G.fx.orb(h.right.tip(), 0.05, Hero.LIGHT, m.hit * Fx.PACE)
+	var gather := func(_d: float) -> void:
+		if h.act.t < m.hit - 0.01:
+			bud.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * lerpf(0.06, 0.30 if not great else 0.46, h.act.t / m.hit)), h.right.tip())
+	h.start("strike", m.len, {"pose": str(n + 1), "free": m.free, "tick": gather, "events": [[m.hit, go]], "move": 0.62, "legs": h.want.length() > 0.3 and not great, "jumps": true})
 	h.chain += 1
 	h.chain_until = h.age + m.len + 0.9
 
 
 ## A light that finds its way.
 func light_from(at: Vector3, way: Vector3, whom: Actor, strength: float, by: Friend = null, great := false) -> void:
-	lights.append({"at": at, "v": way * (17.0 if not great else 14.0), "whom": whom, "strength": strength, "great": great, "t": 0.0, "by": by, "node": G.fx.orb(at, 0.24 if not great else 0.42, Hero.LIGHT if by == null else Hero.LEAF)})
+	lights.append({"at": at, "v": way * (12.5 if not great else 12.0), "whom": whom, "strength": strength, "great": great, "t": 0.0, "by": by, "node": G.fx.orb(at, 0.32 if not great else 0.48, Hero.LIGHT if by == null else Hero.LEAF)})
 
 
 func _fly(l: Dictionary, delta: float) -> void:
@@ -105,13 +120,13 @@ func _fly(l: Dictionary, delta: float) -> void:
 	if whom != null:
 		var to: Vector3 = (whom.middle() - (l.at as Vector3)).normalized() * v.length()
 		v = v.lerp(to, 1.0 - exp(-(5.0 + 16.0 * float(l.t)) * delta))
-		v = v.normalized() * minf(v.length() + 14.0 * delta, 26.0)
+		v = v.normalized() * minf(v.length() + 16.0 * delta, 26.0)
 	l.v = v
 	l.at += v * delta
 	(l.node as Node3D).global_position = l.at
 	G.fx.spark(l.at, -v * 0.06 + Vector3(randfn(0, 0.5), randfn(0, 0.5), randfn(0, 0.5)), randf_range(0.25, 0.5), 0.10 if not l.great else 0.16, Hero.LIGHT if l.by == null else Hero.LEAF, Fx.STAR if randf() < 0.6 else Fx.PETAL, 0.0, 1.0)
 	if G.fx.clock - float(l.get("last", 0.0)) > 0.03:
-		G.fx.gash(l.at - v.normalized() * 0.35, v.normalized() * 0.75, Hero.LIGHT if l.by == null else Hero.LEAF, 0.10 if not l.great else 0.17, 0.16)
+		G.fx.gash(l.at - v.normalized() * 0.30, v.normalized() * 0.42, Hero.LIGHT if l.by == null else Hero.LEAF, 0.09 if not l.great else 0.15, 0.12)
 		l["last"] = G.fx.clock
 	var over := false
 	for m: Actor in near(l.at, 0.35):
@@ -134,7 +149,8 @@ func _meets(l: Dictionary, m: Actor) -> void:
 	if l.great:
 		_flowers(m.global_position, l.strength)
 		return
-	h.strike_one(m, l.strength, {"from": l.at - l.v * 0.1, "knock": 1.4, "col": Hero.LIGHT if l.by == null else Hero.LEAF, "way": (l.v as Vector3).normalized(), "friend": l.by})
+	h.strike_one(m, l.strength, {"from": l.at - l.v * 0.1, "knock": 1.4, "col": Hero.LIGHT if l.by == null else Hero.LEAF, "way": (l.v as Vector3).normalized(), "soft": true, "friend": l.by})
+	G.fx.ring(l.at, Hero.LIGHT if l.by == null else Hero.LEAF, 0.35, 0.24, 1.8)
 	G.fx.petals(l.at, Color("fff2c4"), 5, 4.0, 0.2, 0.7)
 
 
@@ -150,37 +166,12 @@ func _flowers(at: Vector3, strength: float) -> void:
 		soothe(0.25, 1.5)
 
 
+## A blow from the air and no more than that: it mends nobody.
 func dived(r: float, fell_: float) -> void:
 	G.fx.flower(h.global_position, r * 1.15, BLOOM, 1.1)
 	G.fx.petals(h.middle(), PETAL, 30, 9.0, 0.8)
 	snd("bloom_02", -1.0)
-	h.sweep(r, 360.0, 1.7 + fell_ * 0.13, {"heavy": true, "lift": 6.0, "knock": 4.0, "col": Color("ffb0c4"), "stop": 0.10})
-
-
-func popped(_blow: Dictionary, spot: Vector3) -> void:
-	soothe(0.5, 3.0)
-	G.fx.petals(spot, Color("ffc4d4"), 18, 6.0)
-
-
-## With four levels a friend jumps in front of her.
-func saves(blow: Dictionary) -> bool:
-	if h.lv("r") < 4 or h.age - _saved < 6.0 or G.game.pals.is_empty():
-		return false
-	_saved = h.age
-	var f: Friend = G.game.pals[0]
-	for o: Friend in G.game.pals:
-		if o.light > f.light:
-			f = o
-	var at: Vector3 = blow.get("at", h.global_position + h.dir())
-	var d := h.flat_to(at)
-	f.global_position = h.global_position + (d.normalized() if d.length() > 0.1 else h.dir()) * 0.9
-	f.untouchable = 0.0
-	f.hurt({"amount": 1.2, "knock": -d.normalized() * 3.0})
-	G.fx.ring(f.middle(), Hero.LEAF, 1.0, 0.35, 2.2)
-	say("NOT HER!", Hero.LEAF, 1.1)
-	snd("block_02", 0.0, 1.2)
-	h.count("saved")
-	return true
+	h.sweep(r, 360.0, 1.2 + fell_ * 0.08, {"heavy": true, "lift": 4.0, "knock": 3.0, "col": Color("ffb0c4"), "stop": 0.08})
 
 
 # ---------------------------------------------------------------- the skills
@@ -188,7 +179,181 @@ func use(k: String) -> void:
 	match k:
 		"q": _sunrise()
 		"e": _warm_rain()
-		"r": _come_along()
+		"r": _sunfall()
+		"c": _sacred_edge()
+		"rmb": _mending_touch()
+
+
+# ---------------------------------------------------------------- right button: a hand held out
+## The friend she looks at: whoever of hers stands nearest to the middle of her view, a little leeway round it. Null: nobody.
+func looked_at() -> Actor:
+	var from: Vector3 = G.cam.eye.global_position
+	var look: Vector3 = -G.cam.eye.global_basis.z
+	if not h.auto.is_empty() and h.auto.has("aim"):
+		from = h.middle()
+		look = (h.auto.aim as Vector3).normalized()
+	var best: Actor = null
+	var least := 1.0
+	for m: Actor in G.game.pals + ([G.game.ward] if is_instance_valid(G.game.ward) else []):
+		if not is_instance_valid(m) or not m.alive or h.flat_to(m.global_position).length() > TOUCH_FAR:
+			continue
+		var to := m.middle() - from
+		if to.length() < 0.5:
+			continue
+		var off := look.angle_to(to) / (deg_to_rad(5.0) + atan2(m.radius + 0.55, to.length()))
+		if off < least:
+			least = off
+			best = m
+	return best
+
+
+func _mending_touch() -> void:
+	var who := looked_at()
+	h.face(h.flat_to(who.global_position) if who != null else h.aim, true)
+	var give := func() -> void:
+		var hand := h.rig.at("LeftHand")
+		h.count("touched")
+		if who == null or not is_instance_valid(who) or not who.alive:
+			h.mend(1.0)
+			_mended(h.global_position, h.middle(), 1.5)
+			return
+		G.fx.gash(hand.lerp(who.middle(), 0.5), (who.middle() - hand) * 0.5, Hero.LEAF, 0.15, 0.32)
+		for i in 10:
+			G.fx.spark(hand.lerp(who.middle(), i / 9.0) + Vector3(0, 0.5 * sin(PI * i / 9.0), 0), Vector3(randfn(0, 0.3), 0.5, randfn(0, 0.3)), 0.4 + 0.03 * i, 0.13, Hero.LEAF if i % 2 else Hero.LIGHT, Fx.STAR if i % 3 else Fx.PETAL, 0.0, 1.0, 6.0, 0.02 * i)
+		if who is Ward:
+			(who as Ward).give_light(7.0)  # a heart and a half
+		elif who is Friend:
+			(who as Friend).give_light(8.0)
+		_mended(who.global_position, who.middle(), 1.0 + who.radius)
+	var m: Dictionary = Moves.R.m_touch
+	h.start("touch", m.len, {"free": m.free, "events": [[m.hit, give]], "move": 0.7, "legs": h.want.length() > 0.3, "jumps": true})
+	h.chain_until = maxf(h.chain_until, h.age + 1.2)
+	snd("light_02", -5.0, 1.2)
+
+
+func _mended(foot: Vector3, middle: Vector3, r: float) -> void:
+	G.fx.flower(foot, r * 1.25, Hero.LEAF, 0.9)
+	G.fx.ring(middle, Hero.LEAF, 0.8, 0.36, 2.0)
+	for i in 12:
+		var a := TAU * i / 12.0
+		G.fx.spark(foot + Vector3(cos(a), 0.1, sin(a)) * r * 0.7, Vector3(0, randf_range(1.6, 3.0), 0), randf_range(0.5, 0.8), 0.10, Hero.LEAF if i % 2 else Hero.LIGHT, Fx.STAR, -0.4, 1.0)
+	snd("mend", -3.0, 1.15, foot)
+
+
+# ---------------------------------------------------------------- C: Sacred Edge
+func _edge_long() -> float:
+	return [8.0, 8.0, 10.0, 10.0, 12.0][h.lv("c")]
+
+
+## Everybody near her strikes 15% harder for a while (Hero.EDGE): her friends, she herself, and later whoever plays with her.
+func _sacred_edge() -> void:
+	var far := 12.0 if h.lv("c") < 3 else 18.0
+	var long := _edge_long()
+	var bless := func() -> void:
+		h.count("edged")
+		G.fx.wave(h.global_position, far * 0.7, BLESS, 0.7)
+		G.fx.canopy(h.global_position, 3.0, BLESS, 1.1)
+		for m: Actor in [h] + G.game.pals:
+			if m.alive and h.flat_to(m.global_position).length() < far:
+				m.edge = long
+				G.fx.star(m.middle() + Vector3(0, m.tall * 0.7, 0), Hero.LIGHT, 1.8, 0.24)
+		snd("chime", -1.0, 1.35)
+		snd("awaken", -5.0, 1.25)
+	var m: Dictionary = Moves.R.m_edge
+	h.start("edge", m.len, {"free": m.free, "events": [[m.hit, bless]], "move": 0.45})
+	snd("light_01", -4.0, 0.9)
+
+
+## Who has the edge shows it: two little swords of light go round it, points up, as long as it lasts.
+func _show_edge(delta: float) -> void:
+	var n := 0
+	for m: Actor in [h] + G.game.pals:
+		if not is_instance_valid(m) or not m.alive or m.edge <= 0.0 or n >= 8:
+			continue
+		for i in 2:
+			if n >= _swords.size():
+				var new_ := Umbrella.make("edge")
+				h.add_child(new_)
+				new_.top_level = true
+				_swords.append(new_)
+			var u: Umbrella = _swords[n]
+			n += 1
+			var k := minf(clampf((_edge_long() - m.edge) / 0.25, 0.0, 1.0), clampf(m.edge / 0.3, 0.0, 1.0))
+			u.visible = k > 0.02
+			var a := h.age * 2.6 + PI * i
+			var o := Vector3(cos(a), 0, sin(a)) * (0.66 + m.radius) * lerpf(2.0, 1.0, k)
+			var size := 0.98 * k + 0.01
+			u.global_transform = Umbrella.pointing(m.middle() + o + Vector3(0, 0.30 + 0.08 * sin(h.age * 3.0 + i) - 0.45 * size, 0), Vector3(o.x * 0.10, 1.0, o.z * 0.10), size, a)
+			u.colour = BLESS
+			u.glow_want = 0.85
+			u.tick(delta)
+	for i in range(n, _swords.size()):
+		(_swords[i] as Umbrella).visible = false
+var _swords: Array = []
+
+
+# ---------------------------------------------------------------- R: Sunfall Pillar
+## A sign on the ground, a breath, and the light comes down on it. It only hurts: whoever wants mending has the right button.
+func _sunfall() -> void:
+	var l := h.lv("r")
+	var who := sighted(FALL_FAR)
+	h.face(h.flat_to(who.global_position) if who != null else h.aim, true)
+	var r := 3.4 if l < 2 else 4.4
+	var call_ := func() -> void:
+		var spot := h.global_position + h.dir() * 7.5
+		if is_instance_valid(who) and who.alive:
+			spot = who.global_position
+		_falls_at(spot, r, 5.5, l >= 3)
+		if l >= 4:
+			var others := near(spot, 9.0).filter(func(o: Actor) -> bool: return o != who and o.global_position.distance_to(spot) > r * 0.8)
+			for i in 2:
+				var next: Vector3 = others[i].global_position if i < others.size() else spot + h.dir().rotated(Vector3.UP, (1.0 if i == 0 else -1.0) * 1.9) * r * 1.35
+				later(0.24 * (i + 1), _falls_at.bind(next, r * 0.8, 3.4, true))
+	var m: Dictionary = Moves.R.m_fall
+	h.start("fall", m.len, {"free": m.free, "events": [[m.hit, call_]], "move": 0.35})
+	snd("light_03", -3.0, 0.75)
+
+
+func _falls_at(spot: Vector3, r: float, strength: float, burns_on: bool) -> void:
+	spot.y = G.world.floor_at(spot.x, spot.y + 0.6, spot.z, 1.5).x
+	if spot.y < -5.0:
+		return
+	G.fx.mark(Fx.SIGN, spot, r, Color("ffe2c4"), (FALL_IN + 0.05) * Fx.PACE)  # white gold: yellow is thunder
+	G.fx.beam(spot, r * 0.14, 30.0, Color("fff0d8"), FALL_IN * Fx.PACE, 0.9, 3)
+	for i in 14:  # light is drawn up to where it will come from
+		var a := TAU * i / 14.0
+		G.fx.spark(spot + Vector3(cos(a), 0.1, sin(a)) * r, Vector3(-cos(a) * r * 1.2, randf_range(4.0, 7.0), -sin(a) * r * 1.2), FALL_IN, 0.11, Hero.WARM, Fx.STREAK, -4.0, 0.6)
+	snd("draw_in", -5.0, 1.6, spot)
+	later(FALL_IN, _crash.bind(spot, r, strength, burns_on))
+
+
+func _crash(spot: Vector3, r: float, strength: float, burns_on: bool) -> void:
+	h.count("pillar")
+	G.fx.beam(spot, r * 0.92, 34.0, Hero.WARM, 0.75, 0.62, 2)
+	G.fx.beam(spot, r * 0.34, 34.0, Color("fff6dc"), 0.55, 0.95, 2)
+	G.fx.wave(spot, r * 1.35, Hero.LIGHT, 0.5)
+	G.fx.star(spot + Vector3(0, 1.0, 0), Color("fff0c4"), 2.2, 0.14)
+	G.fx.burst(spot + Vector3(0, 0.3, 0), Hero.WARM, 30, 15.0, 0.18, 0.5, 0.9)
+	G.fx.dust(spot, 12, r * 0.6, Color(1.0, 0.95, 0.82, 0.55), 6.0)
+	G.fx.quake(0.5)
+	G.world.bloom(spot, r + 1.0)
+	h.sweep(r, 360.0, strength, {"at": spot, "heavy": true, "knock": 1.5, "lift": 5.0, "col": Hero.WARM, "stop": 0.10})
+	snd("bloom_02", 1.0, 0.75, spot)
+	snd("quake", -3.0, 1.15, spot)
+	if burns_on:
+		ground.append({"at": spot, "r": r * 0.9, "left": 3.0, "next": 0.3})
+		G.fx.mark(Fx.SHELTER, spot, r * 0.9, Hero.WARM, 3.0)
+
+
+func _burn(g: Dictionary, delta: float) -> void:
+	g.left -= delta
+	g.next -= delta
+	if randf() < delta * 26.0:
+		var a := randf() * TAU
+		G.fx.spark(g.at + Vector3(cos(a), 0.1, sin(a)) * sqrt(randf()) * float(g.r), Vector3(0, randf_range(1.4, 3.0), 0), 0.6, 0.12, Hero.WARM if randf() < 0.6 else Hero.SUN, Fx.STAR, -0.5, 1.0)
+	if g.next <= 0.0:
+		g.next = 0.5
+		h.sweep(g.r, 360.0, 0.45, {"at": g.at, "col": Hero.WARM, "stop": 0.0})
 
 
 ## Q: the staff goes into the ground, and the sun comes up out of it.
@@ -328,65 +493,13 @@ func _rain(delta: float) -> void:
 			snd("bloom_02", 0.0, 1.0, at)
 
 
-const REACH := 13.0           ## how far she can be heard
-const TIRED := 0.45
-
-
-## Is this one tired enough to come along?
-func tired(m: Actor) -> bool:
-	return m is Foe and m.alive and (m as Foe).tame in [0, 3] and (m as Foe).kind != "tatters" and m.hp <= m.max_hp * TIRED and (m as Foe).state != "arrive"
-
-
-func _nearest_tired() -> Foe:
-	for m: Actor in near(h.global_position, REACH):
-		if tired(m):
-			return m
-	return null
-
-
-func _on_her_mission() -> bool:
-	return G.game.state == "roam" and G.game.roam.tale.is_at("count") or G.game.state == "school"
-
-
-## While she learns it, R waits for somebody who can come along: a sprout would not be what Shiori asked for.
-func may(k: String) -> bool:
-	if k == "r" and _on_her_mission() and _nearest_tired() == null:
-		G.hud.say("Nobody near is tired yet. Your lights first, until a bar turns GREEN")
-		return false
-	return true
-
-
-## And then her own lights leave the tired one standing for a moment.
-func spares(m: Actor, opts: Dictionary) -> bool:
-	if not _on_her_mission() or opts.get("turn", false) or not m is Foe or (m as Foe).kind == "tatters":
-		return false
-	if not _spared.has(m):
-		_spared[m] = h.age
-	return h.age - float(_spared[m]) < 6.0
-var _spared := {}
-
-
-## R: come along.
-func _come_along() -> void:
-	h.face(h.aim, true)
-	var ask := func() -> void:
-		var who := _nearest_tired()
-		if who:
-			turn(who)
-		else:
-			befriend("hopper", h.global_position + h.dir().rotated(Vector3.UP, 0.5) * 1.7)
-	var m: Dictionary = Moves.R.m_call
-	h.start("call", m.len, {"free": m.free, "events": [[m.hit, ask]], "move": 0.3})
-	snd("light_02", -4.0, 0.8)
-
-
+# ---------------------------------------------------------------- who comes along
 ## One of them changes sides, where it stands.
 func turn(m: Foe) -> void:
 	G.fx.gash(h.middle().lerp(m.middle(), 0.5), m.middle() - h.middle(), Hero.LEAF, 0.16, 0.3)
 	var kind := m.kind
 	var at := m.global_position
 	G.game.turned(m)
-	h.count("asked")
 	befriend(kind, at)
 
 
@@ -398,29 +511,25 @@ func befriend(kind: String, at: Vector3) -> Friend:
 				least = f
 		least._off()
 	var f := Friend.call_up(kind, at, burns())
+	f.edge = h.edge
 	G.game.pals.append(f)
 	h.count("friend")
 	say("FRIEND!", Hero.LEAF, 1.2)
-	h.charge(4.0)
 	snd("friend_yes", 0.0, randf_range(0.95, 1.05), at)
 	return f
 
 
+## Every third one that she or a friend of hers brings down has had enough of the storm and stays. The great one never does.
 func struck(m: Actor, _done: float, opts: Dictionary) -> void:
-	if opts.get("friend") != null and h.lv("r") >= 3 and h.age - _soothed > 0.9:
-		_soothed = h.age
-		h.mend(0.25)
-	if opts.get("turn", false) and not m.alive and m is Foe and (m as Foe).kind != "tatters" and G.game.pals.size() < 3:
-		var kind := (m as Foe).kind
-		var at := m.global_position
-		G.game.turned(m)
-		var f := Friend.call_up(kind, at, burns())
-		G.game.pals.append(f)
-		h.count("friend")
-		h.count("asked")
+	if m.alive or not m is Foe or (m as Foe).kind == "tatters":
+		return
+	downs += 1
+	if opts.get("turn", false) and G.game.pals.size() < most_friends() or downs >= COMES:
+		downs = 0
+		turn(m as Foe)
 
 
-## C: the wind takes her.
+## Shift: the wind takes her.
 func dash(d: Vector3) -> void:
 	h.dash_v = d * 14.5
 	h.dash_t = 0.46
@@ -429,7 +538,7 @@ func dash(d: Vector3) -> void:
 	G.fx.ring(h.middle(), Color("ffd8e0"), 0.9, 0.3, 1.8)
 	snd("dash_02", -5.0, 0.8)
 	snd("paper_01", -6.0, 1.1)
-	if h.lv("c") >= 3:
+	if h.lv("shift") >= 3:
 		var at := h.global_position
 		G.fx.flower(at, 3.4, Color("c9a8ff"), 1.2)
 		G.fx.petals(at + Vector3(0, 0.8, 0), Color("d8c0ff"), 20, 3.0, 1.6, 1.6)
@@ -440,7 +549,7 @@ func dash(d: Vector3) -> void:
 				got += 1
 		if got > 0:
 			snd("light_03", -6.0, 0.6)
-	if h.lv("c") >= 4 and h.age - _drifted > 6.0:
+	if h.lv("shift") >= 4 and h.age - _drifted > 6.0:
 		_drifted = h.age
 		h.mend(0.5)
 
@@ -452,6 +561,14 @@ func step(delta: float) -> void:
 	lights = lights.filter(func(l: Dictionary) -> bool: return l.t < 90.0)
 	if not cloud.is_empty():
 		_rain(delta)
+	for g: Dictionary in ground:
+		_burn(g, delta)
+	ground = ground.filter(func(g: Dictionary) -> bool: return g.left > 0.0)
+	_show_edge(delta)
+	_look -= delta
+	if _look <= 0.0 or not is_instance_valid(_ally):
+		_look = 0.1
+		_ally = looked_at()
 	if h.dash_t > 0.0:
 		G.fx.spark(h.middle() + Vector3(randfn(0, 0.4), randfn(0, 0.5), randfn(0, 0.4)), Vector3(randfn(0, 0.5), 0.2, randfn(0, 0.5)), 0.8, 0.10, Color("ffc4d4"), Fx.PETAL, 1.0, 1.5)
 

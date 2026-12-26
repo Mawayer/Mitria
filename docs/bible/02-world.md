@@ -46,7 +46,7 @@ Mitria is a sky full of isles. You walk on them, and travel between them by sky 
 - Every place has one thing you can see from everywhere in it, so nobody gets lost.
 - You come out of a gate well in front of it, so that you see the place and not the gate.
 - The view goes under a roof with you, and never stands in the leaves of a tree.
-- Umbrella roofs throw you up, everywhere: houses, parasol trees, stalls, gates, glowing caps, the Great Umbrella, and even the Duelist's spinning `Flying Rain` umbrella.
+- Umbrella roofs throw you up, everywhere: houses, parasol trees, stalls, gates, glowing caps, and the Great Umbrella.
 
 ### Packs
 

@@ -6,10 +6,10 @@
 
 ## What makes it Mitria
 
-1. **Folded, an umbrella is a blade. Open, it is a roof.** Every weapon does both. If an idea would work the same with a sword, it isn't finished.
+1. **Folded, an umbrella is a blade. Open, it is a roof.** The umbrella is the theme, not the whole game: the Duelist fights with two real swords, and his umbrella is on his back.
 2. **Bright first.** Sun after rain, wet grass, paper colours. It may turn cloudy and a little dark where the story asks for it, and the light always comes back.
-3. **Few skills, each worth having.** A row of blows, a guard and four skills per class. Skills start basic and grow.
-4. **You can always read it.** Every colour means one thing, and pink on the ground is where it is about to hurt.
+3. **Few skills, each worth having.** A row of blows, a way out on `Shift`, a right button and three or four skills per class. Skills start basic and grow.
+4. **You can always read it.** Every colour means one thing, and pink on the ground is where it is about to hurt. Nothing asks for the perfect moment.
 5. **Not a regular MMORPG.** No quest log full of errands, no bag full of junk, no ten bars of icons.
 6. **Small and smooth.** It runs well on a modest laptop.
 

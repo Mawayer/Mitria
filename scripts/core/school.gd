@@ -12,18 +12,18 @@ const STEPS := [
 	["haru", "F", "Talk to Old Haru", 1],
 	["jump", "Space", "Jump over to the stone. Falling costs nothing here", 1],
 	["glide", "Space", "Hop onto the umbrella: it throws you up. Then HOLD it and glide", 1],
-	["dash", "C", "Dash, straight through the paper doors", 3],
+	["dash", "Shift", "Dash, straight through the paper doors", 3],
 	["cut", "left", "Hold it: three blows. Knock the straw men over", 3],
 	["three", "left", "The third blow is wide. Stand so that it takes all three at once", 1],
 	["dive", "left", "Jump, and strike in the air: you come down wide open", 3],
-	["dodge", "C", "PINK is where it lands. Be gone when it fills: walk, jump or dash", 4],
-	["two", "C", "Two of them now. Look where the ground is not PINK", 6],
+	["dodge", "Shift", "PINK is where it lands. Be gone when it fills: walk, jump or dash", 4],
+	["two", "Shift", "Two of them now. Look where the ground is not PINK", 6],
 	["block", "right", "Or stay where you are, and hold your umbrella open", 3],
 	["gust", "E", "Let them come close. Then Gust: blow two or more away at once", 3],
 	["fight", "left", "Now everything you have. Clear the ring", 12],
 	["fly", "Space", "Hop on an umbrella, then HOLD: glide from crane to crane", 6],
 	["big", "right", "A big one. It spins: be gone, or hold on tight. Then hit it", 1],
-	["mix", "E", "And now all of them together. E, C and the dive are yours too", 13],
+	["mix", "E", "And now all of them together. E, Shift and the dive are yours too", 13],
 	["court", "W A S D", "Up the steps, to the shrine", 1],
 	["again", "F", "Old Haru is up here already. Talk to him", 1],
 	["choose", "F", "Three umbrellas. Try a fight with each, then take one", 1],
@@ -36,7 +36,7 @@ const TRIALS := {
 	"duelist": {"name": "Bring them down", "ward": 0.0, "taught": ["combo", "e", "rainbow"],
 		"waves": [["hopper", "hopper", "hopper"], ["hopper", "spitter", "hopper", "hopper"], ["whirler", "spitter", "spitter"]],
 		"hints": [
-			["e", "E", "Throw Rain at them. Whoever it hits drips BLUE"],
+			["e", "E", "Shadowstep: you are behind him, and he drips BLUE"],
 			["rainbow", "left", "Hold it: the fifth cut is RED. RED on BLUE bursts into a RAINBOW"],
 			["rainbows", "E", "Once more: BLUE first, then RED"]]},
 	"guardian": {"name": "Stand in front", "ward": 4.0, "taught": ["combo", "block", "thunder"],
@@ -45,12 +45,13 @@ const TRIALS := {
 			["block", "right", "They want the little one. Stand by it and hold your dome open"],
 			["thunder", "left", "The blow you took is THUNDER now. Three blows: the third lets it out"],
 			["e", "E", "Pull them off it: breathe in, and they come to you"]]},
-	"maiden": {"name": "Nobody stands alone", "ward": 1.0, "taught": ["combo", "r", "e"],
+	"maiden": {"name": "Nobody stands alone", "ward": 1.0, "taught": ["combo", "touched", "e"],
 		"waves": [["hopper", "hopper"], ["hopper", "spitter", "hopper"], ["spitter", "hopper", "hopper", "spitter"]],
 		"hints": [
-			["mend", "E", "The little one is hurt. Stand by it and let it rain on you both"],
+			["touched", "right", "The little one is hurt. Look at it, and mend it"],
+			["mend", "E", "Now stand by it and let it rain on you both, until it is well"],
 			["combo", "left", "Hold it: your lights find them. The fourth flowers, and mends"],
-			["asked", "R", "When a bar turns GREEN, that one is tired. Ask it along: a FRIEND"]]},
+			["friend", "left", "Every third one you bring down comes along: a FRIEND"]]},
 }
 const SAID := {
 	"haru": ["There you are. Mind the step.", "So you want a trade. Everybody starts with a plain one. It opens, it shuts, it hits things. You would be surprised.", "Over the gap, through the doors, up to the ring. If you fall, the wind brings you back. It always does. It has nothing else to do."],
@@ -335,7 +336,7 @@ func _teach(delta: float) -> void:
 		"dodge", "two": yes = _dodged(delta)
 		"block":
 			_keep_close(delta, 1)
-			have = int(h.tally.get("block", 0)) + int(h.tally.get("pop", 0))
+			have = int(h.tally.get("block", 0))
 			yes = have >= need()
 		"gust":
 			if g.foes.size() < 4:
@@ -464,13 +465,13 @@ func _dodged(delta: float) -> bool:
 	_keep_close(delta, 1 if at_step("dodge") else 2)
 	for f: Foe in pupils:
 		if f.state == "wind" and not _leaps.has(f):
-			_leaps[f] = [g.blows.size(), int(G.hero.tally.get("block", 0)) + int(G.hero.tally.get("pop", 0))]
+			_leaps[f] = [g.blows.size(), int(G.hero.tally.get("block", 0))]
 		elif _leaps.has(f) and f.state in ["roam", "rest"]:
 			var was: Array = _leaps[f]
 			_leaps.erase(f)
 			if g.blows.size() > was[0]:
 				G.hud.say("That one landed on you. Nothing lost: once more")
-			elif int(G.hero.tally.get("block", 0)) + int(G.hero.tally.get("pop", 0)) > was[1]:
+			elif int(G.hero.tally.get("block", 0)) > was[1]:
 				G.hud.say("That works too. But this time, be gone")
 			else:
 				have += 1
@@ -532,7 +533,7 @@ func _begin_fight(id: String) -> void:
 	G.cam.fixed = {}
 	var h: Hero = g.trio[id]
 	g.play_as(h)
-	h.level = {"q": 1, "e": 1, "r": 1, "c": 1}  # everybody tries the same one, whatever theirs can do by now
+	h.level = Skills.first()  # everybody tries the same one, whatever theirs can do by now
 	g._own_levels = true
 	h.max_hp = h.hearts()
 	trial = id
@@ -584,7 +585,7 @@ func _fight(delta: float) -> void:
 
 
 func _wants_foes() -> bool:
-	return fight().hints[hint][0] != "mend"
+	return not fight().hints[hint][0] in ["mend", "touched"]
 
 
 func _hints(delta: float) -> void:
@@ -599,10 +600,9 @@ func _hints(delta: float) -> void:
 	var tally: Dictionary = G.hero.tally
 	var yes := false
 	match fight().hints[hint][0]:
-		"block": yes = int(tally.get("block", 0)) + int(tally.get("pop", 0)) > 0
+		"block": yes = int(tally.get("block", 0)) > 0
 		"rainbows": yes = int(tally.get("rainbow", 0)) >= 2
 		"mend": yes = is_instance_valid(g.ward) and g.ward.whole()
-		"asked": yes = int(tally.get("asked", 0)) > 0
 		var what: yes = int(tally.get(what, 0)) > 0
 	if yes:
 		hint_done = 0.0
@@ -617,10 +617,10 @@ func feat() -> String:
 			var n := int(tally.get("rainbow", 0))
 			return "%d RAINBOW%s" % [n, "" if n == 1 else "S"]
 		"guardian":
-			var n := int(tally.get("block", 0)) + int(tally.get("pop", 0))
+			var n := int(tally.get("block", 0))
 			return "%d blow%s taken" % [n, "" if n == 1 else "s"]
 		"maiden":
-			var n := int(tally.get("asked", 0))
+			var n := int(tally.get("friend", 0))
 			return "%d new FRIEND%s" % [n, "" if n == 1 else "S"]
 	return ""
 
@@ -658,8 +658,8 @@ func _win() -> void:
 		"duelist": said = "%d seconds, %d rainbows. They hardly saw you" % [int(clock), int(h.tally.get("rainbow", 0))]
 		"guardian":
 			var lost: float = g.ward.lost if is_instance_valid(g.ward) else 0.0
-			said = "You took %d blows. %s" % [int(h.tally.get("block", 0)) + int(h.tally.get("pop", 0)), "The little one took none" if lost <= 0.0 else "The little one lost %s of its hearts" % str(lost).trim_suffix(".0")]
-		"maiden": said = "%d came along, and the little one is well again" % int(h.tally.get("asked", 0))
+			said = "You took %d blows. %s" % [int(h.tally.get("block", 0)), "The little one took none" if lost <= 0.0 else "The little one lost %s of its hearts" % str(lost).trim_suffix(".0")]
+		"maiden": said = "%d came along, and the little one is well again" % int(h.tally.get("friend", 0))
 	G.banner.emit("That is a %s" % h.about.name, said, (h.about.col as Color).lightened(0.45))
 	Snd.play("awaken", Vector3.INF, -2.0, 1.1)
 	G.world.bloom(G.world.on_land(RING_AT.x, RING_AT.z), 13.0)

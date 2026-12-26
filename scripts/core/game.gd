@@ -20,16 +20,16 @@ const STORMS := [
 		[["whirler", "spitter", "whirler", "spitter"], ["whirler", "whirler", "hopper", "hopper"]]]},
 ]
 ## [what it is called in the result, words]; the third is the class's own (Skills)
-const GOALS := [["stood", "Never fell"], ["whole", "Lost no more than 3 hearts"], ["own", ""], ["pops", "4 blows thrown back"], ["flowers", "Half the meadow in flower"]]
+const GOALS := [["stood", "Never fell"], ["whole", "Lost no more than 3 hearts"], ["own", ""], ["row", "50 blows in a row"], ["flowers", "Half the meadow in flower"]]
 const EASE := {"gentle": [0.5, 0.86, 0.85], "usual": [1.0, 1.0, 1.0], "fierce": [1.0, 1.14, 1.2]}  # harm, haste, strength
 const TIPS := {
-	"hop": "The pink circle is where it lands. Step out of it, or open your umbrella just before",
-	"drop": "Drops can go back: open your umbrella at the last moment",
+	"hop": "The pink circle is where it lands. Step out of it, or go right through it with Shift",
+	"drop": "Drops fly straight. One step to the side is enough, and Shift goes through them",
 	"spin": "The big one runs down the pink lane. Step aside, or jump",
 	"ring": "Jump when the pink ring reaches your feet",
 	"seed": "Seeds open where the pink grows. Don't stand still",
 	"bolt": "Lightning strikes where a circle fills. Keep moving",
-	"swipe": "The mallet swings when the pink fan is full. Step out, or dash through it",
+	"swipe": "The mallet swings when the pink fan is full. Step out, or go through it with Shift",
 	"leap": "When he jumps, leave the big circle before it fills",
 }
 const YELLOW := Color(1.0, 0.78, 0.25)
@@ -55,7 +55,7 @@ var strength := 1.0
 var tough := 1.0              ## and how strong they are in the place he is in, when there is no storm
 var sunshine := 0.0           ## the great sunshower keeps the sky open for a while
 var drums := 0
-var drops: Array = []         ## [at, vel, size, by, mine, node, age]
+var drops: Array = []         ## [at, vel, size, by, -, node, age]
 var gifts: Array = []         ## hearts that lie about: [node, at, age]
 var paused := false
 var clock := 0.0
@@ -417,32 +417,17 @@ func _drops(delta: float) -> void:
 	var h: Hero = G.hero
 	for d: Array in drops:
 		d[6] += delta
-		if d[4] and is_instance_valid(d[3]) and d[3].alive:
-			d[1] = (d[1] as Vector3).lerp((d[3].middle() - d[0]).normalized() * 24.0, 1.0 - exp(-8.0 * delta))
 		d[0] += d[1] * delta
 		d[5].global_position = d[0]
 		if randf() < delta * 22.0:
-			G.fx.spark(d[0], -d[1] * 0.1 + Vector3(randfn(0, 0.6), 0.4, randfn(0, 0.6)), 0.4, 0.09, Color("bfe4ff") if not d[4] else Color("ffe08a"), Fx.STREAK, 9.0, 1.0)
+			G.fx.spark(d[0], -d[1] * 0.1 + Vector3(randfn(0, 0.6), 0.4, randfn(0, 0.6)), 0.4, 0.09, Color("bfe4ff"), Fx.STREAK, 9.0, 1.0)
 		var over := false
-		if not d[4]:
-			if is_instance_valid(ward) and d[0].distance_to(ward.middle()) < d[2] + 0.5:
-				ward.hurt({"what": "drop", "amount": 0.5, "knock": (d[1] as Vector3).normalized() * 3.0, "by": d[3] if is_instance_valid(d[3]) else null, "at": d[0] - d[1] * 0.2})
-				over = true
-			elif d[0].distance_to(h.middle()) < d[2] + 0.62:
-				var r := h.hurt({"what": "drop", "amount": 0.5, "knock": (d[1] as Vector3).normalized() * 5.0, "by": d[3] if is_instance_valid(d[3]) else null, "at": d[0] - d[1] * 0.2})
-				if r < 0.0:
-					d[4] = true
-					d[1] = -d[1] * 2.4
-					d[6] = 0.0
-					d[5].set_instance_shader_parameter("col", Color("ffd05a"))
-					continue
-				over = h.untouchable < 0.2 or r > 0.0 or h.guarding
-		else:
-			for f: Actor in foes.duplicate():
-				if f.alive and d[0].distance_to(f.middle()) < d[2] + f.radius + 0.5:
-					h.strike_one(f, 2.4, {"heavy": true, "knock": 5.0, "wet": true, "col": Color("ffd05a"), "from": d[0] - d[1]})
-					over = true
-					break
+		if is_instance_valid(ward) and d[0].distance_to(ward.middle()) < d[2] + 0.5:
+			ward.hurt({"what": "drop", "amount": 0.5, "knock": (d[1] as Vector3).normalized() * 3.0, "by": d[3] if is_instance_valid(d[3]) else null, "at": d[0] - d[1] * 0.2})
+			over = true
+		elif d[0].distance_to(h.middle()) < d[2] + 0.62:
+			var r := h.hurt({"what": "drop", "amount": 0.5, "knock": (d[1] as Vector3).normalized() * 5.0, "by": d[3] if is_instance_valid(d[3]) else null, "at": d[0] - d[1] * 0.2})
+			over = h.untouchable < 0.2 or r > 0.0 or h.guarding
 		if over or d[6] > 5.0 or d[0].y < G.world.ground(d[0].x, d[0].z):
 			G.fx.splash(d[0], 10, 4.0)
 			G.fx.drop(d[5])
@@ -593,12 +578,12 @@ func warm_up() -> void:
 	b.global_position = at + Vector3(0, 0, -6)
 	things.append(b)
 	for id: String in Skills.ORDER:
-		for k: String in Skills.KEYS:
+		for k: String in Skills.grows(id):
 			things.append(G.world.show_mesh(_doll_of(id, k), Transform3D(Basis.IDENTITY, at + Vector3(0, 1, 1)), self))
 	for kind: String in Foe.KINDS:
 		things.append(Friend.call_up(kind, at + Vector3(2, 0, 0), 9.0))
 	things.append(G.world.show_mesh(Clay.kept("warmcloud", ShrineMaiden._cloud), Transform3D(Basis.IDENTITY, at + Vector3(-1, 1, 1)), self))
-	for id: String in ["pike", "fork", "wand"]:
+	for id: String in ["pike", "fork", "wand", "shelter"]:
 		things.append(Umbrella.make(id))
 		add_child(things[-1])
 		things[-1].global_position = at
@@ -633,8 +618,8 @@ func warm_up() -> void:
 		G.fx.burst(at, Color.WHITE)
 		G.fx.orb(at, 0.4, Hero.RAIN, 0.3)
 		G.hud._show = 1.0
-		G.hud.number(at, "RAINBOW! SLIPPED THUNDERCLAP FRIEND +", Color.WHITE, 1.0)
-		G.hud.number(at, "POP 0123456789", Color.WHITE, 1.0)
+		G.hud.number(at, "RAINBOW! THUNDERCLAP FRIEND! GONE! +", Color.WHITE, 1.0)
+		G.hud.number(at, "0123456789", Color.WHITE, 1.0)
 		for h: Hero in everyone():
 			for u: Umbrella in h.held():
 				u.set_open(turn * 0.5)
@@ -831,11 +816,12 @@ func again() -> void:
 ## The keys he may still make better now. Four levels a storm, so that nobody has to play the first one over and over.
 func dolls_left() -> Array:
 	var have := 0
-	for k: String in Skills.KEYS:
+	var his := Skills.grows(G.hero.id)
+	for k: String in his:
 		have += int(book().levels[k]) - 1
 	if state != "roam" and have - int(book().tale.won) >= 4 * number:
 		return []  # what a mission gave him does not count against the storms
-	return Skills.KEYS.filter(func(k: String) -> bool: return int(book().levels[k]) < Skills.MOST)
+	return his.filter(func(k: String) -> bool: return int(book().levels[k]) < Skills.MOST)
 
 
 func _offer() -> void:
@@ -878,7 +864,7 @@ func _offer() -> void:
 
 func _place_in_row(middle: Vector3, ahead: Vector3, i: int, n: int) -> Vector3:
 	var off := i - (n - 1) * 0.5
-	return middle + ahead.cross(Vector3.UP) * off * 3.7 - ahead * absf(off) * 0.8
+	return middle + ahead.cross(Vector3.UP) * off * (3.7 if n < 5 else 3.2) - ahead * absf(off) * 0.8
 
 
 ## How much free ground there is round this spot, for a doll: people, washing, houses, the edge.
@@ -937,7 +923,7 @@ func _take(k: String, at: Vector3) -> void:
 	var skill: Dictionary = h.about[k]
 	h.level[k] = mini(h.lv(k) + 1, Skills.MOST)
 	G.write(G.SAVE, G.saved)
-	h.cool = {"e": 0.0, "r": 0.0, "c": 0.0}
+	h.cool = Hero.FRESH.duplicate()
 	h.dashes = h.job.most_dashes()
 	G.fx.petals(at, skill.col, 26, 6.0)
 	G.fx.ring(at, skill.col, 1.0, 0.4, 2.4)
@@ -972,9 +958,9 @@ func _judge() -> void:
 	for b: Array in blows:
 		lost += b[1]
 	var bloom: float = G.world.in_bloom()
-	result = {"shown": false, "n": number, "time": clock, "lost": lost, "best": int(h.tally.get("best", 0)), "own": int(h.tally.get(h.about.goal[0], 0)), "pops": int(h.tally.get("pop", 0)), "bloom": bloom,
+	result = {"shown": false, "n": number, "time": clock, "lost": lost, "best": int(h.tally.get("best", 0)), "own": int(h.tally.get(h.about.goal[0], 0)), "bloom": bloom,
 		"stood": falls == 0, "whole": lost <= 3.0, "goals": 0, "before": int(book().best.get(str(number), 0))}
-	result["met"] = {"stood": falls == 0, "whole": lost <= 3.0, "own": result.own >= int(h.about.goal[1]), "pops": result.pops >= 4, "flowers": bloom >= 0.5}
+	result["met"] = {"stood": falls == 0, "whole": lost <= 3.0, "own": result.own >= int(h.about.goal[1]), "row": result.best >= 50, "flowers": bloom >= 0.5}
 	for id: String in result.met:
 		result.goals += 1 if result.met[id] else 0
 	book().best[str(result.n)] = maxi(result.before, result.goals)
@@ -985,23 +971,26 @@ func _judge() -> void:
 const LESSONS := {
 	"duelist": [
 		["combo", "left", "Hold it to cut the sleepy one. Every fifth cut is RED"],
-		["e", "E", "Throw Rain at him. It soaks him: he drips BLUE"],
+		["e", "E", "Shadowstep: you are behind him, and he drips BLUE"],
 		["rainbow", "left", "RED on BLUE makes a RAINBOW. Cut him five times while he drips"],
-		["c", "C", "Dash. Straight through a blow, time slows for you"],
+		["marked", "right", "Twin Mark: for five seconds your blades cut him deeper"],
+		["shift", "Shift", "Roll. Nothing can touch you in it, and you can roll out of a cut"],
 		["q", "Q", "Your strongest. Its ring fills while you fight: now it is full"],
 	],
 	"guardian": [
 		["combo", "left", "Hold it: three heavy blows, and the third shakes the ground"],
 		["block", "right", "Hold it when he jumps at you. The blow you block becomes THUNDER"],
+		["r", "R", "A block opens R. Hold the right button, take his blow, and strike back"],
 		["thunder", "left", "Now three blows. The third lets the THUNDER out"],
-		["c", "C", "Ram him: rush behind the open dome"],
+		["shift", "Shift", "Ram him: rush behind the open dome. Nothing gets through it"],
 		["q", "Q", "Your strongest. Its ring fills while you fight: now it is full"],
 	],
 	"maiden": [
 		["combo", "left", "Hold it. The lights find him, and the fourth one flowers"],
-		["r", "R", "Come along? A FRIEND comes up and fights beside you"],
-		["e", "E", "Warm Rain: stand in it. It mends you and gives your friend light"],
-		["c", "C", "Drift away. Nothing can touch you while you float"],
+		["r", "R", "Sunfall Pillar: the light comes down on whoever you look at"],
+		["touched", "right", "Mending Touch: it mends the friend you look at, or you yourself"],
+		["e", "E", "Warm Rain: stand in it. It mends you and hurts them"],
+		["shift", "Shift", "Drift away. Nothing can touch you while you float"],
 		["q", "Q", "Your strongest. Its ring fills while you fight: now it is full"],
 	],
 }
@@ -1046,7 +1035,7 @@ func _teach(delta: float) -> void:
 		pupil = add_foe("hopper", _in_front(5.0))
 		pupil.tame = 1
 	if is_instance_valid(pupil):
-		pupil.tame = 2 if what == "block" else 1
+		pupil.tame = 2 if what == "block" or what == "r" and h.job is Guardian else 1
 		# he never has to look for it: out of the picture or far off, it hops back in front of him
 		var off := pupil.flat_to(h.global_position)
 		var lost_: bool = off.length() > 9.0 or not G.cam.sees(pupil.middle()) or off.normalized().dot(G.cam.ahead()) > 0.2
@@ -1056,7 +1045,7 @@ func _teach(delta: float) -> void:
 			pupil.hop_to(_in_front(3.6))
 	var yes := false
 	match what:
-		"block": yes = int(h.tally.get("block", 0)) + int(h.tally.get("pop", 0)) > 0
+		"block": yes = int(h.tally.get("block", 0)) > 0
 		"rainbow":
 			pupil.soaked = maxf(pupil.soaked, 1.0)
 			yes = int(h.tally.get("rainbow", 0)) > 0
@@ -1141,11 +1130,11 @@ func yard() -> void:
 func yard_level(n: int) -> void:
 	if state != "yard":
 		return
-	for k: String in Skills.KEYS:
+	for k: String in Skills.grows(G.hero.id):
 		G.hero.level[k] = n
 	G.hero.job.clean()
 	G.hero.dashes = G.hero.job.most_dashes()
-	G.hud.say("All four skills at level %s" % Skills.ROMAN[n])
+	G.hud.say("Every skill at level %s" % Skills.ROMAN[n])
 
 
 func _yard(delta: float) -> void:

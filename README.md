@@ -12,8 +12,8 @@ people's oldest friends, and some of them have gone wild. Godot 4.8, GDScript, m
 
 ## The idea
 
-**Folded, an umbrella is a blade. Open, it is a roof.** Every move opens or folds one. Wherever an umbrella opens, the
-meadow comes into flower.
+**Folded, an umbrella is a blade. Open, it is a roof.** It is the theme, not the whole game: the Duelist's two swords are
+real blades. Wherever an umbrella opens, the meadow comes into flower.
 
 **Parasol** is the first city, under the last great umbrella. Its gates lead to **Puddle Meadow** and **the Grove**,
 where packs of umbrella spirits mind their own business until you come close. Seven missions lead from the quay to Old
@@ -30,23 +30,26 @@ Later characters can skip it, all of it or only the lessons. "Lessons and trial 
 
 ## The three classes
 
-Each has a left-button row, a guard and **exactly four skills**. Q is the strongest hit and its ring fills by fighting;
-E and R come back after some seconds; C is a dash.
+Each has a left-button row, a way out on Shift that nothing can hit, something on the right button, and skills on Q, E, R
+and C (the Duelist has no C yet). Q is the strongest hit and its ring fills by fighting; the others come back after some
+seconds. Nothing in the game asks for perfect timing.
 
 | | Duelist | Guardian | Shrine Maiden |
 |---|---|---|---|
-| Holds | Red Sun and blue Rain | One great silver dome | A lantern staff |
-| His rule | RED on BLUE bursts into a RAINBOW | Blows he blocks become THUNDER; the third blow lets it out | FRIENDS fight beside her while their light burns |
+| Holds | Two swords, red Sun and blue Rain | One great silver dome | A lantern staff |
+| The rule | RED on BLUE bursts into a RAINBOW | Blows he blocks become THUNDER; the third blow lets it out | Every third one she brings down comes along: a FRIEND |
 | Hearts | 5 | 7 | 5 |
-| **Q** | **Sunshower**: the sun falls on everyone round him | **Thunderhead**: leaps, catches the lightning, brings it down | **Sunrise**: a great flower burns them and gives two hearts |
-| **E** | **Flying Rain**: Rain hangs in the air and cuts. E again calls it back | **Low Pressure**: breathes in and pulls everyone to him | **Warm Rain**: a cloud that mends her and hurts them |
-| **R** | **Pinwheel**: a whirl that ends in a red burst | **Shelter**: a great umbrella no blow lands under | **Come Along**: a tired spirit changes sides |
-| **C** | **Puddle Step**: two quick dashes; through a blow, time slows | **Ram**: pushes them along behind the dome | **Drift**: floats out of everyone's reach |
+| **Shift** | **Roll**: two in a row, even out of a cut | **Ram**: pushes them along behind the dome | **Drift**: floats out of everyone's reach |
+| **Right button** | **Twin Mark**: his blades cut the marked one 35% harder for 5 seconds | **Guard**: hold it. The only one who blocks | **Mending Touch**: mends the friend she looks at, or herself |
+| **Q** | **Downpour**: ten cuts in one breath, then both blades | **Slam**: leaps and brings the dome down | **Sunrise**: a great flower burns them and gives two hearts |
+| **E** | **Shadowstep**: blinks behind his target and cuts | **Low Pressure**: pulls everyone in; they turn on him, and he takes 60% less | **Warm Rain**: a cloud that mends her and hurts them |
+| **R** | **Pinwheel**: a whirl that ends in a red burst | **Rampart Strike**: opens for 2.5 seconds after a block | **Sunfall Pillar**: a column of light crashes down |
+| **C** | | **Shelter**: a great umbrella no blow lands under | **Sacred Edge**: everyone near strikes 15% harder |
 
-**Every skill starts basic and has four levels.** After each wave, after the drummer and after most missions, four paper dolls come down,
-one per skill. Walking into one makes that skill better for good, for that class. A storm gives four of them at most,
-so after three storms all four skills can be at their best. "Skills" on the title and in the pause menu shows all
-levels of all twelve.
+**Every skill starts basic and has four levels.** After each wave, after the drummer and after most missions, paper dolls come
+down, one per skill. Walking into one makes that skill better for good, for that class. A storm gives four of them at most,
+so the Duelist can be at his best after three storms and the others after four. "Skills" on the title and in the pause
+menu shows every level of every skill.
 
 What each level does is written in `scripts/jobs/skills.gd`. **Practice** on the title is a place to try them: every
 skill is ready quickly, nothing can be lost, and the keys 1 to 4 set the level.
@@ -63,9 +66,9 @@ is a chest with the first **glyph** in it: Rain, a word to sew into the umbrella
 |---|---|
 | W A S D, mouse | Move and look. Tab or the wheel button holds the view on one foe |
 | Left button | The row of blows (hold it). In the air: dive |
-| Right button, held | The umbrella opens and keeps blows off. Opened at the last moment: POP, the blow goes back. Ctrl does the same |
-| Q, E, R | The three skills |
-| C or Shift | The dash |
+| Right button | Guardian: held, the dome keeps blows off (Ctrl does the same). Duelist: Twin Mark. Shrine Maiden: Mending Touch |
+| Shift | The way out: roll, ram or drift. From the ground only |
+| Q, E, R, C | The skills |
 | Space | Jump, jump again, hold to glide. Every umbrella roof throws you up |
 | G | The glyphs, once you have found one |
 | F | Talk to somebody, open a chest, strike the Drum Stone. F, Space or a click go on in a talk |
@@ -88,7 +91,7 @@ heart for good. They are ideas for later classes and cannot be fought with yet.
 | `scripts/actors/clothes.gd`, `rig.gd` | One body, three heroes: dyed clothes, a hat, plates, buns and a bow |
 | `scripts/actors/friend.gd` | A spirit that changed sides |
 | `scripts/actors/puppet.gd` | Puts a pose on the skeleton: hips, back, arms that reach the grip, feet that stay planted |
-| `shaders/trail.gdshader` | The paint: a ribbed, scalloped slice of umbrella paper |
+| `shaders/trail.gdshader` | The paint: a ribbed, scalloped slice of umbrella paper, or a bare crescent for a sword |
 | `scripts/actors/foe.gd`, `boss.gd` | The spirits and the drummer |
 | `scripts/world/world.gd` | What every place shares: the land, flowers, roofs that throw you up, gates. Made in code when the game starts |
 | `scripts/world/stand.gd`, `city.gd`, `meadow.gd`, `grove.gd` | The four places: how high they are, what stands on them, who lives there |
@@ -109,7 +112,7 @@ crouches, and for each hand where the fist is, where the umbrella points and how
 where they stand. Going from one move to the next never jumps, because the difference dies away.
 
 The paint in the air is made from the same poses: it is the path the steel really took, so it always sits on the edge.
-Past the tip it curls over like the roof of an umbrella.
+Past the tip it curls over like the roof of an umbrella; a sword's is flat and sharp.
 
 To change a move, change its rows and look: `--shots=moves --moves=cut1,cut5 --eye=play --every=0.033 --foe` puts every
 frame on one sheet (`--eye` also takes `near`, `side`, `front` and `high`, `--round=60` walks round him). `--shots=skills --who=maiden

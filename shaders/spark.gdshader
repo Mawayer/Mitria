@@ -7,6 +7,7 @@ varying vec4 col;
 varying float kind;
 varying float k;
 varying vec2 at;
+varying float low; // how far above the ground: light fades there and is not cut off by it
 
 void vertex() {
 	vec3 v = MODEL_MATRIX[0].xyz;
@@ -46,6 +47,7 @@ void vertex() {
 		float grow = kind < 2.5 ? 1.0 + 1.6 * sqrt(clamp(k, 0.0, 1.0)) : (kind < 3.5 ? 1.0 - k * k : 1.0 + k * spin);
 		p += (right * VERTEX.x + up * VERTEX.y) * size * grow;
 	}
+	low = INSTANCE_CUSTOM.a > 0.5 ? p.y - INSTANCE_CUSTOM.b : 9.0;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 	if (age < 0.0 || k > 1.0 || life <= 0.0) POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 }
@@ -53,6 +55,7 @@ void vertex() {
 void fragment() {
 	vec2 p = at;
 	float r = length(p);
+	float ground = smoothstep(0.02, 0.45, low);
 	if (kind < 0.5) {
 		float a = (1.0 - smoothstep(0.2, 1.0, abs(p.x))) * (1.0 - smoothstep(0.3, 1.0, abs(p.y))) * (1.0 - k * k);
 		ALBEDO = mix(col.rgb * 1.15, vec3(1.3), a * a * 0.45) * a;
@@ -64,13 +67,13 @@ void fragment() {
 		ALBEDO = col.rgb * (0.86 + 0.24 * p.y);
 		ALPHA = 1.0;
 	} else if (kind < 2.5) {
-		float a = (1.0 - smoothstep(0.35, 1.0, r)) * col.a * (1.0 - k) * (1.0 - k);
+		float a = (1.0 - smoothstep(0.35, 1.0, r)) * col.a * (1.0 - k) * (1.0 - k) * ground;
 		ALBEDO = col.rgb * a * (1.0 + 0.2 * p.y);
 		ALPHA = a;
 	} else if (kind < 3.5) {
 		// a four pointed star of light: the moment of a hit
 		float a = pow(max(1.0 - r, 0.0), 2.5) + 0.9 * max(0.0, 1.0 - abs(p.x) * 14.0 - abs(p.y) * 1.02) + 0.9 * max(0.0, 1.0 - abs(p.y) * 14.0 - abs(p.x) * 1.02);
-		a = clamp(a * (1.0 - k), 0.0, 1.5);
+		a = clamp(a * (1.0 - k), 0.0, 1.5) * ground;
 		ALBEDO = mix(col.rgb, vec3(1.0), clamp(a - 0.45, 0.0, 1.0)) * a * 1.2;
 		ALPHA = clamp(a * 0.9, 0.0, 1.0);
 	} else if (kind > 4.5) {
@@ -81,7 +84,7 @@ void fragment() {
 	} else {
 		// a thin ring opening in the air
 		float w = 0.16 * (1.0 - k) + 0.02;
-		float a = smoothstep(w, 0.0, abs(r - 0.86)) * (1.0 - k);
+		float a = smoothstep(w, 0.0, abs(r - 0.86)) * (1.0 - k) * ground;
 		ALBEDO = mix(col.rgb, vec3(1.0), a * 0.3) * a * 1.15;
 		ALPHA = a * 0.85;
 	}

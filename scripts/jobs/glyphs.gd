@@ -125,13 +125,14 @@ func took() -> void:
 		var d := Vector3(cos(a), 0, sin(a))
 		G.fx.spark(at + d * 0.9 + Vector3(0, 0.35, 0), d * 11.0 + Vector3(0, 3.2, 0), 0.55, 0.12, WATER if k % 3 else Color.WHITE, Fx.STREAK, 14.0, 1.6)
 	Snd.play("splash_01", at, -3.0, 0.85)
-	var got := false
+	h.count("glyph")
+	h.job.later(0.06, _push.bind(at, far))  # by then whoever struck him is down again, and goes too
+
+
+func _push(at: Vector3, far: float) -> void:
 	for m: Actor in h.job.near(at, far):
 		if m.pullable():
 			m.shove = m.shove * 0.3 + h.flat_to(m.global_position).normalized() * 9.0 * (0.4 if m.heavy else 1.0)
-			got = true
-	if got:
-		h.count("glyph")
 
 
 ## The Shrine Maiden: one of her lights has come down here.
