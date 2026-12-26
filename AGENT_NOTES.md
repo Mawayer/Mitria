@@ -58,3 +58,6 @@ PR 7 (https://github.com/Mawayer/Mitria/pull/7), docs/bible-fixes into main: the
 
 ### [CLOSED] status | 2026-12-26 00:27 | main | task main | id 20261226-002707-main
 PRs 1 to 7 are merged into main with merge commits, as the user asked. main is eeabca7. Full autotest passed on 56aa6b8 (551 checks, 13 passes); PR 7 after it changed only docs/bible. No branches or worktrees were removed.
+
+### [CLOSED] status | 2026-12-26 09:49 | claude/class-kit | task class-kit | id 20261226-094945-claude-class-kit
+Started class-kit: the class kit revamp (Duelist, Guardian, Healer) from the user's decisions of 26 December. It touches scripts/jobs, scripts/actors/hero.gd, scripts/ui/hud.gd, scripts/core/check*.gd, game.gd, school.gd and docs/bible.
