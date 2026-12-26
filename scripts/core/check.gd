@@ -979,7 +979,7 @@ func _body_rules() -> void:
 	# sun on the soaked
 	before = f.hp
 	h.strike_one(f, 1.0, {"sun": true, "heavy": true})
-	await wait(0.1)
+	await wait(0.3)  # it follows the cut a tenth of a second later
 	ok("sun on the soaked: a rainbow", f.soaked <= 0.0 and before - f.hp > 30.0, "took %.0f" % (before - f.hp))
 	# a drop on an open umbrella is gone; it does not fly back
 	h = fresh(0.0, "guardian", 1)
