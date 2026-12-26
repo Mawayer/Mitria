@@ -1014,7 +1014,7 @@ func _off_the_ground(what: String, t: float, delta: float) -> void:
 	if rolls:
 		var middle_ := Vector3(0, 0.44 * tall / 1.55, 0)
 		up = middle_ - rig.basis * middle_
-		up.y = maxf(up.y, 0.0) * 0.62
+		up.y = maxf(up.y, 0.0) * 0.62 + 0.30 * sin(PI * clampf(t / job.rolls, 0.0, 1.0))  # a hop: the grass is knee-high
 	elif what == "dash" and job.floats:
 		up.y = 0.34 * sin(PI * clampf(t / 0.52, 0.0, 1.0))
 	rig.position = up if rolls else rig.position.lerp(up, 1.0 - exp(-20.0 * delta))

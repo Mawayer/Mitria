@@ -267,7 +267,7 @@ func _slam() -> void:
 		var front := at + h.dir() * 1.5
 		slam(at, r, 11.0, 6.0, {"stop": 0.16, "daze": 0.9 if l < 3 else 2.4})
 		G.fx.dust(at, 22, 2.2, Color(0.93, 0.88, 0.82, 0.62), 9.0)
-		G.fx.crack(front, r * 0.8, Color("fff0d0"), 1.6)
+		G.fx.crack(front, r * 0.8, Color("b89a7c"), 1.6)  # bare earth: yellow is for thunder
 		G.fx.wave(at, r * 0.7, Color.WHITE, 0.3)
 		for i in 14:
 			var a := TAU * i / 14.0

@@ -536,7 +536,7 @@ static func paint(id: String, puppet: Puppet) -> Array:
 			sum += face[-1]
 		var curl := (-1.0 if sum.dot(Vector3(0, 0.8, 0.6)) > 0.0 else 1.0) * smoothstep(0.5, 1.2, whole)
 		if not id.contains("_"):  # steel cuts flat, paper curls
-			curl *= 0.45
+			curl *= 0.25
 		var tt := PackedFloat32Array()
 		for i in n + 1:
 			var k := float(i) / n
@@ -565,6 +565,8 @@ static func paint(id: String, puppet: Puppet) -> Array:
 		arr[Mesh.ARRAY_INDEX] = idx
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		if not id.contains("_"):
+			mesh.set_meta("steel", true)
 		out.append([mesh, from, to, tr[5], tr[0]])
 	_painted[id] = out
 	return out

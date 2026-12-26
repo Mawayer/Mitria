@@ -18,6 +18,7 @@ var _pool := {}
 var _live: Array = []   ## [node, end, pool name]
 var drift_mat: ShaderMaterial
 var _trail_mat: ShaderMaterial
+var _steel_mat: ShaderMaterial
 var shake := 0.0
 
 
@@ -52,6 +53,8 @@ func build() -> void:
 	_mesh["zap"] = _ribbon()
 	_mesh.zap.surface_set_material(0, _mat("zap", 28))
 	_trail_mat = _mat("trail", 22)
+	_steel_mat = _mat("trail", 22)
+	_steel_mat.set_shader_parameter("steel", 1.0)
 	_drift()
 
 
@@ -273,7 +276,7 @@ func trail(sheet: Mesh, at: Transform3D, col: Color) -> MeshInstance3D:
 	# every sheet has nodes of its own: a node never changes its mesh or material, which the engine finds costly
 	var id := "trail%d" % sheet.get_instance_id()
 	if not _mesh.has(id):
-		sheet.surface_set_material(0, _trail_mat)
+		sheet.surface_set_material(0, _steel_mat if sheet.has_meta("steel") else _trail_mat)
 		_mesh[id] = sheet
 	var n := _take(id)
 	n.global_transform = at

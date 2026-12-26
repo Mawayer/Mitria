@@ -335,9 +335,10 @@ func _round(at: Vector2, r: float, col: Color, key: String, what: String, ring: 
 		for k in 24:
 			sheet.draw_primitive([p[0], p[k + 1], p[k + 2]], [Color(INK, 0.62 * _show), Color(INK, 0.62 * _show), Color(INK, 0.62 * _show)], [])
 	if level > 0:
-		_levels(at + Vector2(0, -r * 1.13 - 13 * _s), level, col)
+		_levels(at + Vector2(0, -r * 1.13 - 13 * _s), level, G.hero.about[id].col if G.hero.about.has(id) else col)
 	key_sign(at + Vector2(0, r * 1.13 + 7 * _s), key, 17)
-	text(at + Vector2(0, r * 1.13 + 37 * _s), what, 16, Color(PAPER, _show), 1, 6)
+	var wide := font.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	text(at + Vector2(0, r * 1.13 + 37 * _s), what, mini(16, floori(16.0 * 97.0 / wide)), Color(PAPER, _show), 1, 6)  # its neighbour's name begins there
 
 
 ## Four dots: how far a skill has come.
@@ -1217,35 +1218,36 @@ func _skill_page() -> void:
 		key_sign(o + Vector2(14, y - 7) * _s, ["left", "right"][i], 17)
 		text(o + Vector2(40, y) * _s, "%s. %s" % what, 19, PAPER)
 	var keys := Skills.grows(G.hero.id)
+	var row := 138 if keys.size() < 5 else 118  # five of them have to fit above the button
 	for i in keys.size():
 		var k: String = keys[i]
-		var y := 172 + 138 * i
+		var y := 172 + row * i
 		var lv: int = G.hero.lv(k)
-		var at := o + Vector2(44, y + 56) * _s
+		var at := o + Vector2(44, y + row * 0.5 - 13) * _s
 		sheet.draw_circle(at, 43 * _s, PAPER, true, -1, true)
 		sheet.draw_circle(at, 38 * _s, INK.lerp(a[k].col, 0.45), true, -1, true)
 		icon(k, G.hero.id, at, 38 * _s)
-		var kw := _key_from(o + Vector2(104, y + 38) * _s, key_of(k), 20)
-		text(o + Vector2(114, y + 46) * _s + Vector2(kw, 0), a[k].name, 25, PAPER)
-		text(o + Vector2(104, y + 80) * _s, _when(k), 16, Color(PAPER, 0.75))
+		var kw := _key_from(o + Vector2(104, y + row * 0.5 - 31) * _s, key_of(k), 20)
+		text(o + Vector2(114, y + row * 0.5 - 23) * _s + Vector2(kw, 0), a[k].name, 25, PAPER)
+		text(o + Vector2(104, y + row * 0.5 + 11) * _s, _when(k), 16, Color(PAPER, 0.75))
 		for n in 4:
 			var has := n < lv
-			var box := Rect2(o + Vector2(372 + 278 * n, y) * _s, Vector2(268, 122) * _s)
+			var box := Rect2(o + Vector2(372 + 278 * n, y) * _s, Vector2(268, row - 16) * _s)
 			_slab(box, Color(INK.lerp(a[k].col, 0.42), 0.96) if has else Color(PAPER, 0.09))
-			text(box.position + Vector2(30, 31) * _s, Skills.ROMAN[n + 1], 21, Color("ffe08a") if has else Color(PAPER, 0.5))
+			text(box.position + Vector2(30, 31 if row > 130 else 27) * _s, Skills.ROMAN[n + 1], 21, Color("ffe08a") if has else Color(PAPER, 0.5))
 			var lines := _wrap(a[k].levels[n], 18, 222.0)
 			for j in lines.size():
-				text(box.position + Vector2(28 if j == 0 or lines.size() < 3 else 24, 57 + 23 * j) * _s, lines[j], 18, PAPER if has else Color(PAPER, 0.60))
-	text(o + Vector2(372, 172 + 138 * keys.size() + 14) * _s, "Missions make one skill better. So does every wave of a storm, and the drummer after it. You choose, and it stays.", 19, Color("ffe9b8"))
-	_button("back", "Back", o + Vector2(0, 172 + 138 * keys.size() - 14) * _s, 220)
+				text(box.position + Vector2(28 if j == 0 or lines.size() < 3 else 24, (57 if row > 130 else 49) + (23 if row > 130 else 21) * j) * _s, lines[j], 18, PAPER if has else Color(PAPER, 0.60))
+	text(o + Vector2(372, 172 + row * keys.size() + 14) * _s, "Missions make one skill better. So does every wave of a storm, and the drummer after it. You choose, and it stays.", 19, Color("ffe9b8"))
+	_button("back", "Back", o + Vector2(0, 172 + row * keys.size() - 14) * _s, 220)
 	_show = 0.0
 
 
 ## How often he can do it.
 func _when(k: String) -> String:
-	var s := str(snappedf(G.hero.job.wait(k), 0.1)).trim_suffix(".0")
 	if k == "q":
 		return "Your strongest. Fighting fills it"
+	var s := str(snappedf(G.hero.job.wait(k), 0.1)).trim_suffix(".0")
 	if k == "shift":
 		return "Your way out, every %s seconds" % s
 	return "Ready every %s seconds" % s if not G.hero.job.has_lock(k) else "Locked until you block a blow"
