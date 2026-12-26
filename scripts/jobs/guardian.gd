@@ -15,6 +15,7 @@ var shelter := {}             ## {at, r, left, long, node, strike, mend, t}
 var _track: Array = []        ## the ground he ran over, still crackling: [at, until, next]
 var _track_in := 0.0
 var _rammed := []
+var _lifted := []              ## of those, whom he has off its feet
 var _puff_in := 0.0
 var _crackle := 0.0
 var _pull_in := 0.0
@@ -122,7 +123,7 @@ func slam(at: Vector3, r: float, strength: float, lift: float, opts := {}) -> in
 	G.fx.crack(at, r * 0.7, Hero.EARTH, 1.5)  # bare earth: yellow is for thunder
 	G.fx.dust(at, 10, 1.2, Color(0.95, 0.96, 1.0, 0.55), 6.0)
 	G.fx.splash(at, 18, 7.0)
-	G.fx.star(at + Vector3(0, 0.5, 0), Color.WHITE, 2.2, 0.16)
+	G.fx.star(at + h.dir() * 0.8 + Vector3(0, 0.4, 0), Color.WHITE, 1.4, 0.13)
 	G.fx.quake(0.42)
 	G.world.bloom(at, r + 1.0)
 	snd("quake", 0.0, 0.85)
@@ -263,6 +264,8 @@ func _slam() -> void:
 	var fall := func() -> void:
 		h.vel.y = -40.0
 		snd("swing_heavy_01", 0.0, 0.62)
+		for i in 10:  # the air he falls through
+			G.fx.spark(h.middle() + Vector3(randfn(0, 0.5), randf_range(-0.4, 0.9), randfn(0, 0.5)), Vector3(0, -randf_range(7.0, 13.0), 0), 0.22, 0.15, Color.WHITE, Fx.STREAK, 0.0, 2.0)
 	var land := func() -> void:
 		var at := h.global_position
 		h.count("slammed")
@@ -304,7 +307,7 @@ func _rampart() -> void:
 	h.untouchable = maxf(h.untouchable, 0.50)
 	var far := 4.0 if l < 3 else 5.0
 	var wide := 80.0 if l < 3 else 110.0
-	h.leap_at(2.6, 2.3, 0.12)
+	h.leap_at(2.6, 2.5, 0.12)
 	var hit := func() -> void:
 		var dir := h.dir()
 		var side_ := dir.cross(Vector3.UP)
@@ -335,13 +338,13 @@ func _rampart() -> void:
 			let_out(h.global_position + dir * 2.2)
 	var m: Dictionary = Moves.R.g_rampart
 	var press := func(_d: float) -> void:  # nobody stands inside the dome: its face carries them out in front of it
-		if h.act.t < 0.06 or h.act.t > 0.36:
+		if h.act.t > 0.36:
 			return
-		for m_: Actor in near(h.global_position, 2.1):
+		for m_: Actor in near(h.global_position, 2.4):
 			var d := h.flat_to(m_.global_position)
-			var short := 2.1 + m_.radius - d.length()
+			var short := 2.4 + m_.radius - d.length()
 			if m_.pullable() and short > 0.0 and h.dir().dot(d) > 0.3 * d.length():
-				m_.shove = d.normalized() * minf(short * 12.0, 9.0) * (0.45 if m_.heavy else 1.0)
+				m_.shove = d.normalized() * minf(short * 18.0, 12.0) * (0.45 if m_.heavy else 1.0)
 	h.start("rampart", m.len, {"free": m.free, "events": [[m.hit, hit]], "move": 0.2, "tick": press})
 	snd("swing_heavy_03", -2.0, 0.8)
 
@@ -417,11 +420,15 @@ func _breathe() -> void:
 	_pull_in = 0.0
 	var draw := func(delta: float) -> void:
 		var t: float = h.act.t
-		if t < 0.14 or t > 0.90:
+		if t < 0.14 or t > 0.93:
 			h.right.spin = 0.0
 			return
 		h.right.spin = 3.0
 		pull(h.global_position, r, 13.0, 1.3)
+		for m_: Actor in near(h.global_position, 1.8):  # and whoever has arrived is held there
+			var d := h.flat_to(m_.global_position)
+			if m_.pullable() and d.length() > 0.1:
+				m_.shove = d.normalized() * clampf(1.2 + m_.radius - d.length(), -0.8, 0.8) * (14.0 if not m_.heavy else 5.0)
 		_pull_in -= delta
 		if _pull_in <= 0.0:
 			_pull_in = 0.20
@@ -442,9 +449,9 @@ func _breathe() -> void:
 		_taunt(h.global_position, 3.9)
 		if l >= 3:
 			store(got)
-		var at := h.right.tip()
-		G.fx.ring(at, Hero.STEEL, 1.4, 0.32, 3.0)
-		G.fx.star(at, Color.WHITE, 2.4, 0.18)
+		var at := h.global_position + Vector3(0, 0.5, 0)
+		G.fx.ring(h.middle(), Hero.STEEL, 1.2, 0.32, 2.4)
+		G.fx.star(at, Color.WHITE, 1.8, 0.16)
 		G.fx.wave(h.global_position, 4.4 if l < 4 else 6.0, Hero.STEEL, 0.4)
 		G.fx.burst(at, Color("cfe0f8"), 20, 12.0, 0.14)
 		G.fx.quake(0.35)
@@ -462,7 +469,6 @@ func _taunt(at: Vector3, r: float) -> void:
 		if m is Foe and (m as Foe).tame in [0, 3]:
 			(m as Foe).taunt(TAUNTS)
 			h.count("taunted")
-			G.hud.number(m.middle() + Vector3(0, m.tall * 0.5 + 0.5, 0), "!", Color("ff8a4a"), 1.7, true)
 
 
 ## C: a great silver umbrella grows where he sets it down.
@@ -558,6 +564,7 @@ func dash(d: Vector3) -> void:
 	h.dash_t = 0.40 if h.lv("shift") < 2 else 0.55
 	h.untouchable = maxf(h.untouchable, h.dash_t + 0.08)
 	_rammed.clear()
+	_lifted.clear()
 	_track_in = 0.0
 	_puff_in = 0.0
 	h.right.open = maxf(h.right.open, 1.1)  # open before anything touches it
@@ -581,10 +588,15 @@ func _ram(delta: float) -> void:
 			G.fx.ring(m.middle(), Hero.STEEL, 0.9, 0.25, 2.0)
 			G.fx.quake(0.25)
 			snd("dome_0%d" % randi_range(1, 2), -2.0, 0.95)
-		if m.alive and m.pullable():
+		if m.alive and (m.pullable() or _lifted.has(m)):
 			# carried on the face of the dome: whoever slides off to a side is drawn back before it
 			var off := m.global_position - (h.global_position + way * (1.75 + m.radius))
 			off.y = 0.0
+			if not m.heavy:  # and lifted off its feet, so that it is seen over his hat
+				m.vel.y = clampf((h.global_position.y + 0.75 - m.global_position.y) * 12.0, -2.0, 7.0)
+				m.grounded = false
+				if not _lifted.has(m):
+					_lifted.append(m)
 			m.shove = h.dash_v * (1.02 if not m.heavy else 0.75) - off.limit_length(1.3) * (14.0 if not m.heavy else 3.0)
 	var side_ := way.cross(Vector3.UP)
 	for i in 2:  # the wind curls round the rim

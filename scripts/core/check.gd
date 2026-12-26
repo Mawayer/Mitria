@@ -289,7 +289,7 @@ func _shot_moves() -> void:
 					G.game.foes.append(f)
 				f.global_position = h.global_position + Vector3(0, 0, -2.0)
 				f.go("roam")
-				f.tame = 9
+				f.tame = 3
 			var at := h.global_position
 			var eyes := {"play": [Vector3(0.62, 3.1, 5.9), Vector3(0.62, 1.55, -4.0), 55.0], "near": [Vector3(0.5, 2.3, 3.6), Vector3(0.1, 0.9, -0.6), 50.0], "side": [Vector3(4.2, 1.2, 0), Vector3(0, 0.85, -0.2), 44.0], "front": [Vector3(0.6, 1.3, -4.2), Vector3(0, 0.85, 0), 44.0], "high": [Vector3(0, 5.5, 0.1), Vector3(0, 0, -0.3), 44.0]}
 			var round_ := Basis(Vector3.UP, deg_to_rad(float(G.args.get("round", "0"))))
@@ -1747,7 +1747,7 @@ func _lesson_keys() -> void:
 		g.choose(id)
 		G.hero.auto = {}
 		g.begin(1)
-		ok("%s: only what is new is taught" % id, g.state == "lesson" and g.lesson.size() == 5)
+		ok("%s: only what is new is taught" % id, g.state == "lesson" and g.lesson.size() == 6, "%d steps" % g.lesson.size())
 		await _do_lesson()
 	g.choose("duelist")
 	g.begin(1)

@@ -21,6 +21,7 @@ var sky := 0.0                ## seconds the sky stays open: every cut is RED
 var _red_next := -9.0         ## until when his next cut is RED (Shadowstep, third level)
 var _twice := -9.0            ## until when Shadowstep may follow itself (fourth level)
 var _whirl := 0.0
+var _ghost := 0.0
 var _cut := []                ## who this roll has cut already
 var _whose: Actor             ## who bears the mark
 var _sign: Array = []         ## the two little blades that cross over him
@@ -358,7 +359,7 @@ func _downpour() -> void:
 		events.append([m.first + i * EVERY, _rain_cut.bind(i)])
 	events.append([m.hit - 0.20, func() -> void:
 		snd("draw_in", -3.0, 1.7)
-		G.fx.ring(h.middle(), Hero.WARM, 2.4, 0.2, -1.6)])
+		G.fx.ring(h.middle(), Hero.PALE, 2.4, 0.2, -1.6)])
 	events.append([m.hit, _great_cut.bind(0)])
 	if l >= 4:
 		events.append([m.hit + 0.24, _great_cut.bind(1)])
@@ -394,7 +395,7 @@ func _great_cut(n: int) -> void:
 	cross(spot, dir, 3.0, Hero.SUN, 0.36, Hero.RAIN)
 	G.fx.star(spot, Color.WHITE, 1.8, 0.14)
 	G.fx.burst(at + dir * 2.4, Hero.SUN, 30, 17.0, 0.18, 0.5)
-	G.fx.wave(h.global_position + dir * 1.5, 6.2, Hero.SUN, 0.5)
+	G.fx.wave(h.global_position + dir * 1.5, 6.2, Color("ffe8d4"), 0.45)  # pale: a red ground would be a warning
 	G.fx.crack(h.global_position + dir * 2.4, 3.4, Hero.EARTH, 1.4)
 	G.fx.quake(0.65 - 0.15 * n)
 	G.world.bloom(h.global_position + dir * 2.0, 6.0)
@@ -415,7 +416,7 @@ func step(delta: float) -> void:
 	sky = maxf(sky - delta, 0.0)
 	if sky > 0.0 and randf() < delta * 22.0:
 		G.fx.spark(h.middle() + Vector3(randfn(0, 0.7), randf_range(-0.6, 1.0), randfn(0, 0.7)), Vector3(0, randf_range(0.6, 1.6), 0), 0.7, 0.09, Color("ffd890"), Fx.STAR, -0.5, 0.6)
-	_roll_through()
+	_roll_through(delta)
 	_show_mark(delta)
 
 
@@ -479,11 +480,15 @@ func dash(d: Vector3) -> void:
 
 
 ## The second level: whoever he rolls through is cut and soaked.
-func _roll_through() -> void:
+func _roll_through(delta: float) -> void:
 	if h.dash_t <= 0.0:
 		return
 	# the air he leaves: pale lines that say nothing touches him
 	G.fx.spark(h.middle() + Vector3(randfn(0, 0.35), randf_range(-0.45, 0.35), randfn(0, 0.35)), -h.dash_v * randf_range(0.10, 0.35), 0.26, 0.13, Color("dcecff"), Fx.STREAK, 0.0, 2.0)
+	_ghost -= delta
+	if _ghost <= 0.0:
+		_ghost = 0.05
+		G.fx.spark(h.middle() - Vector3(0, 0.15, 0), Vector3.ZERO, 0.30, 0.42, Color(0.84, 0.92, 1.0, 0.55), Fx.PUFF, 0.0, 3.0)
 	if h.lv("shift") < 2:
 		return
 	for m: Actor in near(h.global_position, 1.3):

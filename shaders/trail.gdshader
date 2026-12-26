@@ -43,7 +43,7 @@ void fragment() {
 		float fire = exp(-age * 80.0);
 		float veil = pow(s, 1.7) * mix(0.35, 1.0, smoothstep(0.38, 0.62, grain + 0.25 * s));
 		float all = max(max(veil * 0.92, line), fire * smoothstep(0.0, 0.3, s)) * (1.0 - smoothstep(1.0 - soft, 1.0, s));
-		all *= 1.0 - smoothstep(0.68, 1.0, k);
+		all *= (1.0 - smoothstep(0.68, 1.0, k)) * smoothstep(0.0, 0.12, u);
 		vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));  // seen from its edge it would be a wire: nothing then
 		all *= smoothstep(0.04, 0.20, abs(dot(face, normalize(VERTEX))));
 		vec3 dark = col.rgb * mix(col.rgb, vec3(0.50, 0.55, 0.86), 0.5);

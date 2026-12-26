@@ -763,7 +763,7 @@ func strike_one(m: Actor, strength: float, opts := {}) -> bool:
 	var spot := m.middle() - away.normalized() * m.radius * 0.7
 	spot.y = clampf(spot.y, m.global_position.y + 0.4, maxf(global_position.y, m.global_position.y) + 2.0)
 	var col: Color = opts.get("col", SUN)
-	G.fx.hit(spot, spot - away, col, blow.heavy, crit, opts.get("way", Vector3.ZERO))
+	G.fx.hit(spot, spot - away, col, blow.heavy, crit, Vector3.ZERO if opts.get("soft", false) else opts.get("way", Vector3.ZERO))  # soft: no edge went through
 	G.hud.damage(spot + Vector3(randfn(0, 0.3), 0.4, randfn(0, 0.3)), done, crit, blow.heavy)
 	Snd.play(("hit_crit_0%d" if crit else "hit_0%d") % randi_range(1, 3), spot, -2.0 if blow.heavy or crit else -6.0, randf_range(0.92, 1.1))
 	if blow.heavy or crit:

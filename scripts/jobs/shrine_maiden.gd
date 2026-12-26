@@ -94,14 +94,19 @@ func strike() -> void:
 		light_from(from, (way + bend).normalized(), h.target, 1.0 if not great else 1.9, null, great)
 		G.fx.star(from, Hero.LIGHT, 1.0 if not great else 2.0, 0.14)
 		snd("light_0%d" % randi_range(1, 3), -5.0, [1.0, 1.12, 1.26, 0.84][n])
-	h.start("strike", m.len, {"pose": str(n + 1), "free": m.free, "events": [[m.hit, go]], "move": 0.62, "legs": h.want.length() > 0.3 and not great, "jumps": true})
+	# it gathers on the lantern first
+	var bud: MeshInstance3D = G.fx.orb(h.right.tip(), 0.05, Hero.LIGHT, m.hit * Fx.PACE)
+	var gather := func(_d: float) -> void:
+		if h.act.t < m.hit - 0.01:
+			bud.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * lerpf(0.06, 0.30 if not great else 0.46, h.act.t / m.hit)), h.right.tip())
+	h.start("strike", m.len, {"pose": str(n + 1), "free": m.free, "tick": gather, "events": [[m.hit, go]], "move": 0.62, "legs": h.want.length() > 0.3 and not great, "jumps": true})
 	h.chain += 1
 	h.chain_until = h.age + m.len + 0.9
 
 
 ## A light that finds its way.
 func light_from(at: Vector3, way: Vector3, whom: Actor, strength: float, by: Friend = null, great := false) -> void:
-	lights.append({"at": at, "v": way * (17.0 if not great else 14.0), "whom": whom, "strength": strength, "great": great, "t": 0.0, "by": by, "node": G.fx.orb(at, 0.24 if not great else 0.42, Hero.LIGHT if by == null else Hero.LEAF)})
+	lights.append({"at": at, "v": way * (12.5 if not great else 12.0), "whom": whom, "strength": strength, "great": great, "t": 0.0, "by": by, "node": G.fx.orb(at, 0.32 if not great else 0.48, Hero.LIGHT if by == null else Hero.LEAF)})
 
 
 func _fly(l: Dictionary, delta: float) -> void:
@@ -115,13 +120,13 @@ func _fly(l: Dictionary, delta: float) -> void:
 	if whom != null:
 		var to: Vector3 = (whom.middle() - (l.at as Vector3)).normalized() * v.length()
 		v = v.lerp(to, 1.0 - exp(-(5.0 + 16.0 * float(l.t)) * delta))
-		v = v.normalized() * minf(v.length() + 14.0 * delta, 26.0)
+		v = v.normalized() * minf(v.length() + 16.0 * delta, 26.0)
 	l.v = v
 	l.at += v * delta
 	(l.node as Node3D).global_position = l.at
 	G.fx.spark(l.at, -v * 0.06 + Vector3(randfn(0, 0.5), randfn(0, 0.5), randfn(0, 0.5)), randf_range(0.25, 0.5), 0.10 if not l.great else 0.16, Hero.LIGHT if l.by == null else Hero.LEAF, Fx.STAR if randf() < 0.6 else Fx.PETAL, 0.0, 1.0)
 	if G.fx.clock - float(l.get("last", 0.0)) > 0.03:
-		G.fx.gash(l.at - v.normalized() * 0.35, v.normalized() * 0.75, Hero.LIGHT if l.by == null else Hero.LEAF, 0.10 if not l.great else 0.17, 0.16)
+		G.fx.gash(l.at - v.normalized() * 0.30, v.normalized() * 0.42, Hero.LIGHT if l.by == null else Hero.LEAF, 0.09 if not l.great else 0.15, 0.12)
 		l["last"] = G.fx.clock
 	var over := false
 	for m: Actor in near(l.at, 0.35):
@@ -144,7 +149,8 @@ func _meets(l: Dictionary, m: Actor) -> void:
 	if l.great:
 		_flowers(m.global_position, l.strength)
 		return
-	h.strike_one(m, l.strength, {"from": l.at - l.v * 0.1, "knock": 1.4, "col": Hero.LIGHT if l.by == null else Hero.LEAF, "way": (l.v as Vector3).normalized(), "friend": l.by})
+	h.strike_one(m, l.strength, {"from": l.at - l.v * 0.1, "knock": 1.4, "col": Hero.LIGHT if l.by == null else Hero.LEAF, "way": (l.v as Vector3).normalized(), "soft": true, "friend": l.by})
+	G.fx.ring(l.at, Hero.LIGHT if l.by == null else Hero.LEAF, 0.35, 0.24, 1.8)
 	G.fx.petals(l.at, Color("fff2c4"), 5, 4.0, 0.2, 0.7)
 
 
@@ -275,9 +281,9 @@ func _show_edge(delta: float) -> void:
 			var k := minf(clampf((_edge_long() - m.edge) / 0.25, 0.0, 1.0), clampf(m.edge / 0.3, 0.0, 1.0))
 			u.visible = k > 0.02
 			var a := h.age * 2.6 + PI * i
-			var o := Vector3(cos(a), 0, sin(a)) * (0.80 + m.radius) * lerpf(2.0, 1.0, k)
-			var size := 0.82 * k + 0.01
-			u.global_transform = Umbrella.pointing(m.middle() + o + Vector3(0, 0.08 * sin(h.age * 3.0 + i) - 0.45 * size, 0), Vector3(o.x * 0.10, 1.0, o.z * 0.10), size, a)
+			var o := Vector3(cos(a), 0, sin(a)) * (0.66 + m.radius) * lerpf(2.0, 1.0, k)
+			var size := 0.98 * k + 0.01
+			u.global_transform = Umbrella.pointing(m.middle() + o + Vector3(0, 0.30 + 0.08 * sin(h.age * 3.0 + i) - 0.45 * size, 0), Vector3(o.x * 0.10, 1.0, o.z * 0.10), size, a)
 			u.colour = BLESS
 			u.glow_want = 0.85
 			u.tick(delta)
@@ -312,8 +318,8 @@ func _falls_at(spot: Vector3, r: float, strength: float, burns_on: bool) -> void
 	spot.y = G.world.floor_at(spot.x, spot.y + 0.6, spot.z, 1.5).x
 	if spot.y < -5.0:
 		return
-	G.fx.mark(Fx.SIGN, spot, r, Hero.WARM, FALL_IN + 0.35)
-	G.fx.beam(spot, r * 0.16, 30.0, Hero.LIGHT, FALL_IN + 0.15, 0.9)
+	G.fx.mark(Fx.SIGN, spot, r, Color("ffe2c4"), (FALL_IN + 0.05) * Fx.PACE)  # white gold: yellow is thunder
+	G.fx.beam(spot, r * 0.14, 30.0, Color("fff0d8"), FALL_IN * Fx.PACE, 0.9, 3)
 	for i in 14:  # light is drawn up to where it will come from
 		var a := TAU * i / 14.0
 		G.fx.spark(spot + Vector3(cos(a), 0.1, sin(a)) * r, Vector3(-cos(a) * r * 1.2, randf_range(4.0, 7.0), -sin(a) * r * 1.2), FALL_IN, 0.11, Hero.WARM, Fx.STREAK, -4.0, 0.6)
@@ -336,7 +342,7 @@ func _crash(spot: Vector3, r: float, strength: float, burns_on: bool) -> void:
 	snd("quake", -3.0, 1.15, spot)
 	if burns_on:
 		ground.append({"at": spot, "r": r * 0.9, "left": 3.0, "next": 0.3})
-		G.fx.mark(Fx.SHELTER, spot, r * 0.9, Hero.WARM, 3.0 / Fx.PACE)
+		G.fx.mark(Fx.SHELTER, spot, r * 0.9, Hero.WARM, 3.0)
 
 
 func _burn(g: Dictionary, delta: float) -> void:

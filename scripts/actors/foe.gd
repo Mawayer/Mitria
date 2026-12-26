@@ -193,8 +193,10 @@ func step(delta: float) -> void:
 		prey = G.hero
 		_cross -= delta
 		if _cross <= 0.0 and state != "gone":
-			_cross = 0.45
-			G.fx.spark(global_position + Vector3(0, tall + 0.35, 0), Vector3(randfn(0, 0.3), 1.5, randfn(0, 0.3)), 0.5, 0.16, Color("ff6a4a"), Fx.STAR, 0.0, 2.0)
+			_cross = 0.24
+			var top := global_position + Vector3(0, tall + 0.72, 0)  # a mark of exclamation, as long as it lasts
+			G.fx.gash(top, Vector3(0, 0.24, 0), Color("ff5a2a"), 0.10, 0.5)
+			G.fx.gash(top - Vector3(0, 0.36, 0), Vector3(0, 0.07, 0), Color("ff5a2a"), 0.08, 0.5)
 	var h: Actor = prey
 	if slowed > 0.0:
 		slowed -= delta
