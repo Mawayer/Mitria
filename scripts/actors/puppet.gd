@@ -24,6 +24,7 @@ var size := 1.0                      ## how long his arms and steps are: the tab
 var now := PackedFloat32Array()      ## the pose as it is
 var upper := 0.0                     ## how much of it shows, above the belt and below it
 var lower := 0.0
+var tuck := 0.0                      ## 1: his knees are drawn up to him (a roll), wherever the ground is
 var feet := {}                       ## "R", "L" -> where each stands: at (world), yaw, heel, lift and the step it is taking
 var _off := PackedFloat32Array()     ## what is left of the last change, and its speed
 var _off_v := PackedFloat32Array()
@@ -66,6 +67,7 @@ func follow(goal: PackedFloat32Array, delta: float, fresh: bool, half: float) ->
 			_off[i] = now[i] - goal[i]
 			_off_v[i] = clampf(_speed[i] * 0.55, -absf(_off[i]) * 30.0 - 4.0, absf(_off[i]) * 30.0 + 4.0)
 		_off[TURN] = wrapf(_off[TURN], -180.0, 180.0)
+		_off[TILT] = wrapf(_off[TILT], -180.0, 180.0)
 	var y := 1.3863 / maxf(half, 0.001)
 	var e := exp(-y * delta)
 	for i in SIZE:
@@ -76,6 +78,7 @@ func follow(goal: PackedFloat32Array, delta: float, fresh: bool, half: float) ->
 		_speed[i] = lerpf(_speed[i], (v - now[i]) / delta, 0.7)
 		now[i] = v
 	_speed[TURN] = wrapf(_speed[TURN] * delta, -180.0, 180.0) / delta
+	_speed[TILT] = wrapf(_speed[TILT] * delta, -180.0, 180.0) / delta
 
 
 ## At once.
@@ -321,7 +324,12 @@ func _ankle(side: String) -> Array:
 	var back := rig.global_transform.affine_inverse()
 	var turned := back.basis.orthonormalized() * Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, -deg_to_rad(f.heel))
 	var ball := back * Vector3(f.at.x, y + _ro[foot + 1].y + f.lift, f.at.z)
-	return [ball - turned * (_ro[foot + 1] - _ro[foot]), turned]
+	var at := ball - turned * (_ro[foot + 1] - _ro[foot])
+	if tuck > 0.0:
+		var side_ := 1.0 if side == "R" else -1.0
+		at = at.lerp(Vector3(0.10 * side_, 0.27, -0.10) * size, tuck)
+		turned = Basis(turned.get_rotation_quaternion().slerp(Basis(Vector3.RIGHT, -deg_to_rad(38.0)).get_rotation_quaternion(), tuck))
+	return [at, turned]
 
 
 ## How much lower the hips must be for both feet to reach the ground.

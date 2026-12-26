@@ -76,9 +76,9 @@ func play(delta: float) -> void:
 			if s.aim != Vector3.INF:
 				_walk(s.aim, 0.5)
 				h.auto.aim = Vector3.FORWARD
-				if h.flat_to(s.aim).length() < 0.6 and h.cool.c <= 0.0 and h.dash_t <= 0.0:
+				if h.flat_to(s.aim).length() < 0.6 and h.cool.shift <= 0.0 and h.dash_t <= 0.0:
 					h.auto.want = Vector3.FORWARD
-					h.auto.press = ["c"]
+					h.auto.press = ["shift"]
 		"fly":
 			var crane := Vector3.INF
 			for k: Array in G.world.cranes:
@@ -191,8 +191,8 @@ func _be_gone() -> void:
 		var side := d.cross(Vector3.UP)
 		var mid := h.flat_to(Stand.RING_AT)
 		h.auto.want = (side * (1.0 if side.dot(mid) > 0.0 else -1.0) + mid.normalized() * 0.3).normalized()
-		if f.state == "wind" and f.t > 0.45 and h.cool.c <= 0.0 and h.dash_t <= 0.0:
-			h.auto.press = ["c"]
+		if f.state == "wind" and f.t > 0.45 and h.cool.shift <= 0.0 and h.dash_t <= 0.0:
+			h.auto.press = ["shift"]
 	elif h.flat_to(Stand.RING_AT).length() > 8.0:
 		h.auto.want = h.flat_to(Stand.RING_AT).normalized()
 
@@ -205,14 +205,14 @@ func trial(delta: float) -> void:
 		return
 	var little: Ward = G.game.ward
 	var near := _nearest()
-	var hint: String = s.fight().hints[s.hint][0] if s.hint < 3 else ""
+	var hint: String = s.fight().hints[s.hint][0] if s.hint < s.fight().hints.size() else ""
 	match h.id:
 		"duelist":
 			if near:
 				c._as_taught(delta)
 				for f: Actor in G.game.foes:
 					if f is Foe and f.alive and f.danger(h.global_position) < 0.25:
-						h.auto = {"want": Vector3.ZERO, "guard": true, "aim": h.flat_to(f.global_position).normalized()}
+						h.auto = {"want": h.flat_to(f.global_position).normalized().cross(Vector3.UP), "press": ["shift"], "aim": h.flat_to(f.global_position).normalized()}
 		"guardian":
 			if not is_instance_valid(little) or near == null:
 				return
@@ -231,7 +231,11 @@ func trial(delta: float) -> void:
 			else:
 				h.auto.guard = true
 		"maiden":
-			if hint == "mend" and is_instance_valid(little):
+			if hint == "touched" and is_instance_valid(little):
+				h.auto.aim = (little.middle() - h.middle()).normalized()
+				if h.cool.rmb <= 0.0:
+					h.auto.press = ["rmb"]
+			elif hint == "mend" and is_instance_valid(little):
 				_walk(little.global_position, 1.4)
 				if h.flat_to(little.global_position).length() < 1.8 and h.cool.e <= 0.0:
 					h.auto.press = ["e"]
@@ -342,7 +346,7 @@ func rules() -> void:
 	c.ok("and that is kept", G.saved.stand and G.saved.job == "guardian" and G.saved.jobs.guardian.begun and not G.saved.jobs.duelist.begun)
 	# in the meadow only what he has not yet learned
 	g.roam.arrive("meadow", Vector3(1.5, 0, 25.0), Vector3.FORWARD)
-	c.ok("the field lesson leaves out what the trial taught", g.state == "lesson" and g.lesson.size() == 2, str(g.lesson.map(func(l: Array) -> String: return l[0])))
+	c.ok("the field lesson leaves out what the trial taught", g.state == "lesson" and g.lesson.map(func(l: Array) -> String: return l[0]) == ["r", "shift", "q"], str(g.lesson.map(func(l: Array) -> String: return l[0])))
 	g.skip()
 	# another class later
 	c.main.title()
@@ -434,7 +438,7 @@ func paced() -> void:
 	for id: String in Skills.ORDER:
 		s.look_at(id)
 		var words := 0
-		for k: String in Skills.KEYS:
+		for k: String in Skills.grows(id):
 			words += (Skills.JOBS[id][k].levels[0] as String).split(" ").size() + 2
 		cards += words / 3.3 + 4.0
 		await c.wait(0.3)

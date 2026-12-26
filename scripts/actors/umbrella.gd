@@ -6,13 +6,17 @@ extends Node3D
 
 const STEEL := Color("d9dfe8")
 const KINDS := {
-	# the twins
-	"sun": {"cloth": Color("ea3a24"), "cloth2": Color("a5141c"), "mark": Color("ffc55a"), "pattern": 2, "ribs": 8, "len": 0.80, "top": 1.02, "rib": Color("2b1a1e"), "claw": STEEL, "shaft": Color("6e2a22"), "tip": "sword", "metal": Color("f2b63c"), "grip": Color("b3262a"), "end": "gem", "eye": 0.40, "iris": Color("b8150f"), "wide": 1.05},
-	"rain": {"cloth": Color("3f5fe0"), "cloth2": Color("1f2c96"), "mark": Color("a8d2ff"), "pattern": 3, "ribs": 8, "len": 0.80, "top": 1.02, "rib": Color("c4cede"), "claw": STEEL, "shaft": Color("aab6cc"), "tip": "needle", "metal": Color("dfe7f2"), "grip": Color("26306e"), "end": "crook", "eye": 0.40, "iris": Color("2a63e8"), "wide": 0.95},
+	# the Duelist's two swords. They are no umbrellas: a blade, and for a guard a little canopy of lacquered paper.
+	# Sun is broad and warm, Rain is slim and cold
+	"sun": {"cloth": Color("ea3a24"), "cloth2": Color("a5141c"), "mark": Color("ffc55a"), "pattern": 2, "ribs": 8, "len": 0.80, "top": 0.86, "metal": Color("f2b63c"), "grip": Color("8e1f26"), "end": "gem", "blade": {"half": 0.066, "thick": 0.017, "edge": Color("fff4dc"), "flat": Color("f3c98e"), "groove": Color("d8452c"), "belly": 0.62, "swell": 1.22}},
+	"rain": {"cloth": Color("3f5fe0"), "cloth2": Color("1f2c96"), "mark": Color("a8d2ff"), "pattern": 3, "ribs": 8, "len": 0.80, "top": 0.86, "metal": Color("dfe7f2"), "grip": Color("26306e"), "end": "gem", "blade": {"half": 0.052, "thick": 0.016, "edge": Color("f4fbff"), "flat": Color("b9cde8"), "groove": Color("3f6fe8"), "belly": 0.30, "swell": 1.10}},
+	# and the umbrella he keeps folded across his back, for flying
+	"roof": {"cloth": Color("ea3a24"), "cloth2": Color("a5141c"), "mark": Color("ffc55a"), "pattern": 2, "ribs": 8, "len": 0.80, "top": 1.02, "rib": Color("2b1a1e"), "claw": STEEL, "shaft": Color("6e2a22"), "tip": "cap", "metal": Color("f2b63c"), "grip": Color("b3262a"), "end": "crook", "eye": 0.40, "iris": Color("b8150f"), "wide": 0.90},
 	# what everybody starts with: cream paper and bamboo
 	"plain": {"cloth": Color("f4ead2"), "cloth2": Color("b98f58"), "mark": Color("6fa3a8"), "pattern": 6, "ribs": 8, "len": 0.82, "top": 1.04, "rib": Color("a07a3c"), "claw": Color("e2c481"), "shaft": Color("c9a052"), "tip": "cap", "metal": Color("8c6432"), "grip": Color("7a5230"), "end": "crook", "eye": 0.38, "iris": Color("5a86a0"), "wide": 1.05},
 	# the Guardian's and the Shrine Maiden's
-	"dome": {"cloth": Color("c6d1e0"), "cloth2": Color("5d6f98"), "mark": Color("ffffff"), "pattern": 4, "ribs": 8, "len": 0.92, "top": 0.98, "dome": 0.92, "rib": Color("f0b437"), "claw": Color("ffd05a"), "shaft": Color("3d4a72"), "tip": "stud", "metal": Color("f2b63c"), "grip": Color("33487c"), "end": "gem", "eye": 0.42, "iris": Color("f0a81c"), "wide": 1.45},
+	"dome": {"cloth": Color("c6d1e0"), "cloth2": Color("5d6f98"), "mark": Color("ffffff"), "pattern": 4, "ribs": 8, "len": 1.02, "top": 1.26, "dome": 0.92, "rib": Color("f0b437"), "claw": Color("ffd05a"), "shaft": Color("3d4a72"), "tip": "spike", "metal": Color("f2b63c"), "grip": Color("33487c"), "end": "gem", "eye": 0.42, "iris": Color("f0a81c"), "wide": 1.30},
+	"shelter": {"cloth": Color("c6d1e0"), "cloth2": Color("5d6f98"), "mark": Color("ffffff"), "pattern": 4, "ribs": 8, "len": 0.92, "top": 0.98, "dome": 0.92, "rib": Color("f0b437"), "claw": Color("ffd05a"), "shaft": Color("3d4a72"), "tip": "stud", "metal": Color("f2b63c"), "grip": Color("33487c"), "end": "gem", "eye": 0.42, "iris": Color("f0a81c"), "wide": 1.45},
 	"pike": {"cloth": Color("6b4a35"), "cloth2": Color("35231c"), "mark": Color("ffb648"), "pattern": 0, "ribs": 6, "len": 0.62, "top": 1.75, "rib": Color("251814"), "claw": STEEL, "shaft": Color("4b3324"), "tip": "leaf", "metal": Color("eaf0f7"), "grip": Color("8a5a34"), "end": "gem", "eye": 0.36, "iris": Color("ff9a1f"), "wide": 0.9},
 	"lantern": {"cloth": Color("7fd07c"), "cloth2": Color("2f8f5e"), "mark": Color("fff6e6"), "pattern": 1, "ribs": 8, "len": 0.80, "top": 1.30, "rib": Color("7a4a2c"), "claw": Color("ffd98a"), "shaft": Color("8a5a36"), "tip": "bud", "metal": Color("ffb3c4"), "grip": Color("c9566c"), "end": "root", "eye": 0.38, "iris": Color("2f9a4e"), "wide": 0.95, "lamp": true},
 	# the ones that hop
@@ -86,6 +90,9 @@ static func _shape(what: String) -> ArrayMesh:
 
 static func _build(k: Dictionary) -> ArrayMesh:
 	var c := Clay.new()
+	if k.has("blade"):
+		_sword(c, k)
+		return _painted(c, k)
 	var ribs: int = k.ribs
 	var great: bool = k.get("great", false)
 	var len_: float = k.len
@@ -113,6 +120,15 @@ static func _build(k: Dictionary) -> ArrayMesh:
 		c.lathe([[0.0, -0.03 * len_, k.metal], [0.05 * len_, -0.02 * len_, k.metal], [0.05 * len_, 0.03 * len_, k.metal], [0.0, 0.09 * len_, k.metal]], 8)
 	else:
 		_fittings(c, k, top)
+	return _painted(c, k)
+
+
+## Its paint: the paper's shader, the ink line and the shadow.
+static func _painted(c: Clay, k: Dictionary) -> ArrayMesh:
+	var great: bool = k.get("great", false)
+	var ribs: int = k.ribs
+	var len_: float = k.len
+	var top: float = k.top
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/umbrella.gdshader")
 	var line := ShaderMaterial.new()
@@ -152,6 +168,71 @@ static func _strip(c: Clay, rib: int, from: float, to: float, w0: float, w1: flo
 		c.quad(o + j * 2, o + j * 2 + 1, o + j * 2 + 2, o + j * 2 + 3)
 
 
+## A sword, all of it solid: grip, a guard like a small open umbrella, and a broad blade with a ridge down the middle,
+## a painted groove beside it and a bright edge on both sides.
+static func _sword(c: Clay, k: Dictionary) -> void:
+	var b: Dictionary = k.blade
+	var metal: Color = k.metal
+	var g: Color = k.grip
+	var rings := [[0.0, -0.15, g]]
+	for j in 8:
+		rings.append([0.031 if j % 2 == 0 else 0.025, -0.14 + 0.035 * j, g if j % 2 == 0 else metal.darkened(0.12)])
+	c.lathe(rings, 8)
+	c.lathe([[0.0, -0.24, metal], [0.044, -0.185, metal], [0.022, -0.145, metal], [0.0, -0.14, metal]], 6)
+	# the guard: eight gores, open toward the hand
+	var cloth: Color = k.cloth
+	for i in 8:
+		var a0 := TAU * i / 8.0
+		var a1 := TAU * (i + 1) / 8.0
+		var am := (a0 + a1) * 0.5
+		var col: Color = cloth if i % 2 == 0 else (k.cloth2 as Color)
+		var peak := Vector3(0, 0.215, 0)
+		var p0 := Vector3(cos(a0) * 0.150, 0.120, sin(a0) * 0.150)
+		var p1 := Vector3(cos(a1) * 0.150, 0.120, sin(a1) * 0.150)
+		var pm := Vector3(cos(am) * 0.128, 0.128, sin(am) * 0.128)
+		var out := Vector3(cos(am), 0.9, sin(am)).normalized()
+		var o := c.point(peak, out, col.lightened(0.10))
+		c.point(p0, out, col)
+		c.point(pm, out, col)
+		c.point(p1, out, col)
+		c.idx.append_array([o, o + 2, o + 1, o, o + 3, o + 2])
+		var under := -out
+		o = c.point(peak - Vector3(0, 0.03, 0), under, col.darkened(0.35))
+		c.point(p0, under, col.darkened(0.25))
+		c.point(pm, under, col.darkened(0.25))
+		c.point(p1, under, col.darkened(0.25))
+		c.idx.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+		c.ball(p0, Vector3.ONE * 0.017, metal, metal.darkened(0.2), 6, 4)
+	c.lathe([[0.030, 0.185, metal], [0.050, 0.205, metal], [0.046, 0.235, metal], [0.024, 0.262, metal]], 8)
+	# the blade. Four faces, each its own shade, so that it turns in the light
+	var from := 0.235
+	var to: float = float(k.top) + 0.42
+	var half: float = b.half
+	var thick: float = b.thick
+	var n := 12
+	var wide := []
+	for i in n + 1:
+		var t := float(i) / n
+		var w := lerpf(0.88, float(b.swell), sin(PI * pow(t, lerpf(1.6, 0.7, 1.0 - float(b.belly)))))
+		w *= 1.0 if t < 0.80 else sqrt(maxf(1.0 - pow((t - 0.80) / 0.20, 1.7), 0.0))
+		wide.append(half * w)
+	for z: float in [-1.0, 1.0]:
+		for s: float in [-1.0, 1.0]:
+			var shade := 1.0 if s * z > 0.0 else 0.80
+			var face_ := Vector3(s * 0.32, 0.0, z).normalized()
+			var bevel := Vector3(s * 0.85, 0.0, z * 0.6).normalized()
+			# from the ridge out: the groove, the flat, the bright edge
+			for band: Array in [[0.0, 0.20, b.groove, face_], [0.20, 0.66, b.flat, face_], [0.66, 1.0, b.edge, bevel]]:
+				var o := c.v.size()
+				var col := Color((band[2] as Color).r * shade, (band[2] as Color).g * shade, (band[2] as Color).b * shade)
+				for i in n + 1:
+					var y := lerpf(from, to, float(i) / n)
+					for e: float in [band[0], band[1]]:
+						c.point(Vector3(s * wide[i] * e, y, z * thick * (1.0 - e) * minf(wide[i] / half * 1.6, 1.0)), band[3], col)
+				for i in n:
+					c.quad(o + i * 2, o + i * 2 + 1, o + i * 2 + 2, o + i * 2 + 3)
+
+
 static func _fittings(c: Clay, k: Dictionary, top: float) -> void:
 	var metal: Color = k.metal
 	if not k.get("body", false):
@@ -175,6 +256,8 @@ static func _fittings(c: Clay, k: Dictionary, top: float) -> void:
 		"leaf":
 			_blade(c, top, 0.42, 0.070, 0.014, metal, 0.35)
 			c.lathe([[0.03, top - 0.05, Color("d8a640")], [0.04, top, Color("d8a640")], [0.02, top + 0.05, Color("d8a640")]], 8)
+		"spike":  # a stud drawn out into a point: he reaches further with it
+			c.lathe([[0.055, top - 0.03, metal], [0.050, top + 0.04, metal], [0.026, top + 0.10, metal], [0.036, top + 0.135, metal], [0.022, top + 0.17, metal], [0.0, top + 0.42, metal.lightened(0.45)]], 8)
 		"stud": c.lathe([[0.05, top - 0.02, metal], [0.045, top + 0.04, metal], [0.018, top + 0.09, metal], [0.0, top + 0.20, metal]], 8)
 		"bud":
 			# a flower about to open

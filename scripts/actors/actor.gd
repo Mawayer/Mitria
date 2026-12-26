@@ -23,6 +23,8 @@ var untouchable := 0.0      ## seconds
 var freeze := 0.0           ## hit stop: the pose holds, the world does not
 var age := 0.0
 var soaked := 0.0           ## seconds he stays wet: sun on him now makes a rainbow
+var marked := 0.0           ## seconds of Twin Mark on him: the Duelist's own blades hit him harder
+var edge := 0.0             ## seconds of Sacred Edge: he strikes harder himself
 var heavy := false          ## small blows do not move him
 var careful := false        ## does not step over the edge by itself
 
@@ -117,6 +119,8 @@ func pose(delta: float) -> void:
 	age += delta
 	untouchable = maxf(untouchable - delta, 0.0)
 	soaked = maxf(soaked - delta, 0.0)
+	marked = maxf(marked - delta, 0.0)
+	edge = maxf(edge - delta, 0.0)
 	yaw = lerp_angle(yaw, face_yaw, 1.0 - exp(-turn_speed * delta))
 	rotation.y = yaw
 	var d := delta

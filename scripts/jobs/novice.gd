@@ -14,7 +14,8 @@ const CREAM := Color("ffeecb")
 
 
 func begin() -> void:
-	waits = {"e": 5.0, "r": 9.0, "c": 1.2}
+	waits = {"e": 5.0, "r": 9.0, "c": 9.0, "shift": 1.2, "rmb": 9.0}
+	guards = true  # the plain umbrella still opens: the first lessons are about that
 
 
 func pips() -> Array:
@@ -66,7 +67,7 @@ func dived(r: float, fell_: float) -> void:
 	G.fx.canopy(h.global_position, r, CREAM, 0.6)
 	G.fx.wave(h.global_position, r * 1.2, CREAM, 0.4)
 	snd("paper_great", -2.0, 0.95)
-	if h.sweep(r, 360.0, 1.7 + fell_ * 0.12, {"heavy": true, "lift": 5.0, "knock": 3.0, "col": Hero.WARM, "stop": 0.09}) > 0:
+	if h.sweep(r, 360.0, 1.5 + fell_ * 0.10, {"heavy": true, "lift": 5.0, "knock": 3.0, "col": Hero.WARM, "stop": 0.09}) > 0:
 		h.count("dive")
 
 
@@ -104,7 +105,7 @@ func use(k: String) -> void:
 	snd("breath_in", -4.0, 1.5)
 
 
-# ---------------------------------------------------------------- C: a dash
+# ---------------------------------------------------------------- Shift: a dash
 func dash(d: Vector3) -> void:
 	h.dash_v = d * 19.0
 	h.dash_t = 0.24
@@ -113,13 +114,3 @@ func dash(d: Vector3) -> void:
 	G.fx.dust(h.global_position, 6, 0.8)
 	G.fx.gash(h.middle() + d * 0.6, d * 1.6, Color.WHITE, 0.10, 0.18)
 	snd("dash_0%d" % randi_range(1, 3), -3.0, randf_range(1.0, 1.1))
-
-
-func slipped() -> void:
-	if h.age - _slip < 0.6:
-		return
-	_slip = h.age
-	h.count("slip")
-	say("THROUGH!", Color("bfe4ff"), 1.0)
-	G.game.bend(0.4, 0.22)
-var _slip := -9.0

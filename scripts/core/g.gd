@@ -49,7 +49,7 @@ func _init() -> void:
 		saved.job = args.get("job", "duelist")
 		settings.sound = 0.8 if args.has("film") else 0.0
 		settings.music = 0.5 if args.has("film") else 0.0
-	var map := {"ahead": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "c": [KEY_C, KEY_SHIFT], "q": [KEY_Q], "e": [KEY_E], "r": [KEY_R], "lock": [KEY_TAB], "menu": [KEY_ESCAPE], "go": [KEY_ENTER, KEY_F], "guard": [KEY_CTRL], "skip": [KEY_ENTER], "glyph": [KEY_G]}
+	var map := {"ahead": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "c": [KEY_C], "shift": [KEY_SHIFT], "q": [KEY_Q], "e": [KEY_E], "r": [KEY_R], "lock": [KEY_TAB], "menu": [KEY_ESCAPE], "go": [KEY_ENTER, KEY_F], "guard": [KEY_CTRL], "skip": [KEY_ENTER], "glyph": [KEY_G]}
 	for id: String in map:
 		InputMap.add_action(id)
 		for k: Key in map[id]:
@@ -98,8 +98,9 @@ func mend_save(old_save: Dictionary) -> void:
 			if old.get("best") is Dictionary:
 				b.best = old.best
 			if old.get("levels") is Dictionary:
+				var had := Skills.moved(id, old.levels)
 				for k: String in Skills.KEYS:
-					b.levels[k] = clampi(int(old.levels.get(k, 1)), 1, Skills.MOST)
+					b.levels[k] = clampi(int(had.get(k, 1)), 1, Skills.MOST) if Skills.grows(id).has(k) else 1
 		saved.jobs[id] = b
 	if not saved.job in Skills.ORDER:
 		saved.job = "duelist"

@@ -240,10 +240,15 @@ func _begin_move(id: String) -> float:
 		lasts = h.act.len + 0.25
 	elif id in ["q", "e", "r"]:
 		h.ring = 100.0
+		if h.job is Guardian:
+			(h.job as Guardian).opened = 2.5
 		h.press(id)
 		lasts = h.act.len + 0.3
-	elif id == "c":
-		h.press("c")
+	elif id in ["c", "rmb"]:
+		h.press(id)
+		lasts = float(h.act.get("len", 0.3)) + 0.3
+	elif id == "shift":
+		h.press("shift")
 	elif id == "combo":
 		h.auto.both = true
 		lasts = 2.5
@@ -595,8 +600,10 @@ func _crowd(n := 4, tired := false) -> void:
 func _shot_skills() -> void:
 	var every := float(G.args.get("every", "0.14"))
 	for id: String in String(G.args.get("who", G.saved.job)).split(","):
-		for k: String in String(G.args.get("skills", "strike,q,e,r,c")).split(","):
+		for k: String in String(G.args.get("skills", "strike,rmb,shift,q,e,r,c")).split(","):
 			var h := fresh(14.0, id)
+			if not (h.about.has(k) or k == "strike"):
+				continue
 			G.cam.fixed = {}
 			G.cam.yaw = 0.0
 			G.cam.pitch = -0.24
@@ -607,7 +614,9 @@ func _shot_skills() -> void:
 			h.ring = 100.0
 			if h.job is Guardian and k == "strike":
 				(h.job as Guardian).thunder = 3
-			if h.job is ShrineMaiden and k in ["strike", "q", "e"] and h.lv("r") > 1:
+			if h.job is Guardian and k == "r":
+				(h.job as Guardian).opened = 2.5
+			if h.job is ShrineMaiden and k in ["strike", "q", "e", "c"] and h.lv("q") > 1:
 				(h.job as ShrineMaiden).befriend("hopper", h.global_position + Vector3(1.5, 0, -1))
 			h.auto.press = [k]
 			if k == "strike":
@@ -620,8 +629,8 @@ func _shot_skills() -> void:
 			while t < long:
 				await get_tree().process_frame
 				t += minf(get_process_delta_time(), 0.05)
-				if k == "c" and t > 0.55 and h.dashes > 0 and h.dash_t <= 0.0 and h.act.is_empty():
-					h.press("c")
+				if k == "shift" and t > 0.55 and h.dashes > 0 and h.dash_t <= 0.0 and h.act.is_empty():
+					h.press("shift")
 				if t >= next:
 					next += every
 					await RenderingServer.frame_post_draw
@@ -712,7 +721,7 @@ func _shot_new() -> void:
 	await wait(3.2)
 	await snap("new_lost")
 	G.hud.press("rise")
-	h.tally = {h.about.goal[0]: 12, "pop": 2, "best": 41}
+	h.tally = {h.about.goal[0]: 12, "best": 41}
 	g.clock = 131.0
 	g.falls = 0
 	g.blows = [["hop", 1.0, true]]
@@ -777,7 +786,7 @@ func pilot(delta: float) -> void:
 			if d.length() < s[1]:
 				a.want = (d.normalized() if d.length() > 0.2 else Vector3.RIGHT)
 				if s[2] < 0.35 and h.dash_t <= 0.0:
-					press.append("c")
+					press.append("shift")
 				a.press = press
 				return
 	if near:
@@ -787,8 +796,12 @@ func pilot(delta: float) -> void:
 	if ring and soon < 0.26 and h.grounded and _again < 0.0:
 		_again = 0.5
 		press.append("jump")
-	elif not ring and soon < 0.20:
+	elif not ring and soon < 0.20 and h.job.guards:
 		_hold = 0.35
+	elif not ring and soon < 0.22 and h.grounded and h.dashes > 0 and h.dash_t <= 0.0 and h.untouchable <= 0.0:
+		a.want = a.aim.cross(Vector3.UP) * (1.0 if fmod(h.age, 6.0) < 3.0 else -1.0)  # who cannot block is gone
+		a.press = ["shift"]
+		return
 	if _hold > 0.0:
 		a.guard = true
 		a.press = press
@@ -831,23 +844,28 @@ func _best_skill(best: float) -> String:
 		"duelist":
 			if best < 3.6 and h.cool.r <= 0.0:
 				return "r"
-			if best < 9.0 and h.cool.e <= 0.0 and (h.job as Duelist).flying.is_empty():
+			if best < 8.5 and (h.cool.e <= 0.0 or h.age < (h.job as Duelist)._twice - 2.0 and h.age < (h.job as Duelist)._twice):
 				return "e"
+			if best < 9.0 and h.cool.rmb <= 0.0 and h.job.may("rmb") and (is_instance_valid(G.game.boss) or around > 1):
+				return "rmb"
 		"guardian":
-			if h.cool.r <= 0.0 and best < 4.0 and (h.hp < h.max_hp or around > 2):
+			if not h.job.locked("r") and best < 3.4 and h.cool.r <= 0.0:
 				return "r"
+			if h.cool.c <= 0.0 and best < 4.0 and (h.hp < h.max_hp - 1.5 or around > 3):
+				return "c"
 			if h.cool.e <= 0.0 and best < 5.0 and around > 1:
 				return "e"
 			if h.dashes > 0 and best > 4.0 and best < 9.0 and randf() < 0.04:
-				return "c"
+				return "shift"
 		"maiden":
-			var asks: bool = G.game.state == "roam" and G.game.roam.tale.is_at("count")
-			if asks and not h.job.near(h.global_position, 11.0).any(func(m: Actor) -> bool: return m is Foe and m.kind != "tatters" and m.hp <= m.max_hp * 0.45):
-				pass
-			elif h.cool.r <= 0.0 and best < 11.0 and G.game.pals.size() < (h.job as ShrineMaiden).most_friends():
+			if h.cool.r <= 0.0 and best < 11.0:
 				return "r"
+			if h.cool.rmb <= 0.0 and (h.hp < h.max_hp - 0.9 or is_instance_valid((h.job as ShrineMaiden)._ally) and (h.job as ShrineMaiden)._ally is Ward and (h.job as ShrineMaiden)._ally.hp < 3.0):
+				return "rmb"
 			if h.cool.e <= 0.0 and (h.hp < h.max_hp or best < 3.5):
 				return "e"
+			if h.cool.c <= 0.0 and best < 9.0 and (around > 1 or is_instance_valid(G.game.boss)):
+				return "c"
 	return ""
 
 
@@ -883,30 +901,37 @@ func _body_rules() -> void:
 	ok("the Healer's save goes to the Shrine Maiden", G.saved.job == "maiden" and G.saved.jobs.maiden.storm == 2 and G.saved.jobs.maiden.levels.r == 3 and not G.saved.jobs.has("healer"))
 	G.saved.jobs = {"maiden": {"levels": {"q": 9.0, "e": 2.0}, "best": 3}, "wizard": 1}
 	G.mend_save({"jobs": {}})
-	ok("a broken one is mended", G.saved.jobs.size() == 3 and G.saved.jobs.maiden.levels == {"q": 4, "e": 2, "r": 1, "c": 1} and G.saved.jobs.maiden.best == {}, str(G.saved.jobs.maiden))
+	ok("a broken one is mended", G.saved.jobs.size() == 3 and G.saved.jobs.maiden.levels == {"q": 4, "e": 2, "r": 1, "c": 1, "shift": 1} and G.saved.jobs.maiden.best == {}, str(G.saved.jobs.maiden))
+	# before December 26, 2026 the step was on C and the Guardian's Shelter on R: what he raised goes along
+	G.saved.jobs = {"guardian": {"levels": {"q": 2.0, "e": 1.0, "r": 4.0, "c": 3.0}}, "duelist": {"levels": {"q": 2.0, "e": 3.0, "r": 4.0, "c": 3.0}}}
+	G.mend_save({"jobs": {}})
+	ok("levels follow their skills to the new keys", G.saved.jobs.guardian.levels == {"q": 2, "e": 1, "r": 1, "c": 4, "shift": 3} and G.saved.jobs.duelist.levels == {"q": 2, "e": 3, "r": 4, "c": 1, "shift": 3}, "%s %s" % [G.saved.jobs.guardian.levels, G.saved.jobs.duelist.levels])
+	var again_: Dictionary = G.saved.jobs.guardian.levels.duplicate()
+	G.saved.jobs = JSON.parse_string(JSON.stringify(G.saved.jobs))
+	G.mend_save({"jobs": {}})
+	ok("and only once", G.saved.jobs.guardian.levels == again_, str(G.saved.jobs.guardian.levels))
 	G.saved = now
-	var h := fresh(0.0, "duelist", 1)
+	var h := fresh(0.0, "guardian", 1)
 	var south := Vector3(0, 0, 1)
-	# a hopper's leap, met by an umbrella that opens in time
+	# a hopper's leap, met by an umbrella that opens at the last moment: it holds like any other, and that is all
 	var f := g.add_foe("hopper", Vector3(0, 0, 11))
 	f.global_position.y = 0.4
 	f.wait = 0.1
 	var t := 0.0
-	var popped := false
-	var told := -1.0
-	while t < 8.0 and not popped:
+	var held := false
+	var stunned := false
+	while t < 8.0 and not held:
 		await get_tree().process_frame
 		t += minf(get_process_delta_time(), 0.05)
 		h.auto.aim = h.flat_to(f.global_position).normalized() if is_instance_valid(f) else south
 		var soon: float = f.danger(h.global_position) if is_instance_valid(f) and f.alive else INF
-		h.auto.guard = soon < 0.18 or h.guarding and h.age - h.guard_since < 0.3
-		popped = is_instance_valid(f) and f.state in ["dazed", "gone"]
-		if G.args.has("tell") and t - told > 0.2:
-			told = t
-			print("%.2f %s soon %.2f guard %s tally %s at %s hero %s alive %s" % [t, f.state if is_instance_valid(f) else "-", soon, h.guarding, h.tally, f.global_position, h.global_position, h.alive])
-	ok("opened in time, the blow goes back", popped and h.hp == h.max_hp, "hearts %.1f" % h.hp)
-	# late: it is held off and the rain is kept
-	h = fresh()
+		h.auto.guard = soon < 0.18 or h.guarding
+		held = int(h.tally.get("block", 0)) > 0
+	for i in 20:
+		await get_tree().process_frame
+		stunned = stunned or not is_instance_valid(f) or f.state in ["dazed", "gone"]
+	ok("opened at the last moment it holds the blow off, and there is nothing more to win", held and not stunned and h.hp == h.max_hp and not h.tally.has("pop"), "hearts %.1f, %s" % [h.hp, h.tally])
+	h = fresh(0.0, "guardian", 1)
 	h.auto.guard = true
 	h.auto.aim = -south
 	h.ring = 0.0
@@ -916,9 +941,23 @@ func _body_rules() -> void:
 	ok("held open, nothing gets through, and his ring fills", got == 0.0 and h.hp == h.max_hp and h.ring > before + 2.0, "ring %.0f" % h.ring)
 	h.untouchable = 0.0
 	got = h.hurt({"amount": 1.0, "at": h.global_position + south * 2.0})
-	ok("from behind it gets through", got > 0.0 and h.hp < h.max_hp)
-	# Rain cuts and soaks
-	h = fresh()
+	ok("the dome covers his back too", got == 0.0 and h.hp == h.max_hp)
+	h = fresh(0.0, "novice", 1)
+	h.auto.guard = true
+	h.auto.aim = -south
+	await wait(0.6)
+	h.untouchable = 0.0
+	got = h.hurt({"amount": 1.0, "at": h.global_position + south * 2.0})
+	ok("the plain umbrella does not: from behind it gets through", got > 0.0 and h.hp < h.max_hp)
+	for id: String in ["duelist", "maiden"]:
+		h = fresh(0.0, id, 1)
+		h.auto.guard = true
+		await wait(0.4)
+		h.untouchable = 0.0
+		got = h.hurt({"amount": 1.0, "at": h.global_position - south * 2.0})
+		ok("%s: no guard, whatever is held" % id, not h.guarding and got > 0.0)
+	# Shadowstep cuts and soaks
+	h = fresh(0.0, "duelist", 1)
 	f = g.add_foe("whirler", Vector3(0, 0, 8))
 	f.global_position.y = 0.3
 	await wait(0.4)
@@ -928,16 +967,17 @@ func _body_rules() -> void:
 	h.auto.aim = -south
 	before = f.hp
 	h.auto.press = ["e"]
-	await wait(1.6)
-	ok("Flying Rain cuts", f.hp < before - 10.0, "took %.0f" % (before - f.hp))
+	await wait(0.6)
+	ok("Shadowstep puts him behind it", h.global_position.z < f.global_position.z and h.flat_to(f.global_position).length() < 3.5, "he at %s, it at %s" % [h.global_position.snapped(Vector3.ONE * 0.1), f.global_position.snapped(Vector3.ONE * 0.1)])
+	ok("and cuts", f.hp < before - 10.0, "took %.0f" % (before - f.hp))
 	ok("and soaks", f.soaked > 0.0)
 	# sun on the soaked
 	before = f.hp
 	h.strike_one(f, 1.0, {"sun": true, "heavy": true})
 	await wait(0.1)
 	ok("sun on the soaked: a rainbow", f.soaked <= 0.0 and before - f.hp > 30.0, "took %.0f" % (before - f.hp))
-	# thrown back drops
-	h = fresh()
+	# a drop on an open umbrella is gone; it does not fly back
+	h = fresh(0.0, "guardian", 1)
 	f = g.add_foe("spitter", Vector3(0, 0, 6))
 	f.global_position.y = 0.3
 	await wait(0.4)
@@ -950,26 +990,10 @@ func _body_rules() -> void:
 	while t < 2.5:
 		await get_tree().process_frame
 		t += minf(get_process_delta_time(), 0.05)
-		if g.drops.size() > 0 and not g.drops[0][4]:
+		if g.drops.size() > 0:
 			h.auto.guard = g.drops[0][0].distance_to(h.middle()) < 2.0
-	ok("a drop thrown back hits its owner", not is_instance_valid(f) or f.hp < before, "hearts %.1f" % h.hp)
-	# up from Rain
-	h = fresh()
-	h.auto.aim = -south
-	h.auto.press = ["e"]
-	await wait(0.8)
-	h.global_position = (h.job as Duelist).flying[0].spot + Vector3(0, 1.4, 0)
-	h.grounded = false
-	h.vel.y = -4.0
-	var high := 0.0
-	t = 0.0
-	while t < 1.0:
-		await get_tree().process_frame
-		t += minf(get_process_delta_time(), 0.05)
-		high = maxf(high, h.global_position.y)
-	ok("Rain in the air throws him up", high > 4.5, "%.1f m" % high)
-	await wait(3.6)
-	ok("and comes home", (h.job as Duelist).flying.is_empty() and not h.job.keeps(h.right))
+	ok("a drop on the dome is gone, and flies back at nobody", g.drops.is_empty() and f.hp == before and h.hp == h.max_hp, "hearts %.1f" % h.hp)
+	await _shift_rules()
 	# a roof, a glide, an isle, an umbrella asleep
 	h = fresh()
 	var isle: Vector3 = G.world.sleepers[0][0]
@@ -980,6 +1004,7 @@ func _body_rules() -> void:
 			pad = p
 	h.global_position = pad[0] + Vector3(0, 1.2, 0)
 	h.grounded = false
+	h.air_time = 0.0
 	h.auto.hold = true
 	var bounced := 0
 	var was := 0.0
@@ -1003,25 +1028,6 @@ func _body_rules() -> void:
 	await wait(3.0)
 	ok("off the island, the wind brings him back", h.grounded and h.hp == h.max_hp and h.global_position.y > -2.0, str(h.global_position.snapped(Vector3.ONE * 0.1)))
 	await _edge_rules()
-	h = fresh()
-	# both buttons held: a cut and a cover take turns, and not every block is a POP
-	h = fresh()
-	f = g.add_foe("hopper", Vector3(0, 0, 12))
-	f.global_position.y = 0.4
-	h.auto.both = true
-	h.auto.guard = true
-	h.auto.aim = -south
-	var popped_ := 0
-	var perfect := 0
-	for i in 90:
-		await get_tree().process_frame
-		h.untouchable = 0.0
-		if i % 6 == 0:
-			var had := int(h.tally.get("pop", 0))
-			h.hurt({"amount": 0.01, "at": h.global_position - south * 2.0})
-			popped_ += int(h.tally.get("pop", 0)) - had
-			perfect += 1
-	ok("holding both buttons is no endless POP", popped_ <= perfect / 3, "%d of %d" % [popped_, perfect])
 	# somebody right on top of him
 	h = fresh()
 	f = g.add_foe("hopper", h.global_position)
@@ -1096,12 +1102,14 @@ func _body_rules() -> void:
 			g._take(left_[n % left_.size()], h.global_position)
 			got_ += 1
 		ok("%s: the first storm gives four upgrades and no more" % id, got_ == 4 and g.state in ["calm", "choose"], str(h.level))
-		g.number = 3
+		var all_ := Skills.grows(id)  # the Duelist has four skills to raise, the others five
+		g.number = ceili(all_.size() * 3 / 4.0)
 		while not g.dolls_left().is_empty():
 			g._take(g.dolls_left()[0], h.global_position)
 			got_ += 1
-		ok("%s: by the third everything is at its best" % id, got_ == 12 and h.level.values().min() == 4)
-		ok("%s: the next storm begins with what he has" % id, fresh(0.0, id).level.values().min() == 4)
+		ok("%s: by storm %d everything is at its best" % [id, g.number], got_ == all_.size() * 3 and all_.all(func(k: String) -> bool: return h.lv(k) == 4), str(h.level))
+		h = fresh(0.0, id)
+		ok("%s: the next storm begins with what he has" % id, all_.all(func(k: String) -> bool: return h.lv(k) == 4))
 	fresh(0.0, "duelist", 1)
 	# three soaked ones: one rainbow after the other, and none is lost
 	h = fresh()
@@ -1145,8 +1153,10 @@ func _body_rules() -> void:
 	g.boss.global_position = Vector3(0, 0, 3)
 	g.boss.grounded = true
 	g.boss.go("rest")
-	for i in 12:
-		g.boss.hurt({"amount": 10.0, "heavy": true, "daze": 1.0, "popped": i % 3 == 0})
+	for i in 60:
+		if g.boss.state == "sulk":
+			break
+		g.boss.hurt({"amount": 10.0, "heavy": true, "daze": 1.0})
 	ok("his temper breaks and he sulks", g.boss.state == "sulk")
 	# falling, and getting up again
 	h.untouchable = 0.0
@@ -1157,6 +1167,52 @@ func _body_rules() -> void:
 	G.hud.press("rise")
 	await wait(0.3)
 	ok("and he gets up", h.alive and h.hp == h.max_hp and g.state == "calm" and G.hud.open == "")
+
+
+## Shift, for everybody: nothing touches him in it, nobody has one in the air, and no moment for it is better than another.
+func _shift_rules() -> void:
+	var south := Vector3(0, 0, 1)
+	for id: String in ["novice"] + Skills.ORDER:
+		var h := fresh(0.0, id, 1)
+		h.auto.want = Vector3.LEFT
+		await wait(0.2)
+		h.ring = 0.0
+		h.untouchable = 0.0
+		var had := h.dashes
+		h.auto.press = ["shift"]
+		var through := 0
+		var tried := 0
+		await get_tree().process_frame
+		await get_tree().process_frame
+		while h.dash_t > 0.0:
+			tried += 1
+			through += 1 if h.hurt({"what": "hop", "amount": 1.0, "at": h.global_position + south}) != 0.0 else 0
+			await get_tree().process_frame
+		ok("%s: nothing touches him while he is on his way out" % id, tried > 4 and through == 0 and h.hp == h.max_hp and h.dashes == had - 1, "%d blows, %d landed" % [tried, through])
+		ok("%s: and he wins nothing by it: no ring, no thunder, no opening" % id, h.ring < 1.0 and int(h.tally.get("block", 0)) == 0 and (not h.job is Guardian or (h.job as Guardian).thunder == 0 and h.job.locked("r")), "ring %.1f, %s" % [h.ring, h.tally])
+		h = fresh(0.0, id, 1)
+		await wait(0.2)
+		had = h.dashes
+		h.auto.press = ["jump"]
+		await wait(0.2)
+		h.auto.press = ["shift"]
+		await wait(0.1)
+		ok("%s: nobody dashes in the air" % id, not h.grounded and h.dash_t <= 0.0 and h.dashes == had)
+	# he rolls out of a cut that has begun
+	var h := fresh(0.0, "duelist", 1)
+	h.auto.aim = -south
+	h.auto.both = true
+	await wait(0.10)
+	var cut: String = h.act.get("name", "")
+	h.auto.want = Vector3.LEFT
+	h.auto.press = ["shift"]
+	await wait(0.08)
+	ok("the Duelist rolls out of his own cut", cut == "strike" and h.dash_t > 0.0 and h.act.is_empty(), "%s, then %s" % [cut, h.act.get("name", "a roll")])
+	h.auto = {"want": Vector3.LEFT}
+	await wait(0.40)
+	h.auto.press = ["shift"]
+	await wait(0.08)
+	ok("and once more after that", h.dash_t > 0.0 and h.dashes == 0)
 
 
 ## Walking, not falling, over every edge, and jumping on the way: he must come back to firm ground each time.
@@ -1229,29 +1285,34 @@ func _took(list: Array) -> float:
 func _class_rules(id: String) -> void:
 	var g: Game = G.game
 	var before := {}
+	const NO_HARM := ["guardian c", "duelist shift", "guardian shift", "maiden shift", "maiden c"]
 	for level in [1, 2, 3, 4]:
 		var line := []
-		for k: String in ["strike", "q", "e", "r", "c"]:
+		for k: String in ["strike"] + Skills.grows(id):
 			var h := fresh(0.0, id, level)
 			h.auto = {"want": Vector3.ZERO, "aim": Vector3(0, 0, -1)}
 			h.luck = 0.0
 			h.global_position = G.world.on_land(0, 12)
-			var list := _targets(h, 2.8 if k != "c" else 3.4)
+			var list := _targets(h, 2.8 if k != "shift" else 3.4)
 			await wait(0.35)
 			h.ring = 100.0
 			h.hp = 1.0
 			h.untouchable = 9.0
+			if h.job is Guardian and k == "r":
+				(h.job as Guardian).opened = 2.5
 			if k == "strike":
 				h.auto.both = true
 			else:
 				h.press(k)
-			var most := 0
 			var stun := 0.0
 			var t := 0.0
-			while t < (3.0 if k in ["strike", "q", "c"] else 6.6):
+			var once := true
+			while t < (3.0 if k in ["strike", "q", "shift"] else 6.6):
 				await get_tree().process_frame
 				t += minf(get_process_delta_time(), 0.05)
-				most = maxi(most, g.pals.size())
+				if once and id + k == "dueliste" and t > 0.9:  # the fourth level goes twice
+					once = false
+					h.press("e")
 				for f: Variant in list:
 					if is_instance_valid(f) and f.state == "dazed":
 						stun += get_process_delta_time()
@@ -1262,27 +1323,99 @@ func _class_rules(id: String) -> void:
 				if level == 1:
 					ok("%s: his plain blows bite" % id, took > 60.0, "%.0f in 3 s on five" % took)
 				continue
+			if not what in NO_HARM:
+				ok("%s at %d hits" % [h.about[k].name, level], took > 30.0, "took %.0f" % took)
 			match what:
-				"duelist c", "maiden c", "maiden r": pass
-				"guardian r": ok("%s at %d" % [h.about[k].name, level], (took > 20.0) == (level >= 3), "took %.0f" % took)
-				_: ok("%s at %d hits" % [h.about[k].name, level], took > 30.0, "took %.0f" % took)
-			match what:
-				"duelist c": ok("Puddle Step at %d: %s" % [level, "a dash" if level == 1 else "and a cut"], (took > 5.0) == (level >= 2) and h.job.most_dashes() == (2 if level < 3 else 3), "took %.0f" % took)
-				"duelist q": ok("Sunshower at %d: rainbows %s, hearts %s" % [level, level >= 2, level >= 3], (int(h.tally.get("rainbow", 0)) > 0) == (level >= 2) and (h.hp > 2.5) == (level >= 3), "%d rainbows, hearts %.1f" % [int(h.tally.get("rainbow", 0)), h.hp])
-				"guardian c": ok("Ram at %d leaves them dizzy: %s" % [level, level >= 2], h.job.most_dashes() == (1 if level < 3 else 2))
+				"duelist shift": ok("Roll at %d: %s" % [level, "a roll" if level == 1 else "and a cut"], (took > 5.0) == (level >= 2) and h.job.most_dashes() == (2 if level < 3 else 3), "took %.0f" % took)
+				"duelist q": ok("Downpour at %d: rainbows, and hearts %s" % [level, level >= 3], int(h.tally.get("rainbow", 0)) > 0 and (h.hp > 2.5) == (level >= 3), "%d rainbows, hearts %.1f" % [int(h.tally.get("rainbow", 0)), h.hp])
+				"duelist e": ok("Shadowstep at %d: %s" % [level, "once" if level < 4 else "twice"], int(h.tally.get("e", 0)) == (1 if level < 4 else 2), str(h.tally))
+				"guardian c": ok("%s at %d" % [h.about[k].name, level], (took > 20.0) == (level >= 3), "took %.0f" % took)
+				"guardian shift": ok("Ram at %d leaves them dizzy: %s" % [level, level >= 2], h.job.most_dashes() == (1 if level < 3 else 2))
+				"guardian r": ok("Rampart Strike at %d: dizzy %s" % [level, level >= 2], (stun > 4.0) == (level >= 2), "dazed %.1f" % stun)
 				"maiden q": ok("Sunrise at %d mends two hearts" % level, h.hp >= 3.0, "hearts %.1f" % h.hp)
 				"maiden e": ok("Warm Rain at %d mends" % level, h.hp >= 2.0, "hearts %.1f" % h.hp)
-				"maiden c":
+				"maiden r": ok("Sunfall Pillar at %d mends nobody" % level, h.hp == 1.0, "hearts %.1f" % h.hp)
+				"maiden c": ok("Sacred Edge at %d: %d seconds" % [level, [8, 10, 10, 12][level - 1]], took == 0.0 and absf(h.edge - ([8.0, 10.0, 10.0, 12.0][level - 1] - 6.3)) < 0.35, "%.1f s left after 6.6" % h.edge)
+				"maiden shift":
 					ok("Drift at %d: sleep %s, half a heart %s" % [level, level >= 3, level >= 4], (stun > 1.0) == (level >= 3) and (h.hp > 1.2) == (level >= 4), "dazed %.1f, hearts %.1f" % [stun, h.hp])
-				"maiden r": ok("Come Along at %d: a friend comes, and fights" % level, most == 1 and took > 10.0, "%d friends, took %.0f" % [most, took])
-			if before.has(k) and what not in ["duelist c", "maiden c", "maiden r", "guardian r", "guardian c"]:
+			if before.has(k) and not what in NO_HARM:
 				ok("%s: level %d is worth it" % [h.about[k].name, level], took > float(before[k]) * 0.82, "%.0f after %.0f" % [took, before[k]])
 			before[k] = took
 		print("      ", id, " level ", level, ": ", "  ".join(line))
-	if id == "guardian":
-		await _guardian_rules()
-	elif id == "maiden":
-		await _maiden_rules()
+	await _dive_rules(id)
+	match id:
+		"duelist": await _duelist_rules()
+		"guardian": await _guardian_rules()
+		"maiden": await _maiden_rules()
+
+
+## A dive hits, and mends nobody.
+func _dive_rules(id: String) -> void:
+	var g: Game = G.game
+	var h := fresh(0.0, id, 1)
+	h.luck = 0.0
+	h.ring = 0.0
+	var list := _targets(h, 1.6)
+	var pal: Friend
+	if h.job is ShrineMaiden:
+		pal = (h.job as ShrineMaiden).befriend("hopper", h.global_position + Vector3(0.8, 0, 0.8))
+		pal.light = 5.0
+	await wait(0.35)
+	h.hp = 1.0
+	h.untouchable = 9.0
+	h.auto.press = ["jump"]
+	await wait(0.4)
+	h.auto.press = ["strike"]
+	var light := pal.light if pal else 0.0
+	await wait(1.0)
+	ok("%s: a dive hits, and mends nobody" % id, _took(list) > 20.0 and h.hp == 1.0 and (pal == null or not is_instance_valid(pal) or pal.light < light), "took %.0f, hearts %.1f, %s" % [_took(list), h.hp, h.tally])
+	g.sweep_up()
+
+
+func _duelist_rules() -> void:
+	var g: Game = G.game
+	var h := fresh(0.0, "duelist", 1)
+	h.luck = 0.0
+	ok("nobody there: Twin Mark is not spent", not h.skill("rmb") and h.cool.rmb == 0.0)
+	var f: Foe = _targets(h, 6.0)[2]
+	await wait(0.3)
+	h.untouchable = 9.0
+	h.press("rmb")
+	await wait(0.6)
+	ok("Twin Mark: one of them bears it", f.marked > 4.0 and g.foes.filter(func(m: Actor) -> bool: return m.marked > 0.0).size() == 1 and h.cool.rmb > 9.0, "%.1f s" % f.marked)
+	var hit := func(m: Foe) -> float:
+		var was: float = m.hp
+		h.strike_one(m, 1.0, {})
+		return was - m.hp
+	var plain := 0.0
+	var deep := 0.0
+	for i in 40:  # no two blows are quite the same
+		plain += hit.call(g.foes[0])
+		deep += hit.call(f)
+	ok("and his blades cut it 35% deeper", absf(deep / plain - Hero.MARKED) < 0.02, "%.1f and %.1f" % [plain, deep])
+	await wait(4.9)
+	ok("for five seconds", f.marked <= 0.0)
+	# a wall behind him: Shadowstep still ends on ground he can stand on
+	h = fresh(0.0, "duelist", 1)
+	var bad := 0
+	for i in 12:
+		var a := TAU * i / 12.0
+		var at := G.world.on_land(cos(a) * 30.0, sin(a) * 30.0)
+		if G.world.off_edge(at.x, at.z) or not G.world.safe(at, 0):
+			continue
+		h.global_position = G.world.push_out(at, h.radius)
+		h.vel = Vector3.ZERO
+		h.cool.e = 0.0
+		h.auto.aim = Vector3(cos(a), 0, sin(a))
+		h.auto.want = h.auto.aim
+		h.act = {}
+		await get_tree().process_frame
+		h.auto.want = Vector3.ZERO
+		h.press("e")
+		await wait(0.7)
+		if h.global_position.y < G.world.ground(h.global_position.x, h.global_position.z) - 0.6 or G.world.push_out(h.global_position, h.radius * 0.8).distance_to(h.global_position) > 0.05:
+			bad += 1
+	ok("Shadowstep never ends in a wall or over the edge", bad == 0, "%d of 12" % bad)
 
 
 func _guardian_rules() -> void:
@@ -1303,8 +1436,54 @@ func _guardian_rules() -> void:
 	h.auto.both = true
 	await wait(2.4)
 	ok("his third blow lets the thunder out", int(h.tally.get("thunder", 0)) == 1 and job.thunder == 0)
+	# R opens for a moment after a block, and only then
 	h = fresh(0.0, "guardian", 1)
-	h.press("r")
+	job = h.job
+	ok("Rampart Strike is locked", job.locked("r") and not h.skill("r") and h.cool.r == 0.0)
+	h.press("shift")
+	await wait(0.1)
+	h.hurt({"amount": 1.0, "at": h.global_position + Vector3(0, 0, -2)})
+	ok("a blow on the Ram does not open it", job.locked("r") and job.thunder == 0)
+	await wait(1.2)
+	h.auto.guard = true
+	await wait(0.7)
+	h.untouchable = 0.0
+	h.hurt({"amount": 1.0, "at": h.global_position + Vector3(0, 0, -2)})
+	ok("a blow on his guard does, for two and a half seconds", not job.locked("r") and absf(job.opened - 2.5) < 0.05)
+	await wait(2.3)
+	ok("it is still open", not job.locked("r"))
+	await wait(0.4)
+	ok("and shut again", job.locked("r"))
+	h.untouchable = 0.0
+	h.hurt({"amount": 1.0, "at": h.global_position + Vector3(0, 0, -2)})
+	list = _targets(h, 2.6)
+	h.auto.guard = false
+	await wait(0.1)
+	ok("one block, one strike", h.skill("r") and job.locked("r"))
+	await wait(0.6)
+	ok("it lands right ahead", _took(list) > 60.0, "took %.0f" % _took(list))
+	# Low Pressure turns them on him, and he takes far less in it
+	h = fresh(0.0, "guardian", 1)
+	list = _targets(h, 3.0)
+	await wait(0.35)
+	h.press("e")
+	await wait(0.4)
+	h.untouchable = 0.0
+	var got_ := h.hurt({"amount": 1.0, "at": h.global_position + Vector3(0, 0, -2)})
+	ok("in it he takes 60% less", absf(got_ - 0.4) < 0.01, "%.2f of 1.0" % got_)
+	h.untouchable = 9.0
+	await wait(1.0)
+	ok("and they mean him, and nobody else", list.all(func(m: Foe) -> bool: return m.taunted > 2.5 and m.whom() == h), str(list.map(func(m: Foe) -> float: return m.taunted)))
+	# kept for a Thunder element: no key leads to it, but it still works
+	h = fresh(0.0, "guardian", 2)
+	list = _targets(h, 2.8)
+	await wait(0.35)
+	h.untouchable = 9.0
+	(h.job as Guardian)._thunderhead()
+	await wait(2.0)
+	ok("the old Thunderhead still works, for later", _took(list) > 60.0, "took %.0f" % _took(list))
+	h = fresh(0.0, "guardian", 1)
+	h.press("c")
 	await wait(0.9)
 	h.untouchable = 0.0
 	h.hurt({"amount": 1.0, "at": h.global_position + Vector3(0, 0, 3)})
@@ -1314,7 +1493,7 @@ func _guardian_rules() -> void:
 	h.hurt({"amount": 1.0, "at": h.global_position + Vector3(0, 0, 3)})
 	ok("outside it, it does", h.hp == h.max_hp - 1.0)
 	await wait(4.6)
-	ok("and it folds up again", h.job.lasts("r") == 0.0)
+	ok("and it folds up again", h.job.lasts("c") == 0.0)
 	h = fresh(0.0, "guardian", 1)
 	list = _targets(h, 5.4)
 	await wait(0.4)
@@ -1330,33 +1509,70 @@ func _guardian_rules() -> void:
 func _maiden_rules() -> void:
 	var g: Game = G.game
 	var h := fresh(0.0, "maiden", 2)
-	var list := _targets(h, 6.0, 58.0)
+	h.luck = 0.0
+	var fell := func(n: int) -> void:
+		for i in n:
+			var m := g.add_foe("hopper", h.global_position + Vector3(0, 0, -5))
+			m.global_position.y = h.global_position.y + 0.2
+			m.hp = 1.0
+			await wait(0.15)
+			h.strike_one(m, 3.0, {})
+	await fell.call(2)
+	ok("two are gone, and nobody has come along yet", g.pals.is_empty() and h.job.pips()[0] == 2)
+	await fell.call(1)
+	ok("the third one she brings down comes along", g.pals.size() == 1 and h.job.pips()[0] == 0)
+	await fell.call(6)
+	ok("two friends, and never three", g.pals.size() == 2, "%d" % g.pals.size())
+	# Mending Touch: whoever she looks at, or herself
+	var pal: Friend = g.pals[0]
+	h.auto.aim = (pal.middle() - h.middle()).normalized()
+	pal.light = 3.0
+	h.hp = 2.0
+	await wait(0.15)
+	h.press("rmb")
 	await wait(0.4)
-	h.untouchable = 9.0
-	list[2].tame = 0
-	list[2].hp = 20.0
-	var n := g.foes.size()
-	h.press("r")
-	await wait(0.6)
-	ok("a tired spirit changes sides", g.pals.size() == 1 and g.foes.size() == n - 1)
-	h.cool.r = 0.0
-	h.press("r")
-	await wait(1.0)
-	ok("two friends at level II", g.pals.size() == 2)
-	h.cool.r = 0.0
-	h.press("r")
-	await wait(1.0)
-	ok("and never three", g.pals.size() == 2)
-	await wait(17.5)
-	ok("their light burns out", g.pals.is_empty(), "%d left" % g.pals.size())
+	ok("Mending Touch gives the friend she looks at light", pal.light > 8.0 and h.hp == 2.0, "%.1f s, hearts %.1f" % [pal.light, h.hp])
+	for p: Friend in g.pals.duplicate():
+		p._off()
+	await wait(0.4)
+	h.cool.rmb = 0.0
+	h.press("rmb")
+	await wait(0.4)
+	ok("and nobody there: a heart for herself", h.hp == 3.0, "hearts %.1f" % h.hp)
+	g.ward = Ward.put(h.global_position + Vector3(4, 0, 0), 2.0)
+	h.auto.aim = Vector3(1, 0, 0)
+	h.cool.rmb = 0.0
+	await wait(0.2)
+	var little: float = g.ward.hp
+	h.press("rmb")
+	await wait(0.4)
+	ok("the little one too", g.ward.hp > little + 1.0, "%.1f after %.1f" % [g.ward.hp, little])
+	g.sweep_up()
+	# Sacred Edge
+	h = fresh(0.0, "maiden", 1)
+	h.luck = 0.0
+	pal = (h.job as ShrineMaiden).befriend("hopper", h.global_position + Vector3(2, 0, 0))
+	var far: Friend = (h.job as ShrineMaiden).befriend("hopper", h.global_position + Vector3(0, 0, -20))
+	var one: Foe = _targets(h, 8.0)[2]
+	await wait(0.3)
+	var hit := func() -> float:
+		var was: float = one.hp
+		h.strike_one(one, 1.0, {})
+		return was - one.hp
+	var plain := 0.0
+	for i in 40:
+		plain += hit.call()
+	far.global_position = h.global_position + Vector3(0, 0, -20)
+	h.press("c")
+	await wait(0.5)
+	ok("Sacred Edge: she and her friend near her have it, one far off has not", h.edge > 7.0 and pal.edge > 7.0 and far.edge <= 0.0, "%.1f %.1f %.1f" % [h.edge, pal.edge, far.edge])
+	var keen := 0.0
+	for i in 40:
+		keen += hit.call()
+	ok("and it is 15%", absf(keen / plain - Hero.EDGE) < 0.02, "%.1f and %.1f" % [plain, keen])
+	g.sweep_up()
 	h = fresh(0.0, "maiden", 4)
-	h.press("r")
-	await wait(0.9)
-	h.untouchable = 0.0
-	var got := h.hurt({"amount": 1.0, "at": h.global_position + Vector3(0, 0, 3)})
-	ok("a friend takes the blow meant for her", got == 0.0 and h.hp == h.max_hp)
-	h = fresh(0.0, "maiden", 4)
-	list = _targets(h, 4.0, 40.0)
+	var list := _targets(h, 4.0, 40.0)
 	await wait(0.4)
 	h.untouchable = 9.0
 	h.ring = 100.0
@@ -1438,12 +1654,24 @@ func _do_lesson() -> void:
 				await wait(0.8)
 				tt += 2.0
 			"block": _click(MOUSE_BUTTON_RIGHT, true)
+			"marked", "touched":
+				if g.step_done < 0.0:
+					_click(MOUSE_BUTTON_RIGHT, true)
+					await wait(0.12)
+					_click(MOUSE_BUTTON_RIGHT, false)
+					await wait(0.5)
+					tt += 0.6
+			"r" when G.hero.id == "guardian":  # his dome open, and R as soon as a blow has opened it
+				_click(MOUSE_BUTTON_RIGHT, true)
+				if not G.hero.job.locked("r") and g.step_done < 0.0:
+					_click(MOUSE_BUTTON_RIGHT, false)
+					await _tap(KEY_R)
 			"combo", "rainbow", "thunder":
 				if is_instance_valid(g.pupil) and g.pupil.grounded:
 					_click(MOUSE_BUTTON_LEFT, true)
 			_:
 				if g.step_done < 0.0:
-					await _tap({"q": KEY_Q, "e": KEY_E, "r": KEY_R, "c": KEY_C}[what])
+					await _tap({"q": KEY_Q, "e": KEY_E, "r": KEY_R, "c": KEY_C, "shift": KEY_SHIFT}[what])
 					await wait(0.5)
 					tt += 0.6
 		await get_tree().process_frame
@@ -1854,7 +2082,7 @@ func _glyph_tale(id: String) -> void:
 	var kept: Dictionary = JSON.parse_string(JSON.stringify(g.book()))
 	ok("and in the file", kept.glyph == "rain" and kept.glyphs == ["rain"])
 	await _fight(func() -> bool: return not r.tale.is_at("use"), 200.0)
-	ok("%s: fighting on shows what it does" % id, r.tale.who() == "yuzu", "%d s, %d times" % [_lasted, int(h.tally.get("glyph", 0))])
+	ok("%s: fighting on shows what it does" % id, r.tale.who() == "yuzu", "%d s, %d times, %s" % [_lasted, int(h.tally.get("glyph", 0)), h.tally])
 
 
 ## The first mission of each class, played by somebody who knows only what the teacher and the goal line say, and Old
@@ -1983,6 +2211,10 @@ func _glyph_rules() -> void:
 		f.global_position = h.global_position + Vector3(0, 0, -2.0 if id != "maiden" else -4.5)
 		f.shove = Vector3.ZERO
 		g.book().glyph = "rain"
+		for i in 60:  # a wave does not push what is in the middle of a hop
+			if f.pullable():
+				break
+			await get_tree().process_frame
 		try_.call()
 		await wait(0.12 if id == "guardian" else 0.5)
 		ok("%s: Rain does what the page says" % id, works.call(), "soaked %.1f, pushed %.1f, %d drops" % [f.soaked, f.shove.length(), h.glyph.drops.size()])
@@ -2101,7 +2333,7 @@ func _as_taught(_delta: float) -> void:
 		return
 	match h.id:
 		"duelist":
-			if h.cool.e <= 0.0 and (h.job as Duelist).flying.is_empty() and near.soaked <= 0.0:
+			if h.cool.e <= 0.0 and near.soaked <= 0.0:
 				h.auto.press = ["e"]
 			else:
 				h.auto.both = true
@@ -2111,10 +2343,8 @@ func _as_taught(_delta: float) -> void:
 			h.auto.both = full
 			h.auto.guard = not full
 		"maiden":
-			if h.cool.r <= 0.0 and G.game.foes.any(func(f: Actor) -> bool: return (h.job as ShrineMaiden).tired(f) and h.flat_to(f.global_position).length() < 12.0):
+			if h.cool.r <= 0.0:
 				h.auto.press = ["r"]
-			elif h.cool.r > 0.0 and G.game.foes.any(func(f: Actor) -> bool: return (h.job as ShrineMaiden).tired(f)):
-				h.auto.guard = true  # she can see that this one is tired, and waits for her R
 			else:
 				h.auto.both = true
 
@@ -2201,14 +2431,16 @@ func _grow(what: String) -> void:
 	var had: int = sum.call()
 	var t := 0.0
 	await _fight(func() -> bool: return g.awake() == 0, 40.0)  # they come when nobody is cross with him
-	while g.dolls.is_empty() and t < 9.0:
+	while g.dolls.is_empty() and t < 12.0:
+		if g.awake() > 0:  # another pack has come close, or a friend of hers has found one
+			await _fight(func() -> bool: return g.awake() == 0, 30.0)
 		await wait(0.25)
 		t += 0.25
 	await wait(2.0)
 	if not g.dolls.is_empty():
 		await _to(g.dolls[0][1], 0.3)
 	await wait(0.4)
-	ok("%s makes a skill better" % what, sum.call() == had + 1 and int(g.book().tale.owed) == 0, "after %.1f s" % t)
+	ok("%s makes a skill better" % what, sum.call() == had + 1 and int(g.book().tale.owed) == 0, "after %.1f s, %d after %d, owed %d, %d dolls, he at %s, awake %s" % [t, sum.call(), had, int(g.book().tale.owed), g.dolls.size(), G.hero.global_position.round(), g.foes.filter(func(f: Actor) -> bool: return f is Foe and not f.idle).map(func(f: Foe) -> String: return "%s %s %.0f/%.0f %s prey %s" % [f.kind, f.state, f.hp, f.max_hp, f.global_position.round(), f.prey])])
 
 
 ## Walking about: the quay, talk, a gate, a pack, the lamps, Old Tatters.
@@ -2372,26 +2604,34 @@ func _class_keys(id: String) -> void:
 	await wait(0.9)
 	_click(MOUSE_BUTTON_RIGHT, true)
 	await wait(0.4)
-	ok("%s: the right button opens his umbrella" % id, h.guarding and h.cover.open > 0.8)
+	if h.job.guards:
+		ok("%s: the right button opens his umbrella" % id, h.guarding and h.cover.open > 0.8)
+	else:
+		ok("%s: the right button is %s" % [id, h.about.rmb.name], not h.guarding and int(h.tally.get("rmb", 0)) == 1)
+		await wait(0.6)
+		ok("%s: held down, it is still only once" % id, int(h.tally.get("rmb", 0)) == 1)
 	await snap("keys_guard_" + id)
 	_click(MOUSE_BUTTON_RIGHT, false)
 	await wait(0.2)
 	ok("%s: let go, it folds" % id, not h.guarding and h.act.is_empty())
 	ok("%s: every skill has its sign" % id, G.hud.unsigned.is_empty(), str(G.hud.unsigned.keys()))
 	h.ring = 100.0
-	for k: String in ["e", "r", "q"]:
-		await _tap({"q": KEY_Q, "e": KEY_E, "r": KEY_R}[k])
+	for k: String in ["e", "r", "c", "q"]:
+		if not h.about.has(k):
+			await _tap(KEY_C)
+			ok("%s: C does nothing" % id, h.act.is_empty() and not h.tally.has("c"))
+			continue
+		if h.job.has_lock(k):
+			(h.job as Guardian).opened = 2.5
+		await _tap({"q": KEY_Q, "e": KEY_E, "r": KEY_R, "c": KEY_C}[k])
 		await wait(0.1)
 		ok("%s: %s is %s" % [id, k.to_upper(), h.about[k].name], int(h.tally.get(k, 0)) == 1)
 		await wait(2.2)
 	var had := h.dashes
-	await _tap(KEY_C)
-	await wait(0.05)
-	ok("%s: C is %s" % [id, h.about.c.name], h.dashes == had - 1 and h.dash_t > 0.0)
-	await wait(4.0)
 	await _tap(KEY_SHIFT)
-	ok("%s: Shift too" % id, h.dashes < h.job.most_dashes())
-	await wait(1.0)
+	await wait(0.05)
+	ok("%s: Shift is %s" % [id, h.about.shift.name], h.dashes == had - 1 and h.dash_t > 0.0)
+	await wait(1.6)
 	if id == "duelist":
 		h.cool.e = 5.0
 		var was: int = h.tally.e
@@ -2421,8 +2661,11 @@ func _film() -> void:
 		await wait(1.9)
 	for id: String in who:
 		G.hud.open = ""
-		for k: String in ["combo", "q1", "q4", "e4", "r4", "c4"]:
-			var level := 1 if k == "q1" else 4
+		for k: String in ["combo", "rmb1", "q1", "q4", "e4", "r4", "c4", "shift4"]:
+			var key := k.trim_suffix("1").trim_suffix("4")
+			if k != "combo" and not Skills.JOBS[id].has(key):
+				continue
+			var level := 1 if k.ends_with("1") else 4
 			var h := fresh(18.0, id, level)
 			g.go("idle")
 			G.hud.visible = false
@@ -2435,8 +2678,9 @@ func _film() -> void:
 				f.max_hp = 260.0
 			h.untouchable = 99.0
 			h.auto = {"want": Vector3.ZERO, "aim": Vector3(0, 0, -1)}
-			var key := k.left(1)
-			line.text = "%s:  %s" % [h.about.name, h.about.cut[0]] if k == "combo" else "%s:  %s, level %s" % [key.to_upper(), h.about[key].name, Skills.ROMAN[level]]
+			line.text = "%s:  %s" % [h.about.name, h.about.cut[0]] if k == "combo" else ("%s:  %s" % [Skills.SAYS[key], h.about[key].name] if key == "rmb" else "%s:  %s, level %s" % [Skills.SAYS[key], h.about[key].name, Skills.ROMAN[level]])
+			if h.job is Guardian and key == "r":
+				(h.job as Guardian).opened = 2.5
 			if h.job is ShrineMaiden and k in ["q4", "e4", "combo"]:
 				(h.job as ShrineMaiden).befriend("hopper", h.global_position + Vector3(1.8, 0, -0.5))
 			if h.job is Guardian and k == "combo":
@@ -2448,20 +2692,22 @@ func _film() -> void:
 				h.auto.both = true
 			else:
 				h.press(key)
-				long = {"q": 3.0, "e": 4.2, "r": 4.0, "c": 1.6}[key]
-				if id == "guardian" and key == "r":
+				long = {"q": 3.0, "e": 3.4, "r": 3.4, "c": 3.0, "shift": 1.6, "rmb": 2.6}[key]
+				if id == "guardian" and key == "c":
 					long = 7.6
+				if id == "guardian" and key == "r":
+					h.press("r")
 			var t := 0.0
 			var more := 0.45
 			while t < long:
 				await get_tree().process_frame
 				t += get_process_delta_time()
 				more -= get_process_delta_time()
-				if key == "c" and k != "combo" and more < 0.0 and h.dashes > 0:
+				if key == "shift" and more < 0.0 and h.dashes > 0:
 					more = 0.45
 					h.auto.want = Vector3([1, -1, 0][h.dashes % 3], 0, -0.4).normalized()
-					h.press("c")
-				elif key in ["e", "r"] and h.act.is_empty() and not h.busy() and not (id == "guardian" and key == "r"):
+					h.press("shift")
+				elif key in ["e", "r", "rmb"] and h.act.is_empty() and not h.busy() and id != "guardian":
 					h.auto.both = t > 1.2
 			h.auto = {"want": Vector3.ZERO}
 		# and in a fight

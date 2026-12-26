@@ -48,6 +48,7 @@ var tame := 0                 ## the lesson: 1 dozes, 2 only jumps, and neither 
 var prey: Actor               ## who it is after: the hero, or a friend of his who is nearer
 var ink := Fx.DANGER          ## the colour of its warnings
 var slowed := 0.0             ## seconds
+var taunted := 0.0            ## seconds it goes for the hero and nobody else (the Guardian's Low Pressure)
 var touched := -9.0           ## when it was last hit
 var _choose_in := 0.0
 var rolls := false            ## the big ones, which run down a lane
@@ -187,6 +188,13 @@ func step(delta: float) -> void:
 		_choose_in = 0.4
 		if state in ["roam", "rest", "arrive"] or not is_instance_valid(prey):
 			prey = whom()
+	if taunted > 0.0:
+		taunted -= delta
+		prey = G.hero
+		_cross -= delta
+		if _cross <= 0.0 and state != "gone":
+			_cross = 0.45
+			G.fx.spark(global_position + Vector3(0, tall + 0.35, 0), Vector3(randfn(0, 0.3), 1.5, randfn(0, 0.3)), 0.5, 0.16, Color("ff6a4a"), Fx.STAR, 0.0, 2.0)
 	var h: Actor = prey
 	if slowed > 0.0:
 		slowed -= delta
@@ -260,7 +268,7 @@ func step(delta: float) -> void:
 			if k >= 1.0:
 				squash = 0.6
 				_land_on()
-				if state == "leap":  # a POP has stunned it: it stays stunned
+				if state == "leap":  # when something has stunned it meanwhile, it stays stunned
 					_rest()
 		"spit":
 			u.want = 1.0 + 0.2 * sin(t * 30.0)
@@ -500,8 +508,19 @@ func _touch(hearts: float, knock: float, who: Actor = prey) -> void:
 	who.hurt({"what": "spin" if plan == "spin" else "hop", "amount": hearts, "knock": (d.normalized() if d.length() > 0.1 else dir()) * knock, "lift": 3.0 if hearts >= 1.0 else 0.0, "by": self, "at": global_position})
 
 
+## From now on it means him.
+func taunt(seconds: float) -> void:
+	taunted = maxf(taunted, seconds)
+	prey = G.hero
+	touched = age
+	G.hud.number(middle() + Vector3(0, 0.9, 0), "!", Color("ff6a4a"), 1.4, true)
+var _cross := 0.0
+
+
 ## Who it goes for next.
 func whom() -> Actor:
+	if taunted > 0.0 and G.hero.alive:
+		return G.hero
 	if is_instance_valid(G.game.ward) and age - touched > 4.0 and tame == 0:
 		return G.game.ward  # they are after the little one, until somebody hits them
 	var best: Actor = G.hero
@@ -589,12 +608,12 @@ func hurt(blow: Dictionary) -> float:
 	if blow.get("lift", 0.0) > 0.0 and not heavy:
 		vel.y = blow.lift
 		grounded = false
-	var steady: bool = kind == "tatters" and age - _dazed_at < (7.0 if not blow.get("popped", false) else 3.0)
-	var set_: bool = state == "spin" or kind == "tatters" and state == "wind"  # only a POP stops what it has begun
-	if blow.has("daze") and not steady and (blow.get("popped", false) or not heavy or not set_):
+	var steady: bool = kind == "tatters" and age - _dazed_at < 7.0
+	var set_: bool = state == "spin" or kind == "tatters" and state == "wind"  # what a great one has begun it finishes
+	if blow.has("daze") and not steady and (not heavy or not set_):
 		_dazed_at = age
 		_stop()
-		wait = blow.daze * (1.3 if blow.get("popped", false) else 1.0)
+		wait = blow.daze
 		go("dazed")
 	elif big and not heavy and state in ["roam", "wind", "rest"]:
 		_stop()

@@ -1,12 +1,15 @@
 class_name Job
 extends RefCounted
-## What belongs to one class alone: its combo, its four skills and what they leave behind in the world.
+## What belongs to one class alone: its combo, its skills and what they leave behind in the world.
 ## The hero (scripts/actors/hero.gd) asks; the class answers.
 
 var h: Hero
-var waits := {"e": 8.0, "r": 9.0, "c": 1.4}   ## seconds until a skill is ready again
+var waits := {"e": 8.0, "r": 9.0, "c": 20.0, "shift": 1.4, "rmb": 8.0}   ## seconds until a skill is ready again
 var gives := 1.0              ## how far a blow throws him
-var floats := false           ## a dash hangs in the air
+var floats := false           ## a dash hangs a hand above the ground
+var rolls := 0.0              ## seconds: his dash is a roll, head over heels
+var guards := false           ## the right button is a guard. Only who stands in front can block; the others have a skill there
+var lands_wide := 1.0         ## how wide his dive lands, times everybody's
 var covers_all := false       ## the guard holds behind him too
 var stands := false           ## a blow does not stop his own
 var _due: Array = []          ## [when, what]: things that come a moment later
@@ -14,6 +17,20 @@ var _due: Array = []          ## [when, what]: things that come a moment later
 
 func begin() -> void:
 	pass
+
+
+## A skill that something else has to open first (the Guardian's Rampart Strike), and whether it is shut now.
+func has_lock(_k: String) -> bool:
+	return false
+
+
+func locked(_k: String) -> bool:
+	return false
+
+
+## Seconds until this skill is ready again, at the level it has now.
+func wait(k: String) -> float:
+	return waits[k]
 
 
 ## Nothing of before is left.
@@ -63,9 +80,9 @@ func busy() -> bool:
 	return not _due.is_empty()
 
 
-## True: this umbrella is not in his hand just now, and the class moves it itself.
-func keeps(_u: Umbrella) -> bool:
-	return false
+## How brightly this blade shines by itself (swords only: paper shines when it opens).
+func shines(_u: Umbrella) -> float:
+	return 0.0
 
 
 func most_dashes() -> int:
@@ -76,17 +93,19 @@ func dash(_d: Vector3) -> void:
 	pass
 
 
-## A blow went through him while he dashed.
-func slipped() -> void:
+## A blow came while he was out of reach (Shift). It does nothing, and he gets nothing for it: there is no perfect moment.
+func shrugs(_from: Vector3) -> void:
 	pass
 
 
+## The guard has held a blow off.
 func blocked(_blow: Dictionary, _spot: Vector3) -> void:
 	pass
 
 
-func popped(_blow: Dictionary, _spot: Vector3) -> void:
-	pass
+## How much of a blow still reaches him while he does what he is doing.
+func softens() -> float:
+	return 1.0
 
 
 ## True: something else takes this blow.
@@ -126,6 +145,23 @@ func near(at: Vector3, r: float) -> Array:
 			out.append(m)
 	out.sort_custom(func(a: Actor, b: Actor) -> bool: return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
 	return out
+
+
+## The foe he means, further off than his blades reach: the one he aims at already, or whoever is nearest to where he looks.
+func sighted(far: float) -> Actor:
+	if is_instance_valid(h.target) and h.target.alive and G.game.foes.has(h.target) and h.flat_to(h.target.global_position).length() < far + h.target.radius:
+		return h.target
+	var look: Vector3 = h.auto.get("aim", Vector3.ZERO) if not h.auto.is_empty() else G.cam.ahead()
+	if look == Vector3.ZERO:
+		look = h.dir()
+	var best: Actor = null
+	var most := 0.86
+	for m: Actor in near(h.global_position, far):
+		var k := h.flat_to(m.global_position).normalized().dot(look)
+		if k > most:
+			most = k
+			best = m
+	return best
 
 
 ## Drawn toward a place, never past it.

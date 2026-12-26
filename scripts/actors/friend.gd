@@ -58,6 +58,8 @@ func whom() -> Actor:
 	var best: Actor = null
 	var least := 24.0
 	for m: Actor in G.game.foes:
+		if m is Foe and (m as Foe).idle:
+			continue  # a pack that means no harm is left in peace: she would have the whole meadow on her
 		if m.alive and m.get("state") != "arrive":
 			var l := flat_to(m.global_position).length() + G.hero.flat_to(m.global_position).length() * 0.35
 			if l < least:

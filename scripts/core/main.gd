@@ -158,7 +158,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			school.use()
 		return
-	for k: String in ["jump", "c", "q", "e", "r"]:
+	for k: String in ["jump", "shift", "c", "q", "e", "r"]:
 		if e.is_action_pressed(k) and not e.is_echo():
 			G.hero.press(k)
 	if number >= 0 and number < 4:

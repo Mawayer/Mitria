@@ -36,17 +36,17 @@ const MISSIONS := [
 const COUNTS := {
 	"duelist": ["rainbow", 3, "E makes them BLUE. Then cut on: the fifth cut is RED. Or jump and dive"],
 	"guardian": ["thunder", 3, "Block a blow, then strike three times: the third lets the THUNDER out"],
-	"maiden": ["asked", 3, "Your lights tire a spirit out. When its bar is GREEN, R asks it along"],
+	"maiden": ["friend", 2, "Bring them down with your lights. Every third one comes along: a FRIEND"],
 }
 const SAID := {
 	"boat.0": ["There. Parasol. Mind the gap. It goes all the way down.", "Name? ... Hm. It is in the ledger already. In my hand, too. I don't remember writing it.", {
-		"duelist": "Two umbrellas. That's Ren's business. The yard with half a boat in it, over to the east.",
+		"duelist": "Two swords, and an umbrella on your back. That's Ren's business. The yard with half a boat in it, over to the east.",
 		"guardian": "That is a lot of silver. Issei will want a word. He is at the west gate. He is always at the west gate.",
 		"maiden": "A lantern staff. Up the hill with you, behind the great umbrella. Shiori will have the tea on."}],
 	"boat.1": {
-		"duelist": ["You're the two umbrellas! Hold this plank. No, the other end.", "Rain soaks them, Sun bursts them. BLUE first, then RED. That is all there is to it, and it takes a lifetime.", "West gate, into the puddles. Make three rainbows and we'll call it a lesson."],
+		"duelist": ["You're the two swords! Hold this plank. No, the other end.", "Rain soaks them, Sun bursts them. BLUE first, then RED. That is all there is to it, and it takes a lifetime.", "West gate, into the puddles. Make three rainbows and we'll call it a lesson."],
 		"guardian": ["You carry that dome like a door. Good.", "Let them hit it. It keeps every blow, and your third swing gives it all back: THUNDER.", "The meadow is behind me. Three thunderclaps. I'll hear them from here."],
-		"maiden": ["You brought the lantern. Good. They come to a light.", "They aren't wicked. Somebody forgot them, that's all. When one is tired, ask it along.", "Puddle Meadow, through the west gate. Make three friends. Take your time."]},
+		"maiden": ["You brought the lantern. Good. They come to a light.", "They aren't wicked. Somebody forgot them, that's all. Shine on them long enough, and every third one remembers and comes along.", "Puddle Meadow, through the west gate. Make two friends. Take your time."]},
 	"chest.0": ["You! With the umbrella! My flour went over the rail. Over YOUR meadow, out there!", "It had a little umbrella tied to it, so it came down softly. Then it bounced. Twice.", "Open it for me, would you? And if there is something in it that isn't flour, keep it. I can't bake with surprises."],
 	"washing.0": ["Did you see it? Five good sheets! FIVE!", "The wind took the lot over the west gate. Two are up on roofs out there. They are WAVING at me.", "You can jump on roofs. Everything's an umbrella, so everything bounces. Please?"],
 	"washing.2": ["My sheets! All five! And only one of them has a footprint on it.", "Take a doll off the line. It makes the weather behave. Well. It makes YOU behave better in it."],
@@ -59,7 +59,7 @@ const IDLE := {
 	"haru": ["The ledger remembers what you owe. I only remember your face.", "Boats that are umbrellas. Umbrellas that are people. I just row.", "If it floats, I can mend it. If it doesn't, I can still charge for it."],
 	"daikichi": ["Welcome, welcome! Everybody's hungry, they just haven't noticed!", "A bun? It is shaped like an umbrella. Everything is. Nobody asked me.", "Eat first. Then save somebody."],
 	"sachi": ["A net's only holes tied together, love. Same as this town.", "The Grove was brighter when I was small. So was I, I suppose."],
-	"ren": ["She'll float before the lanterns go up. I just need three more planks.", "Measure twice, cut once. Or have two umbrellas and cut five times."],
+	"ren": ["She'll float before the lanterns go up. I just need three more planks.", "Measure twice, cut once. Or have two swords and cut five times."],
 	"yuzu": ["The wind and I are not on speaking terms.", "If it's wet, I dry it. If it's dry, I wash it. If it moves, I peg it down."],
 	"issei": ["Three rings means it is safe to come home. I like ringing three.", "Quiet. Too quiet? No. Just quiet. Good."],
 	"shiori": ["Sit, if you like. Nothing up here is in a hurry.", "Say its name when you open it. It makes a difference. To it, and to you."],
