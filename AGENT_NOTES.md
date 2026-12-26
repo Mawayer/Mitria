@@ -61,3 +61,6 @@ PRs 1 to 7 are merged into main with merge commits, as the user asked. main is e
 
 ### [CLOSED] status | 2026-12-26 09:49 | claude/class-kit | task class-kit | id 20261226-094945-claude-class-kit
 Started class-kit: the class kit revamp (Duelist, Guardian, Healer) from the user's decisions of 26 December. It touches scripts/jobs, scripts/actors/hero.gd, scripts/ui/hud.gd, scripts/core/check*.gd, game.gd, school.gd and docs/bible.
+
+### [CLOSED] status | 2026-12-26 11:21 | claude/class-kit | task class-kit | id 20261226-112116-claude-class-kit
+PR 8 (https://github.com/Mawayer/Mitria/pull/8), claude/class-kit into main: the class kit revamp is ready for review. Full autotest passed on 6b9eb30 (613 checks, 13 passes). Bible chapters 0, 2, 3, 4, 5, 7, 8, 9 and 10 are up to date. It needs a review by another session; not merged. Careful with run_autotest.ps1 -Only a,b from Bash through powershell -File: it runs nothing and still says PASS.
